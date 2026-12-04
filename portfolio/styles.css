@@ -682,6 +682,7 @@ body.feature-contact-off #contact,body.feature-socials-off .public-socials,body.
   .menu-toggle span{width:20px;margin:0;transform-origin:center;transition:transform .25s ease,opacity .2s ease}
   .menu-toggle[aria-expanded="true"]{border-color:rgba(198,255,76,.35);background:rgba(198,255,76,.07)}
   .menu-toggle[aria-expanded="true"] span:first-child{transform:translateY(3.5px) rotate(45deg)}
+  .menu-toggle[aria-expanded="true"] span:nth-child(2){opacity:0;transform:scaleX(0)}
   .menu-toggle[aria-expanded="true"] span:last-child{transform:translateY(-3.5px) rotate(-45deg)}
   .mobile-menu{position:fixed!important;inset:0;z-index:990;display:block!important;width:100%;height:100vh;height:100dvh;padding:calc(88px + env(safe-area-inset-top)) max(18px,6vw) max(22px,env(safe-area-inset-bottom));overflow:hidden;background:radial-gradient(circle at 90% 10%,rgba(198,255,76,.1),transparent 28%),#090a09;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-12px);transition:opacity .24s ease,transform .3s cubic-bezier(.22,1,.36,1),visibility 0s linear .3s}
   .mobile-menu.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition-delay:0s}
@@ -696,6 +697,8 @@ body.feature-contact-off #contact,body.feature-socials-off .public-socials,body.
   .mobile-menu nav>a.nav-cta,.mobile-menu nav>a.nav-managed-cta{margin-top:10px;padding:12px;border-color:rgba(198,255,76,.42);font-size:clamp(20px,6vw,30px)}
   .mobile-menu-footer{padding-top:13px;border-top:1px solid var(--line);flex-wrap:wrap}
   .mobile-menu-footer a{min-height:44px;display:inline-flex;align-items:center;color:var(--lime);font:700 9px/1.2 "DM Sans";letter-spacing:.12em}
+  .mobile-menu nav a{min-width:0;overflow-wrap:anywhere}
+  .mobile-menu-footer a{max-width:100%;overflow-wrap:anywhere}
   input[type="text"],input[type="email"],input[type="password"],input[type="url"],input[type="search"],input[type="tel"],input[type="number"],input[type="date"],input[type="datetime-local"],textarea,select{font-size:16px!important}
   input:focus,textarea:focus,select:focus{scroll-margin-top:92px}
 }
@@ -703,6 +706,22 @@ body.feature-contact-off #contact,body.feature-socials-off .public-socials,body.
   .mobile-menu{padding-left:16px;padding-right:16px}
   .mobile-menu nav>a{min-height:48px;font-size:clamp(24px,8.2vw,32px)}
   .mobile-menu-footer>span{display:none}
+}
+@media(max-width:520px){
+  .header{padding-inline:16px}
+  .brand{min-width:0;gap:8px}
+  .brand-copy{min-width:0}
+  .brand-copy strong{font-size:8px;white-space:nowrap}
+  .brand-copy small{font-size:6px;white-space:nowrap}
+  .hero,.section{padding-inline:16px}
+  .section-head{gap:14px;margin-bottom:32px}
+  .section-head h2{max-width:100%;font-size:clamp(38px,12vw,58px);overflow-wrap:anywhere}
+  .section-head>p{max-width:100%;font-size:12px}
+  .services-list,.skills-grid,.process-track,.about-grid,.why-work-grid,.testimonial-public{min-width:0;max-width:100%}
+  .service-row{min-width:0}
+  .service-row h3,.service-row p{overflow-wrap:anywhere}
+  .skill-card{min-width:0}
+  .skill-info h3,.skill-info p{overflow-wrap:anywhere}
 }
 @media(max-height:620px) and (orientation:landscape) and (max-width:800px){
   .mobile-menu{padding-top:72px}

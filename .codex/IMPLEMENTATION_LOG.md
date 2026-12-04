@@ -1426,3 +1426,10 @@
 - Added `#tools`/`#skills` targets, updated the shared homepage layout map and Homepage Studio metadata, and added a starter-tools fallback for API-less loopback previews.
 - Browser evidence at `http://127.0.0.1:8799/`: desktop homepage showed the new Skills layout; DOM verified 7 tools, 8 core skills and navbar `/#skills`. In-app browser could not resize, so mobile visual verification remains pending.
 - Commands: `npm.cmd run test:frontend` (40/40), `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check` — all passed.
+
+## 2026-12-04 — Homepage mobile menu/layout repair
+
+- Repaired responsive menu consistency: generated menus now use `.mobile-menu-footer`, the open hamburger state hides its middle bar, and narrow menu links/CTAs wrap safely.
+- Added mobile-first constraints for the public header, section headings, service rows and skill cards; bumped homepage CSS/runtime query keys to prevent stale cached assets.
+- Browser desktop preview was inspected at `http://127.0.0.1:8799/`; the available in-app browser could not resize for mobile screenshots.
+- Validation: frontend regressions **40/40**, `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check` passed. This repair batch is ready to commit/push on the existing preview branch.

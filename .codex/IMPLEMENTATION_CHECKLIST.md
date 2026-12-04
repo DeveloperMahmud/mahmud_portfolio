@@ -412,3 +412,9 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - **IMPLEMENTED:** Shared navbar `SKILLS` points to `/#skills`; Homepage Studio maps `tools` to `#tools` and `skills` to `#skills`.
 - **VERIFIED / TESTED:** Frontend regressions **40/40**, TypeScript typecheck/build and `git diff --check` passed. Loopback preview `http://127.0.0.1:8799/` shows 7 tool cards and 8 core-skill cards; desktop browser screenshot captured. Mobile browser resize was unavailable in this session, so new-section mobile visual evidence remains **NOT VERIFIED**.
 - **NEXT:** Continue on this preview branch after owner review; no commit, push, deploy or CMS mutation was performed.
+
+### Homepage mobile menu and layout stability (2026-12-04)
+
+- **IMPLEMENTED:** Fixed shared responsive menu markup/class parity, hidden the hamburger middle line in the open state, and made menu links/CTA safe for narrow widths.
+- **IMPLEMENTED:** Added small-viewport constraints for homepage header, section headings, service rows, skill cards and content wrapping; bumped homepage CSS and responsive runtime cache keys.
+- **VERIFIED / TESTED:** Frontend regressions **40/40**, TypeScript typecheck/build and `git diff --check` passed. Desktop loopback preview remains healthy; in-app browser viewport resizing is unavailable, so mobile visual evidence remains pending.

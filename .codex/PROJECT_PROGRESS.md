@@ -818,3 +818,10 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Updated frontend homepage layout mapping and Homepage Studio section metadata so Tools and Skills remain distinct. Added a local fallback so the tool cards still render when the public settings API is unavailable.
 - Validation: `npm.cmd run test:frontend` **40/40**, `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check` passed. Browser preview: 7 tool cards, 8 core-skill cards, shared `/#skills` navbar target; desktop screenshot captured. Mobile visual verification of the new section is not available because the in-app browser session could not resize.
 - Exact next action: owner review of the preview branch, then decide whether to commit/push; do not deploy without explicit authorization.
+
+## 2026-12-04 Homepage mobile menu/layout repair
+
+- Fixed `responsive.js` generated menu footer to use the same `.mobile-menu-footer` contract as homepage markup and CSS.
+- Fixed open hamburger state so the middle bar disappears; added narrow-width overflow protection for menu links, CTA, header branding, section headings, service rows and skill cards.
+- Homepage now loads `styles.css?v=20261204-homepage-layout-1` and `responsive.js?v=20261204-nav-2` to avoid stale cached UI assets.
+- Validation: frontend **40/40**, typecheck/build/diff checks passed. Desktop preview inspected at `http://127.0.0.1:8799/`; mobile visual verification is pending because the in-app browser could not resize its viewport.

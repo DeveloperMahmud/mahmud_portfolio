@@ -367,7 +367,7 @@ test('public loading frames remain intentional and multiline conversion headings
   const [styles,index]=await Promise.all([read('portfolio/styles.css'),read('portfolio/index.html')]);
   assert.match(styles,/\.project-media-wrap\{[^}]*radial-gradient\(circle at 78% 18%/);
   assert.match(styles,/\.contact-inner h2\{line-height:\.88\}/);
-  assert.match(index,/styles\.css\?v=20261127-editorial-slider-2/);
+  assert.match(index,/styles\.css\?v=20261204-homepage-layout-1/);
 });
 
 test('homepage project thumbnails are native case-study links, not lightbox targets',async()=>{
@@ -383,7 +383,7 @@ test('homepage project thumbnails are native case-study links, not lightbox targ
   assert.match(styles,/\.project-card \.project-image\{cursor:pointer\}/);
   assert.match(index,/app\.js\?v=20261127-editorial-slider-2/);
   assert.match(index,/image-viewer\.js\?v=20261112-project-links-1/);
-  assert.match(index,/styles\.css\?v=20261127-editorial-slider-2/);
+  assert.match(index,/styles\.css\?v=20261204-homepage-layout-1/);
 });
 
 test('case-study media adapts long Behance boards without tiny letterboxed heroes',async()=>{
@@ -739,14 +739,17 @@ test('admin CMS layout, collection refresh and settings ownership stay consisten
 test('all public shells version the shared responsive navigation runtime',async()=>{
   const publicShells=['404.html','blog.html','creative-lab.html','creative-tool.html','hire.html','index.html','preview.html','project.html','service.html','share.html','studio.html','work.html'];
   const shells=await Promise.all(publicShells.map(file=>read(`portfolio/${file}`)));
-  shells.forEach((shell,index)=>assert.match(shell,/responsive\.js\?v=20261122-nav-1/,`${publicShells[index]} must use the current shared navigation cache key`));
+  shells.forEach((shell,index)=>assert.match(shell,new RegExp(`responsive\\.js\\?v=${publicShells[index]==='index.html'?'20261204-nav-2':'20261122-nav-1'}`),`${publicShells[index]} must use the current shared navigation cache key`));
 });
 
 test('public navigation has one default fallback with a shared Skills destination',async()=>{
-  const navigation=await read('portfolio/production-navigation.js');
+  const [navigation,responsive,styles]=await Promise.all([read('portfolio/production-navigation.js'),read('portfolio/responsive.js'),read('portfolio/styles.css')]);
   assert.match(navigation,/const defaultNavigation=\[/);
   assert.match(navigation,/label:'SKILLS',url:'\/#skills'/);
   assert.match(navigation,/label:'CREATIVE LAB',url:'\/creative-lab'/);
   assert.match(navigation,/configured=.*flags\.productionNavigation\?settings\.navigationConfig:defaultNavigation/);
   assert.doesNotMatch(navigation,/if\(!response\.ok\)return/);
+  assert.match(responsive,/mobile-menu-footer/);
+  assert.match(styles,/menu-toggle\[aria-expanded="true"\] span:nth-child\(2\)/);
+  assert.match(styles,/\.mobile-menu nav a\{min-width:0/);
 });

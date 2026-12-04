@@ -19,7 +19,7 @@
       const mobileMenu = document.createElement('div');
       mobileMenu.className = 'mobile-menu';
       mobileMenu.setAttribute('aria-hidden','true');
-      mobileMenu.innerHTML = `<div class="mobile-menu-inner"><span class="mobile-menu-label">NAVIGATION / MENU</span><nav>${publicNav?.innerHTML||''}</nav><div class="mobile-menu-foot"><span>MAHMUDUL HASSAN</span><small>CREATIVE DESIGNER</small></div></div>`;
+      mobileMenu.innerHTML = `<div class="mobile-menu-inner"><div class="mobile-menu-label"><span>NAVIGATION / MENU</span><span>MH / PORTFOLIO</span></div><nav>${publicNav?.innerHTML||''}</nav><div class="mobile-menu-footer"><span>MAHMUDUL HASSAN</span><a href="#contact">START A CONVERSATION ↗</a></div></div>`;
       document.body.appendChild(mobileMenu);
     }
     const runtime = document.createElement('script');

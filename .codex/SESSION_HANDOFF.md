@@ -1062,3 +1062,11 @@ Always reconcile these notes with the actual repository before resuming.
 3. Shared navbar still uses the default fallback and its Skills destination is `/#skills`; Homepage Studio and frontend layout mappings were updated accordingly.
 4. Validation passed: frontend **40/40**, typecheck, build and diff check. Static preview URL is `http://127.0.0.1:8799/`; browser showed 7 tool cards and 8 core-skill cards and captured desktop evidence. Mobile resize was unavailable, so new-section mobile visual verification is explicitly pending.
 5. Next exact action: review the Skills wording/layout on the preview branch; then commit/push only if the user authorizes it.
+
+## Homepage mobile/layout repair handoff — 2026-12-04
+
+1. The preview branch has an additional local fix batch for mobile navigation and narrow-layout stability.
+2. `responsive.js` now emits the correct mobile footer class; open hamburger state hides the middle line; narrow screens receive overflow-safe menu, header, section, service and skill rules.
+3. Homepage asset keys are `styles.css?v=20261204-homepage-layout-1` and `responsive.js?v=20261204-nav-2`.
+4. Frontend regressions pass **40/40**; typecheck/build/diff checks pass. Desktop loopback preview was inspected at `http://127.0.0.1:8799/`; mobile browser resizing was unavailable, so mobile visual acceptance is still pending.
+5. Next exact action: commit and push this repair batch to `codex/preview-2026-12-04` after the current user authorization, then share the updated branch URL.
