@@ -41,6 +41,8 @@ test('Vercel migration retries advisory-lock contention without disabling databa
   assert.match(source,/MIGRATION_MAX_ATTEMPTS/);
   assert.match(source,/bounded backoff and jitter/);
   assert.match(source,/P1002\[\\s\\S\]\*advisory lock/);
+  assert.match(source,/P1001|P1002|P1008|P1017/);
+  assert.match(source,/transiently unavailable/);
   assert.match(source,/attemptTimeoutMs/);
   assert.doesNotMatch(source,/PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK/);
 });

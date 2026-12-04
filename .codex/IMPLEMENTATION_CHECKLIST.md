@@ -418,3 +418,10 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - **IMPLEMENTED:** Fixed shared responsive menu markup/class parity, hidden the hamburger middle line in the open state, and made menu links/CTA safe for narrow widths.
 - **IMPLEMENTED:** Added small-viewport constraints for homepage header, section headings, service rows, skill cards and content wrapping; bumped homepage CSS and responsive runtime cache keys.
 - **VERIFIED / TESTED:** Frontend regressions **40/40**, TypeScript typecheck/build and `git diff --check` passed. Desktop loopback preview remains healthy; in-app browser viewport resizing is unavailable, so mobile visual evidence remains pending.
+
+### Vercel Preview build failure remediation (2026-12-04)
+
+- **IMPLEMENTED:** Extended `scripts/vercel-migrate.mjs` to retry bounded transient Prisma/database connectivity failures (`P1001`, `P1002`, `P1008`, `P1017` and common network errors), while preserving fail-fast behavior for non-transient migration errors.
+- **TESTED:** Migration runner syntax, operations tests **9/9**, TypeScript typecheck/build and `git diff --check` passed. The reported Neon outage was not reproduced locally because no Preview/production database credentials are available or permitted here.
+- **NOT VERIFIED:** A fresh Vercel deployment against the configured Neon Preview database is still required to confirm the external connection and complete the migration/build.
+- **NEXT:** Commit/push this fix only after current release authorization; then retry the Vercel Preview deployment and inspect the migration attempt logs.

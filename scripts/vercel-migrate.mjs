@@ -60,9 +60,16 @@ for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
   }
 
   const advisoryLockTimeout = /P1002[\s\S]*advisory lock|advisory lock[\s\S]*P1002/i.test(result.output);
-  if (!advisoryLockTimeout || attempt === maxAttempts) {
+  const transientConnectivityFailure = /P1001|P1002|P1008|P1017|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|connection\s+(?:closed|reset|timed out)/i.test(result.output);
+  const retryableFailure = advisoryLockTimeout || transientConnectivityFailure;
+  if (!retryableFailure || attempt === maxAttempts) {
     console.error(`Prisma migration failed on attempt ${attempt}.`);
+    if (transientConnectivityFailure) {
+      console.error('The database was unreachable or closed the connection. Verify the Preview DATABASE_URL, Neon availability, and network access before retrying the deployment.');
+    }
     process.exit(result.code || 1);
   }
-  console.warn('Database migration lock is busy. Retrying with bounded backoff and jitter.');
+  console.warn(advisoryLockTimeout
+    ? 'Database migration lock is busy. Retrying with bounded backoff and jitter.'
+    : 'Database connectivity was transiently unavailable. Retrying with bounded backoff and jitter.');
 }

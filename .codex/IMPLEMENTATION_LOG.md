@@ -1433,3 +1433,11 @@
 - Added mobile-first constraints for the public header, section headings, service rows and skill cards; bumped homepage CSS/runtime query keys to prevent stale cached assets.
 - Browser desktop preview was inspected at `http://127.0.0.1:8799/`; the available in-app browser could not resize for mobile screenshots.
 - Validation: frontend regressions **40/40**, `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check` passed. This repair batch is ready to commit/push on the existing preview branch.
+
+## 2026-12-04 — Vercel build P1001 remediation
+
+- Read the supplied Vercel log for commit `de59b06`: `npm ci` and Prisma generate passed, then `prisma migrate deploy` failed with `P1001` against the configured Neon host before seeds or the TypeScript build ran.
+- Updated `scripts/vercel-migrate.mjs` so bounded retry/backoff also covers transient Prisma connectivity/server-close errors, with an explicit final message directing operators to verify Preview `DATABASE_URL`, Neon availability and network access. Non-transient errors still fail immediately; migrations are not skipped.
+- Added source-contract assertions in `scripts/operations.test.mjs`.
+- Verification: `node --check scripts/vercel-migrate.mjs`, `npm.cmd run test:operations` (**9/9**), `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check` all passed. No database connection or mutation was attempted locally.
+- Pending external evidence: deploy the new commit to the Preview branch and confirm whether Neon becomes reachable.

@@ -825,3 +825,10 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Fixed open hamburger state so the middle bar disappears; added narrow-width overflow protection for menu links, CTA, header branding, section headings, service rows and skill cards.
 - Homepage now loads `styles.css?v=20261204-homepage-layout-1` and `responsive.js?v=20261204-nav-2` to avoid stale cached UI assets.
 - Validation: frontend **40/40**, typecheck/build/diff checks passed. Desktop preview inspected at `http://127.0.0.1:8799/`; mobile visual verification is pending because the in-app browser could not resize its viewport.
+
+## 2026-12-04 Vercel build failure audit and fix
+
+- The attached Vercel build failed at `prisma migrate deploy` with Neon `P1001: Can't reach database server`; dependency install, Prisma client generation, seeds and app compilation had not yet completed.
+- The migration runner now retries transient Prisma connectivity errors using its existing bounded backoff/jitter policy and reports actionable Preview database diagnostics after the final attempt. It does not bypass migrations or suppress permanent configuration/schema errors.
+- Local evidence: operations **9/9**, migration syntax, typecheck, build and diff check passed. External Vercel/Neon verification remains pending; no local database credentials or production mutation were used.
+- Exact next action: authorize commit/push of the migration retry fix, redeploy the Preview branch, and inspect whether the next log reaches the seed/build stages.

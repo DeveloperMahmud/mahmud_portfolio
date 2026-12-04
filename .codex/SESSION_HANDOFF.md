@@ -1070,3 +1070,11 @@ Always reconcile these notes with the actual repository before resuming.
 3. Homepage asset keys are `styles.css?v=20261204-homepage-layout-1` and `responsive.js?v=20261204-nav-2`.
 4. Frontend regressions pass **40/40**; typecheck/build/diff checks pass. Desktop loopback preview was inspected at `http://127.0.0.1:8799/`; mobile browser resizing was unavailable, so mobile visual acceptance is still pending.
 5. Next exact action: commit and push this repair batch to `codex/preview-2026-12-04` after the current user authorization, then share the updated branch URL.
+
+## Vercel build P1001 handoff — 2026-12-04
+
+1. Current branch is `codex/preview-2026-12-04`; local dirty files are `scripts/vercel-migrate.mjs`, `scripts/operations.test.mjs` and the four `.codex` records.
+2. Root cause from the supplied log: Prisma `migrate deploy` could not reach the Neon server (`P1001`) and the old runner only retried advisory-lock `P1002` failures.
+3. The runner now retries transient connection/server errors with bounded backoff and jitter, then fails with a Preview `DATABASE_URL`/Neon/network diagnostic. It still fails fast for non-transient errors and never skips migrations.
+4. Verified locally: migration syntax, operations **9/9**, typecheck, build and diff check. No database connection was attempted.
+5. Next exact action: after authorization, commit/push the fix, redeploy Preview, and confirm whether the Vercel log proceeds past migration into seeds and build.
