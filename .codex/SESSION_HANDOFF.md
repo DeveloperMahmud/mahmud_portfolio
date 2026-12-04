@@ -1,5 +1,31 @@
 # Session Handoff
 
+## 2026-12-04 preview branch handoff
+
+1. Working branch is `codex/preview-2026-12-04`, created from clean `main` at `f3683ad`.
+2. No source implementation has started in this branch; `main` and all remotes remain untouched.
+3. Dependencies are installed and Prisma Client is generated. TypeScript typecheck/build, static smoke 5/5, and performance budget pass.
+4. Local `.env` and PostgreSQL are absent. Do not claim database-backed, authenticated, or CMS mutation verification without a safe Preview environment.
+5. Next exact step is to receive/implement the requested feature on this branch, run focused tests, then ask before pushing to trigger Vercel Preview.
+
+## 2026-12-04 navigation and Skills handoff
+
+1. Current branch remains `codex/preview-2026-12-04`; no source files changed for this request.
+2. Homepage nav has `TOOLS → #skills`; `work.html`, `project.html`, `blog.html`, `hire.html`, `studio.html`, and `creative-lab.html` expose different reduced nav sets.
+3. `responsive.js` copies the page-local desktop nav into mobile when needed. Therefore fixing only mobile code will not solve the content inconsistency.
+4. `production-navigation.js` can centralize nav, but only when the CMS production-navigation flag/config is enabled; preserve its safe fallback behavior unless explicitly changing the activation policy.
+5. Skills already have a CMS-backed `SiteSettings.skillsConfig` editor and homepage renderer. Decide whether the requested new area means a second visual subsection, a new skills taxonomy/group, or simply a renamed split from Tools before implementation.
+6. Baseline evidence: frontend 39/39 and Page Studio 49/49. Next exact step is implementation plus public-shell nav regression assertions.
+
+## 2026-12-04 shared navigation implementation handoff
+
+1. `portfolio/production-navigation.js` now owns a default public navigation for all shells.
+2. Default links are HOME, WORK, SERVICES, CREATIVE LAB, SKILLS (`/#skills`), JOURNAL, ABOUT, CONTACT, and HIRE ME.
+3. CMS navigation remains an opt-in override through `productionNavigation` plus non-empty `navigationConfig`; API failure safely falls back to the default.
+4. Regression test count is 40/40; typecheck/build/diff check pass.
+5. Browser checked desktop/default public shells and mobile 390×844 homepage. Reset the browser viewport after testing.
+6. No remote push or deployment was performed. Next exact step is the separate Skills content/presentation implementation, followed by preview-branch push only after authorization.
+
 ## 2026-11-12 case-study board containment handoff
 
 1. Affected route: `/work/color-changing-lip-cheek-tint-amazon-premium-a-plus`.
@@ -1028,3 +1054,11 @@ Always reconcile these notes with the actual repository before resuming.
 5. The earlier Creative Lab external URL flow and blueprint remain part of the same uncommitted working tree. Do not commit/push/deploy without current authorization; do not touch `updated portfolio`.
 6. User authorized release; commit `168cc1e` is pushed to `origin/main`. Source is clean before this tracking checkpoint. Verify Vercel propagation and production desktop/mobile slider visuals next; do not repeat implementation.
 7. Production propagation is confirmed: `mahmudportfolio-azure.vercel.app` serves `20261127-editorial-slider-2`, and live JS/CSS source contains slider v2. Only visual desktop/mobile acceptance remains.
+
+## Preview branch handoff — shared navigation and Core Skills (2026-12-04)
+
+1. Active branch is `codex/preview-2026-12-04`; preserve the user's existing dirty changes and do not push/deploy without fresh authorization.
+2. Homepage now has `#tools` for the existing software/tool list and `#skills` for eight non-service competency cards: Visual Hierarchy, Art Direction, Composition & Layout, Retouching & Compositing, Design Systems, Interaction Thinking, Technical Precision and Visual QA.
+3. Shared navbar still uses the default fallback and its Skills destination is `/#skills`; Homepage Studio and frontend layout mappings were updated accordingly.
+4. Validation passed: frontend **40/40**, typecheck, build and diff check. Static preview URL is `http://127.0.0.1:8799/`; browser showed 7 tool cards and 8 core-skill cards and captured desktop evidence. Mobile resize was unavailable, so new-section mobile visual verification is explicitly pending.
+5. Next exact action: review the Skills wording/layout on the preview branch; then commit/push only if the user authorizes it.

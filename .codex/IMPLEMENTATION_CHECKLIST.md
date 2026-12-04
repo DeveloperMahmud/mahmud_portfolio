@@ -1,5 +1,33 @@
 # V2 Implementation Checklist
 
+## Preview branch workspace checkpoint — 2026-12-04
+
+- Created local branch `codex/preview-2026-12-04` from clean `main` commit `f3683ad`.
+- No source, production branch, database, or remote state was changed.
+- Local baseline after dependency install and Prisma Client generation: typecheck passed, build passed, static smoke 5/5, performance budget passed.
+- Local PostgreSQL and `.env` are unavailable; database-backed runtime/CMS/auth verification remains `NOT VERIFIED`.
+- Next exact action: implement the user-requested change on this branch, run focused validation, then optionally push for a Vercel Preview deployment only after authorization.
+
+## Navigation and Skills audit — 2026-12-04
+
+- User request is `IN_PROGRESS`: add a distinct Skills area near the existing Tools area and make the homepage navbar consistent across public pages.
+- Evidence: homepage exposes `#skills` / `TOOLS`; `work.html`, `project.html`, `blog.html`, Hire, Studio and Creative Lab use separate reduced hardcoded nav arrays.
+- Shared `production-navigation.js` only replaces those arrays when `productionNavigation` is enabled and `navigationConfig` is populated; otherwise the inconsistent fallbacks remain visible.
+- Existing Skills persistence is already available through `SiteSettings.skillsConfig`, `/api/admin/maintenance/settings`, `renderSkills`, and the admin Skills manager. A new Prisma model is not currently required.
+- Focused baseline passes: frontend 39/39 and Page Studio 49/49. No implementation change has been made yet.
+- Next exact action: choose the intended Skills presentation/data boundary, then consolidate public navigation through the existing shared navigation contract and add regression coverage for all public shells.
+
+## Shared default navigation implementation — 2026-12-04
+
+- Status: `COMPLETED` for the navbar consistency portion; Skills content split remains a separate follow-up.
+- `portfolio/production-navigation.js` now applies one default public navigation when CMS navigation is disabled, empty, unavailable, or fails to load.
+- Default navigation includes HOME, WORK, SERVICES, CREATIVE LAB, SKILLS (`/#skills`), JOURNAL, ABOUT, CONTACT, and HIRE ME.
+- CMS navigation remains an explicit override when `productionNavigation` is enabled with a populated `navigationConfig`.
+- Added a regression contract for the shared default and Skills destination.
+- Automated verification: frontend 40/40, typecheck, build, and `git diff --check` pass.
+- Browser verification: local static preview checked seven public shells at desktop/default viewport and homepage mobile at 390×844; all shared links and mobile menu availability passed.
+- Next exact action: implement the separate Skills presentation/content grouping, then rerun the full UI verification and ask before pushing this preview branch.
+
 ## Editorial case-study board width - 2026-11-12
 
 - Reproduced the color-changing lip-tint board at 1280px viewport width: the `FULL_BLEED_IMAGE` figure expanded to the full viewport instead of respecting the case-study reading column.
@@ -377,3 +405,10 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - **NOT VISUALLY VERIFIED:** Browser automation was unavailable, so desktop/mobile screenshots and interaction observation are pending at `http://127.0.0.1:8799/#special`. No commit, push, deployment or CMS mutation occurred.
 - **PUSHED:** Commit `168cc1e` was pushed normally to `origin/main`; remote branch parity is confirmed. Live deployment propagation and production visual acceptance remain pending.
 - **LIVE SOURCE VERIFIED:** Production now serves `20261127-editorial-slider-2`; deployed JS contains the new stage caption/lineup structure and deployed CSS contains the v2 responsive presentation. Browser visual acceptance remains pending.
+
+### Shared navigation and non-duplicative Skills section (2026-12-04)
+
+- **IMPLEMENTED:** Preview branch `codex/preview-2026-12-04` now keeps the software list under `Tools I use` and adds a separate `Skills` section for core competencies; service names are not duplicated.
+- **IMPLEMENTED:** Shared navbar `SKILLS` points to `/#skills`; Homepage Studio maps `tools` to `#tools` and `skills` to `#skills`.
+- **VERIFIED / TESTED:** Frontend regressions **40/40**, TypeScript typecheck/build and `git diff --check` passed. Loopback preview `http://127.0.0.1:8799/` shows 7 tool cards and 8 core-skill cards; desktop browser screenshot captured. Mobile browser resize was unavailable in this session, so new-section mobile visual evidence remains **NOT VERIFIED**.
+- **NEXT:** Continue on this preview branch after owner review; no commit, push, deploy or CMS mutation was performed.

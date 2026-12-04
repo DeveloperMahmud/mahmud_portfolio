@@ -596,14 +596,15 @@ test('preview homepage services use a CMS-managed accessible accordion',async()=
 });
 
 test('preview homepage exposes two CMS hero themes plus dynamic skills and process modules',async()=>{
-  const [html,runtime,styles,manager,managerStyles,pageStudio,admin]=await Promise.all([
+  const [html,runtime,styles,manager,managerStyles,pageStudio,admin,app]=await Promise.all([
     read('portfolio/index.html'),
     read('portfolio/homepage-theme-modules.js'),
     read('portfolio/homepage-theme-modules.css'),
     read('portfolio/admin-homepage-theme-manager.js'),
     read('portfolio/admin-homepage-theme-manager.css'),
     read('portfolio/admin-page-studio.js'),
-    read('portfolio/admin.js')
+    read('portfolio/admin.js'),
+    read('portfolio/app.js')
   ]);
   assert.match(html,/id="process"/);
   assert.match(html,/homepage-theme-modules\.js\?v=20261122-hero-media-2/);
@@ -635,6 +636,12 @@ test('preview homepage exposes two CMS hero themes plus dynamic skills and proce
   assert.match(runtime,/processIcons=\{search:/);
   assert.match(manager,/processIconOptions/);
   assert.match(styles,/\.skills-section \.skill-card/);
+  assert.match(html,/id="tools"/);
+  assert.match(html,/id="skills"/);
+  assert.match(html,/id="coreSkillsGrid"/);
+  assert.match(app,/CORE_SKILLS/);
+  assert.match(app,/Visual Hierarchy/);
+  assert.match(app,/tools:'#tools',skills:'#skills'/);
   assert.match(manager,/data-hero-theme="CINEMATIC"/);
   assert.match(manager,/data-hero-theme="PROFILE"/);
   assert.match(manager,/heroThemeImageUpload/);
@@ -733,4 +740,13 @@ test('all public shells version the shared responsive navigation runtime',async(
   const publicShells=['404.html','blog.html','creative-lab.html','creative-tool.html','hire.html','index.html','preview.html','project.html','service.html','share.html','studio.html','work.html'];
   const shells=await Promise.all(publicShells.map(file=>read(`portfolio/${file}`)));
   shells.forEach((shell,index)=>assert.match(shell,/responsive\.js\?v=20261122-nav-1/,`${publicShells[index]} must use the current shared navigation cache key`));
+});
+
+test('public navigation has one default fallback with a shared Skills destination',async()=>{
+  const navigation=await read('portfolio/production-navigation.js');
+  assert.match(navigation,/const defaultNavigation=\[/);
+  assert.match(navigation,/label:'SKILLS',url:'\/#skills'/);
+  assert.match(navigation,/label:'CREATIVE LAB',url:'\/creative-lab'/);
+  assert.match(navigation,/configured=.*flags\.productionNavigation\?settings\.navigationConfig:defaultNavigation/);
+  assert.doesNotMatch(navigation,/if\(!response\.ok\)return/);
 });

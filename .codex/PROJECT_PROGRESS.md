@@ -1,5 +1,31 @@
 # Project Progress
 
+## 2026-12-04 — Preview branch workspace checkpoint
+
+- Current branch: `codex/preview-2026-12-04`, based on `main` commit `f3683ad`.
+- Worktree is clean; no source files changed during environment setup.
+- `npm.cmd ci`, `npm.cmd run prisma:generate`, `npm.cmd run typecheck`, `npm.cmd run build`, `npm.cmd run test:smoke:static`, and `npm.cmd run test:performance-budget` completed successfully.
+- PostgreSQL is not listening on `127.0.0.1:5432`; no `.env` exists. API, persistence, authentication, CMS mutation, and database-derived rendering remain unverified locally.
+- Remote push/deployment is intentionally pending explicit authorization.
+
+## 2026-12-04 — Navigation and Skills audit
+
+- Confirmed homepage nav contains `TOOLS` linking to `#skills`; other public shells do not expose the same destination set.
+- Confirmed the inconsistency is structural: each HTML shell has its own hardcoded `.desktop-nav`, while `responsive.js` creates mobile navigation from that page-local desktop nav.
+- Confirmed the shared CMS navigation fallback is safe but opt-in: `production-navigation.js` requires the `productionNavigation` flag and non-empty `navigationConfig`.
+- Confirmed Skills already use durable `SiteSettings.skillsConfig` and existing admin CRUD; the current homepage renderer filters `featured !== false`, so “Skills” versus “Tools I Use” needs an explicit content/presentation decision before coding.
+- Validation evidence: `npm.cmd run test:frontend` 39/39 and `npm.cmd run test:page-studio` 49/49.
+- Status: `IN_PROGRESS`; no source implementation started for this request.
+
+## 2026-12-04 — Shared default navigation implemented
+
+- Added a single shared default public navigation in `portfolio/production-navigation.js`.
+- The default is applied across public shells even when `/api/public/settings` is unavailable; CMS-managed navigation still overrides it only when explicitly enabled and populated.
+- Shared `SKILLS` destination is `/#skills`, so non-home pages can reach the homepage Skills section.
+- Browser evidence: seven public shells expose the same nine links; mobile homepage at 390×844 exposes the same links behind the menu toggle.
+- Validation: frontend 40/40, typecheck pass, build pass, diff check pass.
+- Current task status: navbar portion `COMPLETED`; separate Skills-area presentation is pending.
+
 ## 2026-11-12 - Professional case-study image containment
 
 - Diagnosed the unprofessional full-width board as the legacy `100vw` rule on `FULL_BLEED_IMAGE` blocks.
@@ -784,3 +810,11 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Exact next action: visually inspect `http://127.0.0.1:8799/#special` at desktop and mobile widths, tune only measured spacing issues, then request explicit commit/push authorization for the combined Creative Lab + slider batch.
 - User authorized promotion. Commit `168cc1e` (`Polish Creative Lab links and featured slider`) is now on `origin/main`; next exact action is to wait for Vercel propagation and confirm the production homepage serves `20261127-editorial-slider-2` before claiming live acceptance.
 - Vercel propagation completed after three probes. The custom production domain returns the new cache key and the deployed JS/CSS contain slider v2. Exact next action is owner/browser desktop-mobile visual review; source deployment is accepted, visual acceptance remains unclaimed.
+
+## 2026-12-04 Preview branch: shared navigation and Core Skills
+
+- Branch: `codex/preview-2026-12-04`; no remote push/deploy.
+- Kept the existing CMS-managed `skillsConfig` software list as `Tools I use` (`#tools`). Added a static, honest Core Skills section at `#skills` with eight competency cards; no existing service title was copied.
+- Updated frontend homepage layout mapping and Homepage Studio section metadata so Tools and Skills remain distinct. Added a local fallback so the tool cards still render when the public settings API is unavailable.
+- Validation: `npm.cmd run test:frontend` **40/40**, `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check` passed. Browser preview: 7 tool cards, 8 core-skill cards, shared `/#skills` navbar target; desktop screenshot captured. Mobile visual verification of the new section is not available because the in-app browser session could not resize.
+- Exact next action: owner review of the preview branch, then decide whether to commit/push; do not deploy without explicit authorization.

@@ -62,3 +62,6 @@
 @keyframes processDottedFlow{to{stroke-dashoffset:-140}}
 @keyframes processWaveDashFlow{to{stroke-dashoffset:-176}}
 @media(prefers-reduced-motion:reduce){.process-track[data-connector-style="DOTTED"] .process-connector-trace,.process-section.is-process-visible .process-track[data-connector-style="WAVE_DASHED"] .process-connector-trace{animation:none}}
+#tools .skills-grid,.core-skills-section .skills-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){#tools .skills-grid,.core-skills-section .skills-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#tools .skills-grid,.core-skills-section .skills-grid{grid-template-columns:1fr}}

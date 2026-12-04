@@ -1,5 +1,31 @@
 # Implementation Log
 
+## 2026-12-04 — Created isolated preview branch
+
+- Reconciled the master specification, repository instructions, progress files, Git state, and source tree.
+- Created local `codex/preview-2026-12-04` from clean `main` commit `f3683ad`.
+- Installed locked dependencies and generated Prisma Client after allowing the required Prisma engine download.
+- Validation passed: TypeScript typecheck, production build, static smoke 5/5, and performance budget.
+- PostgreSQL and `.env` are unavailable locally; database-backed runtime verification remains blocked/not verified.
+- No source code, database, remote branch, or production deployment was changed.
+
+## 2026-12-04 — Audited Skills placement and public navigation
+
+- Inspected the master specification, public HTML shells, shared responsive runtime, production-navigation fallback, homepage renderer, SiteSettings schema, maintenance route, and admin Skills manager.
+- Browser-checked the local static preview at `http://127.0.0.1:8799/` and compared seven public shells. Homepage has `TOOLS → #skills`; the other shells use separate reduced link sets.
+- Confirmed the current Skills section is already CMS-backed through `skillsConfig`; existing rendering is a featured subset of the configured skills.
+- Ran frontend regressions 39/39 and Page Studio tests 49/49; both passed.
+- No implementation change was made. User-visible request remains `IN_PROGRESS`; next step is to define the Skills split and consolidate navigation without breaking the safe CMS fallback.
+
+## 2026-12-04 — Added shared default public navigation
+
+- Replaced page-dependent fallback behavior with one shared default navigation in `portfolio/production-navigation.js`.
+- The runtime now applies the default even when settings API fails or CMS navigation is not activated; configured CMS navigation remains an explicit override.
+- Added the `SKILLS → /#skills` destination to the global fallback and covered it with a frontend regression test.
+- Browser-verified seven public shells at the default viewport and the homepage at 390×844; desktop/mobile links are consistent and the menu toggle is available.
+- Validation passed: frontend 40/40, TypeScript typecheck, production build, and `git diff --check`.
+- Navbar consistency is complete on the preview branch. Separate Skills content grouping remains the next implementation task.
+
 ## 2026-11-12 - Contained editorial case-study boards
 
 - Browser inspection tied the screenshot to the color-changing lip-tint `FULL_BLEED_IMAGE` block and confirmed its figure was 1280px wide in a 1280px viewport while the project content column was 1120px.
@@ -1392,3 +1418,11 @@
 - Browser visual verification remains pending at `http://127.0.0.1:8799/#special`; no commit, push, deployment or CMS mutation was performed.
 - After user authorization, committed the combined Creative Lab + slider batch as `168cc1e` and pushed `main` normally to `origin/main`. No force push or CMS mutation occurred; production propagation is not yet claimed.
 - The production domain changed from the old asset key to `20261127-editorial-slider-2` on polling attempt three. Direct deployed asset checks confirmed the v2 markup/style contracts; browser visual QA is still pending rather than inferred from source.
+
+## 2026-12-04 — Preview branch navigation and Core Skills split
+
+- Created/continued `codex/preview-2026-12-04` for safe local review.
+- Separated the homepage's existing software list from a new Core Skills section. `skillsConfig` remains the source for Tools I use; the new competency cards are code-defined and do not repeat the service list.
+- Added `#tools`/`#skills` targets, updated the shared homepage layout map and Homepage Studio metadata, and added a starter-tools fallback for API-less loopback previews.
+- Browser evidence at `http://127.0.0.1:8799/`: desktop homepage showed the new Skills layout; DOM verified 7 tools, 8 core skills and navbar `/#skills`. In-app browser could not resize, so mobile visual verification remains pending.
+- Commands: `npm.cmd run test:frontend` (40/40), `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check` — all passed.
