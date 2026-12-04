@@ -1441,3 +1441,11 @@
 - Added source-contract assertions in `scripts/operations.test.mjs`.
 - Verification: `node --check scripts/vercel-migrate.mjs`, `npm.cmd run test:operations` (**9/9**), `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check` all passed. No database connection or mutation was attempted locally.
 - Pending external evidence: deploy the new commit to the Preview branch and confirm whether Neon becomes reachable.
+
+## 2026-12-04 — Mobile menu capsule overflow repair
+
+- The supplied screenshot was reproduced at a 553×318 landscape viewport. The root cause was the later-loaded `public-capsule-nav.css` overriding the newer menu layout with a 420px inner capsule, while the navigation still attempted a two-column landscape layout.
+- Added full-width mobile capsule overrides, safe two-column tracks, `min-width:0`, wrapping and compact landscape spacing in `portfolio/public-capsule-nav.css`; changed the runtime stylesheet key in `portfolio/responsive.js` to `20261204-menu-3`.
+- Added regression assertions for the cache key and landscape/full-width rules.
+- Browser evidence: post-fix panel measured 514px wide inside the 554px viewport, menu columns measured 232.4px each, and footer was correctly hidden in short landscape mode. Validation: frontend **40/40**, typecheck, build and diff check.
+- This UI batch is local only and has not been committed or pushed yet.

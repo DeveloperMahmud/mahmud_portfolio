@@ -832,3 +832,10 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - The migration runner now retries transient Prisma connectivity errors using its existing bounded backoff/jitter policy and reports actionable Preview database diagnostics after the final attempt. It does not bypass migrations or suppress permanent configuration/schema errors.
 - Local evidence: operations **9/9**, migration syntax, typecheck, build and diff check passed. External Vercel/Neon verification remains pending; no local database credentials or production mutation were used.
 - Exact next action: authorize commit/push of the migration retry fix, redeploy the Preview branch, and inspect whether the next log reaches the seed/build stages.
+
+## 2026-12-04 Mobile menu capsule overflow fix
+
+- Reproduced the reported menu state at 553×318. The fixed 420px capsule from `public-capsule-nav.css` caused the right column and scrollbar to compress/clip against the viewport.
+- Added responsive overrides so the capsule uses the available width, two-column tracks shrink safely, labels wrap, and short landscape mode uses compact rows without the footer.
+- Visual verification completed in the local browser at `http://127.0.0.1:8799/`; automated frontend **40/40**, typecheck, build and diff check passed.
+- Modified files: `portfolio/public-capsule-nav.css`, `portfolio/responsive.js`, `scripts/frontend-regressions.test.mjs`. No commit/push yet. Next action: owner authorization for release of this UI batch.

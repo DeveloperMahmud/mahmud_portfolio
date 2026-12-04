@@ -1078,3 +1078,11 @@ Always reconcile these notes with the actual repository before resuming.
 3. The runner now retries transient connection/server errors with bounded backoff and jitter, then fails with a Preview `DATABASE_URL`/Neon/network diagnostic. It still fails fast for non-transient errors and never skips migrations.
 4. Verified locally: migration syntax, operations **9/9**, typecheck, build and diff check. No database connection was attempted.
 5. Next exact action: after authorization, commit/push the fix, redeploy Preview, and confirm whether the Vercel log proceeds past migration into seeds and build.
+
+## Mobile menu capsule overflow handoff — 2026-12-04
+
+1. Current branch is `codex/preview-2026-12-04`. New local UI changes are `portfolio/public-capsule-nav.css`, `portfolio/responsive.js` and `scripts/frontend-regressions.test.mjs`.
+2. Root cause: the later-loaded capsule stylesheet forced `.mobile-menu-inner` to `width:min(420px,100%)`; at 553×318 landscape this shifted the menu and compressed the right column.
+3. Fix: full available capsule width, safe two-column grid, compact landscape rows, safe wrapping and cache key `public-capsule-nav.css?v=20261204-menu-3`.
+4. Browser verification at `http://127.0.0.1:8799/` with 553×318 override: inner panel x=12..526, width 514px; columns 232px; no right-side item overflow. Frontend **40/40**, typecheck/build/diff check pass.
+5. Next exact action: commit/push this UI repair after user authorization; then review the new Preview deployment.

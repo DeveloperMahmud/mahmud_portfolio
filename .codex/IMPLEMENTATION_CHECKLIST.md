@@ -425,3 +425,10 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - **TESTED:** Migration runner syntax, operations tests **9/9**, TypeScript typecheck/build and `git diff --check` passed. The reported Neon outage was not reproduced locally because no Preview/production database credentials are available or permitted here.
 - **NOT VERIFIED:** A fresh Vercel deployment against the configured Neon Preview database is still required to confirm the external connection and complete the migration/build.
 - **NEXT:** Commit/push this fix only after current release authorization; then retry the Vercel Preview deployment and inspect the migration attempt logs.
+
+### Mobile capsule navigation landscape overflow repair (2026-12-04)
+
+- **IMPLEMENTED:** Reconciled the later-loaded `public-capsule-nav.css` with the shared responsive menu rules. Landscape mobile menus now use the full available capsule width, a constrained two-column grid, safe wrapping and no footer collision; the stylesheet cache key was bumped.
+- **VISUALLY VERIFIED:** Reproduced the supplied 553×318 state at `http://127.0.0.1:8799/`. Before the fix the inner panel was 420px wide and shifted right; after the fix it is 514px wide from x=12 to x=526, with 232px menu columns and no item overflow.
+- **TESTED:** Frontend regressions **40/40**, TypeScript typecheck/build and `git diff --check` passed.
+- **NEXT:** Owner review, then commit/push this UI repair if authorized; external Preview deployment verification remains pending.
