@@ -863,4 +863,4 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Extended the shared AI assistant with three suggested prompts, a contact-form handoff and a conditional WhatsApp handoff sourced from the existing CMS widget. Bumped the assistant cache key to `20261204-assistant-2`.
 - Browser evidence: `http://127.0.0.1:8765/index.html` at default desktop and 390x844. New hero/service paths and assistant panel rendered; mobile horizontal overflow was zero. Static preview intentionally cannot verify the backend assistant response.
 - Validation: frontend **43/43**, JavaScript syntax, `npm.cmd run typecheck`, `npm.cmd run build`, and `git diff --check` passed.
-- Current branch remains `codex/preview-2026-12-04`; all WhatsApp/Gemini/conversion changes are local and uncommitted. No push, deploy, database mutation or CMS save was performed.
+- Current branch remains `codex/preview-2026-12-04`; user-authorized commit `f4d368f` is pushed to `origin/codex/preview-2026-12-04`. No deployment, database mutation or CMS save was performed.

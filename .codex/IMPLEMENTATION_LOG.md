@@ -1473,4 +1473,4 @@
 - Added AI quick prompts for services, relevant work and project starts. Added contact-form handoff and conditional WhatsApp handoff; the latter mirrors the existing CMS-controlled `wa.me` link and remains hidden when no valid widget is configured.
 - Verification: `node --check portfolio/ai-assistant.js`, `node --check portfolio/services-accordion-preview.js`, `node --check portfolio/production-navigation.js`, `node --test scripts/frontend-regressions.test.mjs` (**43/43**), `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`.
 - Browser verification: loopback `http://127.0.0.1:8765/index.html`, default desktop and 390x844 mobile. Hero/service paths and assistant panel rendered; mobile overflow was zero. Static API response and CMS/database persistence remain **NOT VERIFIED**.
-- No commit, push, deployment, external message or CMS mutation was performed.
+- User-authorized commit `f4d368f` was pushed to `origin/codex/preview-2026-12-04`. No deployment, external message or CMS mutation was performed.

@@ -1107,9 +1107,9 @@ Always reconcile these notes with the actual repository before resuming.
 - Do not push until the user explicitly authorizes pushing the combined WhatsApp + Gemini changes.
 ## 2026-12-04 handoff — Homepage conversion polish
 
-1. Active branch is `codex/preview-2026-12-04`; the combined WhatsApp/Gemini batch is still uncommitted and now includes homepage conversion polish.
+1. Active branch is `codex/preview-2026-12-04`; user-authorized commit `f4d368f` pushed the combined WhatsApp/Gemini batch with homepage conversion polish to `origin/codex/preview-2026-12-04`.
 2. `portfolio/index.html` adds `START A PROJECT`, client/recruiter intent cards and a Services contact handoff. `portfolio/services-accordion-preview.js` gives static service rows a safe `#work` related-work link.
 3. `portfolio/ai-assistant.js` now renders `SERVICES`, `RELEVANT WORK` and `START A PROJECT` prompts, submits them through the existing assistant route, exposes `/#contact`, and mirrors the CMS WhatsApp widget only when present. `portfolio/production-navigation.js` loads cache key `20261204-assistant-2`.
 4. `portfolio/styles.css` and `portfolio/public-capsule-nav.css` contain the responsive hero/service/assistant presentation. Mobile browser evidence at 390x844 showed zero horizontal overflow; desktop screenshot and panel interaction were also checked.
 5. Validation passed: frontend **43/43**, changed JS syntax checks, typecheck, build and diff check. Static loopback API cannot prove Gemini generation; database-backed CMS persistence and real WhatsApp handoff remain **NOT VERIFIED**.
-6. Exact next action: configure the owner WhatsApp number/message and Preview `GEMINI_API_KEY`, inspect the live configured states, then wait for explicit push authorization. Do not push this batch automatically.
+6. Exact next action: configure the owner WhatsApp number/message and Preview `GEMINI_API_KEY`, then inspect the live configured states and Preview deployment. Live Gemini response, database persistence and WhatsApp click-through remain **NOT VERIFIED**.

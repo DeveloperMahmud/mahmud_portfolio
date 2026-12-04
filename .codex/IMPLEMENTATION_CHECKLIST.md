@@ -460,4 +460,4 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - **VISUALLY VERIFIED:** Loopback preview `http://127.0.0.1:8765/index.html` checked at default desktop and 390x844 mobile. Hero paths, service handoff and AI panel rendered; mobile `scrollWidth` stayed 375px for a 390px viewport and the assistant panel measured 358.4px wide with no overflow.
 - **TESTED:** Frontend regressions **43/43**, changed JavaScript syntax, TypeScript typecheck, production build and `git diff --check` passed.
 - **NOT VERIFIED:** Live Gemini response, database-backed CMS settings, configured WhatsApp destination and external handoff remain unavailable without deployment environment/database and owner phone configuration.
-- **NEXT:** Owner review of the preview branch, configure `GEMINI_API_KEY` and WhatsApp number/message, then commit/push only with explicit current-work authorization.
+- **PUSHED:** User-authorized commit `f4d368f` is now on `origin/codex/preview-2026-12-04`. Configure `GEMINI_API_KEY` and WhatsApp number/message next, then inspect the Preview deployment; live provider/WhatsApp behavior remains unverified.
