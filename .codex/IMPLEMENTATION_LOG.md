@@ -1449,3 +1449,28 @@
 - Added regression assertions for the cache key and landscape/full-width rules.
 - Browser evidence: post-fix panel measured 514px wide inside the 554px viewport, menu columns measured 232.4px each, and footer was correctly hidden in short landscape mode. Validation: frontend **40/40**, typecheck, build and diff check.
 - This UI batch is local only and has not been committed or pushed yet.
+# 2026-12-04 — CMS-controlled WhatsApp floating contact
+
+- Scope: Add a customizable bottom-right WhatsApp floating icon without replacing the existing CMS.
+- Files: `portfolio/production-navigation.js`, `portfolio/public-capsule-nav.css`, `portfolio/admin.js`, `scripts/frontend-regressions.test.mjs`.
+- Design: store configuration under existing `SiteSettings.footerConfig.whatsapp`; public runtime mounts only when enabled and the sanitized phone contains 7–15 digits. Message is URL-encoded and the link uses `wa.me` with `noopener noreferrer`.
+- CMS controls: enable/disable, phone, button label, aria label, prefilled message, left/right position, color, icon size, desktop label, and new-tab behavior.
+- Verification: `npm.cmd run test:frontend` → 41/41; `node --check` for changed JS; `npm.cmd run typecheck`; `npm.cmd run build`; `git diff --check`; browser mobile 390×844 no horizontal overflow.
+- Known limitation: no database-backed save/reload or real WhatsApp click-through was possible without local PostgreSQL/env and the user’s number.
+
+# 2026-12-04 — Gemini AI portfolio assistant
+
+- Scope: Add a professional, context-limited AI assistant for potential clients and recruiters.
+- Backend: `src/routes/public.ts` calls Gemini through a server-side REST request. `GEMINI_API_KEY` never reaches the browser; `GEMINI_MODEL` defaults to `gemini-2.5-flash`.
+- Safety: only published public projects plus selected public skills/capabilities/contact context are sent; prompt prohibits fabricated claims; request body/history are bounded; route is rate-limited.
+- Frontend: `portfolio/ai-assistant.js` and new assistant styles in `public-capsule-nav.css`; loaded by the shared `production-navigation.js` runtime with cache-busted asset key.
+- Verification: frontend 42/42; JS syntax; typecheck; build; diff check; desktop and mobile browser preview with no horizontal overflow.
+- Known limitation: real Gemini generation and DB context remain unverified until deployment env and database are available.
+# 2026-12-04 — Homepage conversion paths and AI handoff polish
+
+- Added a clearer conversion hierarchy to the homepage hero: `START A PROJECT`, a client services path, and a recruiter profile path. Added a compact Services-section handoff to the existing contact form.
+- Preserved the existing CMS override model and upgraded the API-less service accordion fallback with a safe `VIEW RELATED WORK` destination.
+- Added AI quick prompts for services, relevant work and project starts. Added contact-form handoff and conditional WhatsApp handoff; the latter mirrors the existing CMS-controlled `wa.me` link and remains hidden when no valid widget is configured.
+- Verification: `node --check portfolio/ai-assistant.js`, `node --check portfolio/services-accordion-preview.js`, `node --check portfolio/production-navigation.js`, `node --test scripts/frontend-regressions.test.mjs` (**43/43**), `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`.
+- Browser verification: loopback `http://127.0.0.1:8765/index.html`, default desktop and 390x844 mobile. Hero/service paths and assistant panel rendered; mobile overflow was zero. Static API response and CMS/database persistence remain **NOT VERIFIED**.
+- No commit, push, deployment, external message or CMS mutation was performed.

@@ -2,6 +2,27 @@
 
 ## Preview branch workspace checkpoint — 2026-12-04
 
+## CMS-controlled WhatsApp floating contact — 2026-12-04
+
+- Status: `IMPLEMENTED` / `TESTED`; configured live widget click-through remains `NOT VERIFIED` until a real WhatsApp number is entered and local database-backed CMS is available.
+- Added a public bottom-corner WhatsApp widget driven by `SiteSettings.footerConfig.whatsapp`; it generates a safe `https://wa.me/<digits>?text=...` link and supports configurable label, aria label, message, position, color, size, desktop label visibility and new-tab behavior.
+- Added additive CMS controls inside the existing Site Experience editor; no new CMS or Prisma model was introduced.
+- Automated evidence: frontend regressions 41/41, JavaScript syntax checks, TypeScript typecheck, build and `git diff --check` passed.
+- Browser evidence: local static homepage opened at desktop/default and mobile 390×844; mobile scroll width remained within viewport (`375 <= 390`) with no layout overflow. Widget was correctly absent without a configured number.
+- Limitation: API/database persistence, authenticated CMS save/reload, configured WhatsApp href and external WhatsApp handoff are `NOT VERIFIED` locally because local PostgreSQL/env and the owner number are unavailable.
+- Next exact action: user provides the WhatsApp number in country-code digits and desired prefilled message; configure it in CMS preview, verify the generated link, then commit/push only after explicit authorization.
+
+## Gemini AI portfolio assistant — 2026-12-04
+
+- Status: `IMPLEMENTED` / `TESTED`; live Gemini response is `NOT VERIFIED` until `GEMINI_API_KEY` is configured in the server environment.
+- Added `POST /api/public/assistant` with Zod validation, public portfolio context assembly, Gemini REST integration, timeout/error handling, no-store responses and per-IP rate limiting.
+- Added a floating `ASK MH AI` assistant panel loaded through the existing public navigation runtime. It supports short conversation history, responsive layout, keyboard controls and a clear no-config fallback.
+- Prompt guardrails restrict answers to published portfolio facts and explicitly disallow invented clients, employers, awards, metrics, prices, timelines, certifications or capabilities.
+- Automated evidence: frontend regressions 42/42, JS syntax checks, TypeScript typecheck, build and diff check passed.
+- Browser evidence: local static preview verified launcher and panel at desktop/default and mobile 390×844; mobile panel width was 358.4px inside a 390px viewport with no horizontal overflow.
+- Limitation: Gemini API call, database-derived context and authenticated deployment are `NOT VERIFIED` locally because PostgreSQL/env and `GEMINI_API_KEY` are unavailable.
+- Next exact action: add `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) to the deployment environment, then test one real question before release.
+
 - Created local branch `codex/preview-2026-12-04` from clean `main` commit `f3683ad`.
 - No source, production branch, database, or remote state was changed.
 - Local baseline after dependency install and Prisma Client generation: typecheck passed, build passed, static smoke 5/5, performance budget passed.
@@ -432,3 +453,11 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - **VISUALLY VERIFIED:** Reproduced the supplied 553×318 state at `http://127.0.0.1:8799/`. Before the fix the inner panel was 420px wide and shifted right; after the fix it is 514px wide from x=12 to x=526, with 232px menu columns and no item overflow.
 - **TESTED:** Frontend regressions **40/40**, TypeScript typecheck/build and `git diff --check` passed.
 - **NEXT:** Owner review, then commit/push this UI repair if authorized; external Preview deployment verification remains pending.
+### Homepage conversion paths and AI handoff polish (2026-12-04)
+
+- **IMPLEMENTED:** Hero now uses `START A PROJECT`, adds separate client and recruiter paths, and the Services section has a clear contact handoff without replacing CMS-managed hero/service overrides.
+- **IMPLEMENTED:** Static service fallback now exposes `VIEW RELATED WORK`; the AI assistant now has one-click prompts, a contact-form handoff, and a WhatsApp handoff that appears only when the CMS widget is configured.
+- **VISUALLY VERIFIED:** Loopback preview `http://127.0.0.1:8765/index.html` checked at default desktop and 390x844 mobile. Hero paths, service handoff and AI panel rendered; mobile `scrollWidth` stayed 375px for a 390px viewport and the assistant panel measured 358.4px wide with no overflow.
+- **TESTED:** Frontend regressions **43/43**, changed JavaScript syntax, TypeScript typecheck, production build and `git diff --check` passed.
+- **NOT VERIFIED:** Live Gemini response, database-backed CMS settings, configured WhatsApp destination and external handoff remain unavailable without deployment environment/database and owner phone configuration.
+- **NEXT:** Owner review of the preview branch, configure `GEMINI_API_KEY` and WhatsApp number/message, then commit/push only with explicit current-work authorization.

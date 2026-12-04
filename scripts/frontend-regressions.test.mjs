@@ -755,3 +755,52 @@ test('public navigation has one default fallback with a shared Skills destinatio
   assert.match(styles,/menu-toggle\[aria-expanded="true"\] span:nth-child\(2\)/);
   assert.match(styles,/\.mobile-menu nav a\{min-width:0/);
 });
+
+test('CMS-controlled WhatsApp widget keeps contact details server-configured and responsive',async()=>{
+  const [runtime,capsule,admin]=await Promise.all([read('portfolio/production-navigation.js'),read('portfolio/public-capsule-nav.css'),read('portfolio/admin.js')]);
+  assert.match(runtime,/footer\.whatsapp/);
+  assert.match(runtime,/https:\/\/wa\.me\//);
+  assert.match(runtime,/data-whatsapp-widget/);
+  assert.match(runtime,/noopener noreferrer/);
+  assert.match(capsule,/\.whatsapp-widget/);
+  assert.match(capsule,/max-width:calc\(100vw - 32px\)/);
+  assert.match(admin,/settingWhatsappPhone/);
+  assert.match(admin,/settingWhatsappMessage/);
+  assert.match(admin,/WhatsApp phone number must contain 7/);
+  assert.match(admin,/footerConfig=.*whatsapp/);
+});
+
+test('homepage conversion paths guide client and recruiter visitors without replacing CMS controls',async()=>{
+  const [html,services,assistant,styles]=await Promise.all([
+    read('portfolio/index.html'),
+    read('portfolio/services-accordion-preview.js'),
+    read('portfolio/ai-assistant.js'),
+    read('portfolio/styles.css')
+  ]);
+  assert.match(html,/START A PROJECT/);
+  assert.match(html,/hero-audience-links/);
+  assert.match(html,/href="\/hire"/);
+  assert.match(html,/services-section-cta/);
+  assert.match(services,/url:row\.dataset\.serviceUrl\|\|'#work'/);
+  assert.match(assistant,/data-ai-prompt/);
+  assert.match(assistant,/data-ai-whatsapp/);
+  assert.match(assistant,/#contact/);
+  assert.match(styles,/\.hero-audience-links/);
+  assert.match(styles,/\.services-section-cta/);
+});
+
+test('Gemini portfolio assistant stays server-keyed and context-limited',async()=>{
+  const [route,assistant,runtime,env]=await Promise.all([read('src/routes/public.ts'),read('portfolio/ai-assistant.js'),read('portfolio/production-navigation.js'),read('.env.example')]);
+  assert.match(route,/router\.post\('\/assistant'/);
+  assert.match(route,/GEMINI_API_KEY/);
+  assert.match(route,/GEMINI_MODEL/);
+  assert.match(route,/AI_NOT_CONFIGURED/);
+  assert.match(route,/status===429\?429:502/);
+  assert.match(route,/Never invent clients/);
+  assert.match(route,/siteSettings\.findFirst/);
+  assert.match(assistant,/\/api\/public\/assistant/);
+  assert.match(assistant,/AI answers are based on published portfolio information/);
+  assert.match(assistant,/history=.*slice\(-8\)/);
+  assert.match(runtime,/ai-assistant\.js\?v=20261204-assistant-2/);
+  assert.match(env,/GEMINI_API_KEY=/);
+});

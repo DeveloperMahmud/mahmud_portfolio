@@ -23,7 +23,7 @@
       document.body.appendChild(mobileMenu);
     }
     const runtime = document.createElement('script');
-    runtime.src = '/production-navigation.js';
+    runtime.src = '/production-navigation.js?v=20261204-ai-1';
     runtime.defer = true;
     document.head.appendChild(runtime);
   }

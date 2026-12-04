@@ -1086,3 +1086,30 @@ Always reconcile these notes with the actual repository before resuming.
 3. Fix: full available capsule width, safe two-column grid, compact landscape rows, safe wrapping and cache key `public-capsule-nav.css?v=20261204-menu-3`.
 4. Browser verification at `http://127.0.0.1:8799/` with 553×318 override: inner panel x=12..526, width 514px; columns 232px; no right-side item overflow. Frontend **40/40**, typecheck/build/diff check pass.
 5. Next exact action: commit/push this UI repair after user authorization; then review the new Preview deployment.
+## 2026-12-04 handoff — WhatsApp floating widget
+
+- Branch: `codex/preview-2026-12-04`.
+- Implemented CMS-controlled WhatsApp widget using existing `footerConfig`; no Prisma migration required.
+- Modified: `portfolio/production-navigation.js`, `portfolio/public-capsule-nav.css`, `portfolio/admin.js`, `scripts/frontend-regressions.test.mjs`, plus this checkpoint set.
+- Controls are injected into the existing Site Experience area and include visibility, country-code phone, label, aria label, prefilled message, position, color, size, desktop label visibility and new-tab behavior.
+- Tests passed: frontend 41/41, JS syntax, typecheck, build, diff check. Browser static preview checked default and 390×844 mobile; no horizontal overflow. Reset/closed browser viewport after verification.
+- Not verified: database-backed CMS save/reload and actual WhatsApp handoff; local PostgreSQL/env unavailable and number not yet provided.
+- Do not push this new feature yet; user has not authorized a push in this turn. Next action is to collect/configure the owner number and message, verify href/visuals, then ask or use explicit push authorization.
+
+## 2026-12-04 handoff — Gemini AI assistant
+
+- Branch: `codex/preview-2026-12-04`; WhatsApp work remains uncommitted alongside this feature.
+- New files/changes: `src/routes/public.ts`, `src/app.ts`, `.env.example`, `portfolio/ai-assistant.js`, `portfolio/production-navigation.js`, `portfolio/public-capsule-nav.css`, `portfolio/responsive.js`, `scripts/frontend-regressions.test.mjs`.
+- Public route: `POST /api/public/assistant`; configure `GEMINI_API_KEY` and optionally `GEMINI_MODEL=gemini-2.5-flash` in Preview/production environment.
+- Frontend assistant is visible on public shells through the shared navigation runtime; it uses published context only and gives a fallback when provider/configuration is unavailable.
+- Tests: frontend 42/42, syntax, typecheck, build, diff check; browser default + 390×844 verified launcher/panel/no overflow.
+- Not verified: real Gemini response, database context and provider quota behavior.
+- Do not push until the user explicitly authorizes pushing the combined WhatsApp + Gemini changes.
+## 2026-12-04 handoff — Homepage conversion polish
+
+1. Active branch is `codex/preview-2026-12-04`; the combined WhatsApp/Gemini batch is still uncommitted and now includes homepage conversion polish.
+2. `portfolio/index.html` adds `START A PROJECT`, client/recruiter intent cards and a Services contact handoff. `portfolio/services-accordion-preview.js` gives static service rows a safe `#work` related-work link.
+3. `portfolio/ai-assistant.js` now renders `SERVICES`, `RELEVANT WORK` and `START A PROJECT` prompts, submits them through the existing assistant route, exposes `/#contact`, and mirrors the CMS WhatsApp widget only when present. `portfolio/production-navigation.js` loads cache key `20261204-assistant-2`.
+4. `portfolio/styles.css` and `portfolio/public-capsule-nav.css` contain the responsive hero/service/assistant presentation. Mobile browser evidence at 390x844 showed zero horizontal overflow; desktop screenshot and panel interaction were also checked.
+5. Validation passed: frontend **43/43**, changed JS syntax checks, typecheck, build and diff check. Static loopback API cannot prove Gemini generation; database-backed CMS persistence and real WhatsApp handoff remain **NOT VERIFIED**.
+6. Exact next action: configure the owner WhatsApp number/message and Preview `GEMINI_API_KEY`, inspect the live configured states, then wait for explicit push authorization. Do not push this batch automatically.

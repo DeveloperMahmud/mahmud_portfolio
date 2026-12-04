@@ -34,7 +34,7 @@
   function upgradeFallback(){
     const root=document.querySelector('.services-list');if(!root||root.dataset.accordionRendering==='true'||root.querySelector('[data-service-item]'))return;
     const source=[...root.querySelectorAll('.service-row')];if(!source.length)return;
-    const items=source.map((row,index)=>({title:row.querySelector('h3')?.textContent,description:row.querySelector('p')?.textContent,label:row.querySelector('b')?.textContent,primary:index===0,sortOrder:index}));
+    const items=source.map((row,index)=>({title:row.querySelector('h3')?.textContent,description:row.querySelector('p')?.textContent,label:row.querySelector('b')?.textContent,url:row.dataset.serviceUrl||'#work',ctaLabel:'VIEW RELATED WORK',primary:index===0,sortOrder:index}));
     root.dataset.accordionRendering='true';render(items);delete root.dataset.accordionRendering;
   }
   window.renderServiceAccordion=render;

@@ -839,3 +839,28 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Added responsive overrides so the capsule uses the available width, two-column tracks shrink safely, labels wrap, and short landscape mode uses compact rows without the footer.
 - Visual verification completed in the local browser at `http://127.0.0.1:8799/`; automated frontend **40/40**, typecheck, build and diff check passed.
 - Modified files: `portfolio/public-capsule-nav.css`, `portfolio/responsive.js`, `scripts/frontend-regressions.test.mjs`. No commit/push yet. Next action: owner authorization for release of this UI batch.
+## CMS-controlled WhatsApp floating contact — 2026-12-04
+
+- Current status: `IMPLEMENTED` and `TESTED`; live configuration is pending owner input.
+- Reused the existing `SiteSettings.footerConfig` and authenticated Site Experience controls. No migration or second CMS was added.
+- Public behavior is available through the shared `production-navigation.js` runtime used by public shells. The widget is responsive, keyboard-addressable, mobile icon-only, and hidden when disabled or when the phone is invalid/missing.
+- Evidence: frontend suite 41/41, typecheck, build, syntax checks and diff check pass; mobile static preview at 390×844 has no horizontal overflow.
+- Not verified: authenticated CMS persistence, configured `wa.me` destination and external WhatsApp app/web handoff because local database/env and owner phone are unavailable.
+- Next dependency-ready action: enter the owner WhatsApp number and message in CMS preview, inspect generated href and desktop/mobile appearance, then await explicit push authorization.
+
+## Gemini AI portfolio assistant — 2026-12-04
+
+- Current status: `IMPLEMENTED` and `TESTED`; live provider response pending environment configuration.
+- Added a server-only Gemini integration to the existing public route layer, with bounded history, published-context retrieval, timeout, rate limit and graceful provider errors.
+- Added an `ASK MH AI` floating assistant UI designed to complement the WhatsApp CTA: compact launcher, professional panel, responsive mobile layout and truthful published-information note.
+- Evidence: frontend suite 42/42, typecheck, build, syntax checks and diff check pass; desktop/mobile static browser checks pass with no overflow.
+- Not verified: Gemini API response, database context, production environment and actual client conversation because `GEMINI_API_KEY`/PostgreSQL are unavailable locally.
+- Next dependency-ready action: set `GEMINI_API_KEY` in Preview environment, ask a real services question, inspect answer accuracy, then request/perform authorized push.
+## 2026-12-04 Preview branch conversion polish
+
+- Added client/recruiter intent paths below the homepage hero, changed the default second CTA to `START A PROJECT`, and added a service-section contact handoff. Existing CMS hero/service controls remain authoritative when configured.
+- Added related-work links to the API-less/static service accordion fallback so service rows do not end without a next action.
+- Extended the shared AI assistant with three suggested prompts, a contact-form handoff and a conditional WhatsApp handoff sourced from the existing CMS widget. Bumped the assistant cache key to `20261204-assistant-2`.
+- Browser evidence: `http://127.0.0.1:8765/index.html` at default desktop and 390x844. New hero/service paths and assistant panel rendered; mobile horizontal overflow was zero. Static preview intentionally cannot verify the backend assistant response.
+- Validation: frontend **43/43**, JavaScript syntax, `npm.cmd run typecheck`, `npm.cmd run build`, and `git diff --check` passed.
+- Current branch remains `codex/preview-2026-12-04`; all WhatsApp/Gemini/conversion changes are local and uncommitted. No push, deploy, database mutation or CMS save was performed.
