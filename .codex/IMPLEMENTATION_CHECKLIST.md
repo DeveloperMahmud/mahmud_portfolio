@@ -461,3 +461,14 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - **TESTED:** Frontend regressions **43/43**, changed JavaScript syntax, TypeScript typecheck, production build and `git diff --check` passed.
 - **NOT VERIFIED:** Live Gemini response, database-backed CMS settings, configured WhatsApp destination and external handoff remain unavailable without deployment environment/database and owner phone configuration.
 - **PUSHED:** User-authorized commit `f4d368f` is now on `origin/codex/preview-2026-12-04`. Configure `GEMINI_API_KEY` and WhatsApp number/message next, then inspect the Preview deployment; live provider/WhatsApp behavior remains unverified.
+### CMS-managed Tools/Core Skills and skills UX pass (2026-12-04)
+
+- **IMPLEMENTED:** Extended the existing `SiteSettings.skillsConfig` contract with backward-compatible `kind: TOOL | CORE` validation; legacy entries default to `TOOL`, so no Prisma migration or second CMS was added.
+- **IMPLEMENTED:** Reconnected Homepage Studio metadata to the existing Skills Manager. Tools and Core Skills now report separate CMS-managed counts and both point to the authenticated manager.
+- **IMPLEMENTED:** Extended the existing admin skills editor with a content-type selector, Core Skills starter loader, edit badges and unified library copy. The public homepage now renders CMS Tools and CMS Core Skills separately, with honest code fallback only when no Core records exist.
+- **IMPLEMENTED:** Improved Tools/Core Skills public hierarchy and responsive layout; corrected the homepage `TOOLS` navigation target from `#skills` to `#tools` and bumped affected cache keys.
+- **VISUALLY VERIFIED:** Loopback preview `http://127.0.0.1:8765/index.html` checked at default desktop and 390x844 mobile. Desktop rendered 7 Tools and 8 Core Skills in four columns; mobile rendered Tools in two columns and Core Skills in one column. No horizontal overflow and public preview console had no errors.
+- **TESTED:** Combined focused regression suites **58/58**, `node --check portfolio/app.js`, `node --check portfolio/admin.js`, `node --check portfolio/admin-page-studio.js`, TypeScript typecheck, production build and `git diff --check` passed.
+- **NOT VERIFIED:** Authenticated Admin Skills Manager visual interaction and database save/reload remain unavailable because the local preview reaches the CMS login screen and no local credentials/database were supplied. Core seed data has not been written to the database; use `LOAD CORE SKILLS` in the existing manager after authentication.
+- **NOT PUSHED:** Changes are local on `codex/preview-2026-12-04`; the user has not authorized a push for this task.
+- **NEXT:** Owner opens Admin → Skills & Tools, clicks `LOAD CORE SKILLS` if the CMS list is empty, edits the entries as desired, then authorizes commit/push when ready.

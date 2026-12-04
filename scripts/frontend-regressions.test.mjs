@@ -153,7 +153,7 @@ test('admin navigation remains discoverable and keyboard accessible on mobile',a
   assert.match(runtime,/id=\"adminMenuToggle\"/);
   assert.match(runtime,/aria-controls=\"adminSidebar\"/);
   assert.match(runtime,/admin-mobile-nav\.css/);
-  assert.match(html,/admin\.js\?v=20261122-hero-media-2/);
+  assert.match(html,/admin\.js\?v=20261204-skills-cms-1/);
   assert.match(runtime,/admin-mobile-nav\.css\?v=20261102-1/);
   assert.match(css,/@media\(max-width:1050px\)/);
   assert.match(css,/body\.admin-menu-open \.admin-sidebar\{transform:translateX\(0\)/);
@@ -179,8 +179,8 @@ test('admin destinations use delegated navigation and versioned shell assets',as
   assert.match(runtime,/#admin-/);
   assert.match(runtime,/function openInitialAdminTab\(attempt=0\)/);
   assert.doesNotMatch(runtime,/\$\$\('\.tab'\)\.forEach\(t=>t\.onclick/);
-  assert.match(html,/admin\.js\?v=20261122-hero-media-2/);
-  assert.match(html,/admin-page-studio\.js\?v=20261126-admin-layout-4/);
+  assert.match(html,/admin\.js\?v=20261204-skills-cms-1/);
+  assert.match(html,/admin-page-studio\.js\?v=20261204-skills-cms-1/);
   assert.match(await read('portfolio/admin-page-studio.js'),/20261127-settings-appearance-1/);
   assert.match(html,/admin-navigation-runtime\.js\?v=20261027-4/);
   assert.match(navigation,/dataset\.adminNavBound/);
@@ -255,7 +255,7 @@ test('homepage uses the native cursor without a perpetual cursor animation loop'
   const [source,index]=await Promise.all([read('portfolio/app.js'),read('portfolio/index.html')]);
   assert.doesNotMatch(source,/classList\.add\('home-custom-cursor'\)/);
   assert.doesNotMatch(index,/<div class="cursor"/);
-  assert.match(index,/app\.js\?v=20261127-editorial-slider-2/);
+  assert.match(index,/app\.js\?v=20261204-skills-cms-1/);
 });
 
 test('homepage proof content is manageable and reusable across both studios',async()=>{
@@ -381,7 +381,7 @@ test('homepage project thumbnails are native case-study links, not lightbox targ
   assert.doesNotMatch(app,/<article class="project-card"/);
   assert.match(viewer,/closest\?\.\('\.project-card,\.featured-slide'\)/);
   assert.match(styles,/\.project-card \.project-image\{cursor:pointer\}/);
-  assert.match(index,/app\.js\?v=20261127-editorial-slider-2/);
+  assert.match(index,/app\.js\?v=20261204-skills-cms-1/);
   assert.match(index,/image-viewer\.js\?v=20261112-project-links-1/);
   assert.match(index,/styles\.css\?v=20261204-homepage-layout-1/);
 });
@@ -438,7 +438,7 @@ test('project and journal workspaces open on their libraries and reveal editors 
   assert.match(styles,/#projectsTab>section:first-child,#contentTab>section:first-child\{display:none\}/);
   assert.match(styles,/\.is-editor-open>section:first-child/);
   assert.match(styles,/\.is-editor-open>section:nth-child\(2\)/);
-  assert.match(html,/admin\.js\?v=20261122-hero-media-2/);
+  assert.match(html,/admin\.js\?v=20261204-skills-cms-1/);
   assert.match(html,/styles\.css\?v=20261114-analytics-hero-2/);
 });
 
@@ -608,7 +608,7 @@ test('preview homepage exposes two CMS hero themes plus dynamic skills and proce
   ]);
   assert.match(html,/id="process"/);
   assert.match(html,/homepage-theme-modules\.js\?v=20261122-hero-media-2/);
-  assert.match(html,/homepage-theme-modules\.css\?v=20261122-hero-media-2/);
+  assert.match(html,/homepage-theme-modules\.css\?v=20261204-skills-cms-1/);
   assert.match(runtime,/hero-profile-preview/);
   assert.match(runtime,/hero-cinematic-preview/);
   assert.match(runtime,/hero-theme/);
@@ -637,6 +637,7 @@ test('preview homepage exposes two CMS hero themes plus dynamic skills and proce
   assert.match(manager,/processIconOptions/);
   assert.match(styles,/\.skills-section \.skill-card/);
   assert.match(html,/id="tools"/);
+  assert.match(html,/href="#tools">TOOLS/);
   assert.match(html,/id="skills"/);
   assert.match(html,/id="coreSkillsGrid"/);
   assert.match(app,/CORE_SKILLS/);
@@ -659,11 +660,38 @@ test('preview homepage exposes two CMS hero themes plus dynamic skills and proce
   assert.match(managerStyles,/data-connector="DOTTED"/);
   assert.match(pageStudio,/admin-homepage-theme-manager\.js/);
   assert.match(pageStudio,/admin-homepage-theme-manager\.css/);
-  assert.match(pageStudio,/20261127-creative-app-link-1/);
+  assert.match(pageStudio,/20261204-skills-cms-1/);
   assert.match(manager,/DOTTED JOURNEY/);
   assert.match(runtime,/DOTTED:/);
   assert.match(styles,/data-connector-style="DOTTED"/);
   assert.match(admin,/skillsConfig/);
+});
+
+test('tools and core skills share CMS records while keeping distinct public UX',async()=>{
+  const [route,studio,app,admin,styles,adminStyles]=await Promise.all([
+    read('src/routes/maintenance.ts'),
+    read('src/lib/homepage-studio.ts'),
+    read('portfolio/app.js'),
+    read('portfolio/admin.js'),
+    read('portfolio/homepage-theme-modules.css'),
+    read('portfolio/admin-ui-polish.css')
+  ]);
+  assert.match(route,/kind:z\.enum\(\['TOOL','CORE'\]\)\.default\('TOOL'\)/);
+  assert.match(studio,/SKILLS MANAGER \/ CORE SKILLS/);
+  assert.match(studio,/MANAGE CORE SKILLS/);
+  assert.doesNotMatch(studio,/CODE-DEFINED CORE SKILLS/);
+  assert.match(app,/function skillKind/);
+  assert.match(app,/renderCoreSkills\(skills\)/);
+  assert.match(app,/tool-skill-card/);
+  assert.match(admin,/id='skillKind'|id=\\"skillKind\\"/);
+  assert.match(admin,/STARTER_CORE_SKILLS/);
+  assert.match(admin,/seedCoreSkills/);
+  assert.match(admin,/skill-kind-badge/);
+  assert.match(styles,/Skills system v2/);
+  assert.match(styles,/#tools \.skill-card/);
+  assert.match(styles,/#skills \.core-skill-card/);
+  assert.match(styles,/@media\(max-width:600px\)/);
+  assert.match(adminStyles,/skill-kind-badge/);
 });
 
 test('admin homepage previews stay live and long workspaces expose contextual navigation',async()=>{
@@ -705,7 +733,7 @@ test('admin homepage previews stay live and long workspaces expose contextual na
   assert.match(adminUiStyles,/@container site-modules \(max-width:1240px\)/);
   assert.match(loader,/admin-context-index\.js/);
   assert.match(loader,/admin-preview-dock\.js/);
-  assert.match(html,/admin-page-studio\.js\?v=20261126-admin-layout-4/);
+  assert.match(html,/admin-page-studio\.js\?v=20261204-skills-cms-1/);
   assert.match(capsuleStyles,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(capsuleStyles,/transition:none!important/);
   assert.match(capsuleStyles,/main:not\(#top\)\{padding-top:96px\}/);

@@ -14,7 +14,7 @@ test('editorial slider exposes the reference-inspired lineup and active-project 
   assert.match(css,/\.featured-project-nav\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(css,/\.featured-stage-caption/);
   assert.match(css,/\.featured-editorial-current/);
-  assert.match(index,/20261127-editorial-slider-2/);
+  assert.match(index,/20261204-skills-cms-1/);
 });
 test('CMS exposes global and per-slide editorial controls',()=>{for(const token of ['sliderReflectionEnabled','sliderMobileReflection','sliderThumbnail','sliderImageAlt','sliderReflectionIntensity'])assert.ok(admin.includes(token),token)});
 test('migration is additive only',()=>{assert.match(migration,/ALTER TABLE/);assert.doesNotMatch(migration,/\b(DROP|DELETE|TRUNCATE)\b/i)});

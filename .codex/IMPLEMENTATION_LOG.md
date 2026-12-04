@@ -1474,3 +1474,13 @@
 - Verification: `node --check portfolio/ai-assistant.js`, `node --check portfolio/services-accordion-preview.js`, `node --check portfolio/production-navigation.js`, `node --test scripts/frontend-regressions.test.mjs` (**43/43**), `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`.
 - Browser verification: loopback `http://127.0.0.1:8765/index.html`, default desktop and 390x844 mobile. Hero/service paths and assistant panel rendered; mobile overflow was zero. Static API response and CMS/database persistence remain **NOT VERIFIED**.
 - User-authorized commit `f4d368f` was pushed to `origin/codex/preview-2026-12-04`. No deployment, external message or CMS mutation was performed.
+# 2026-12-04 — CMS-managed Tools/Core Skills and UX pass
+
+- Added backward-compatible `kind: TOOL | CORE` validation to the existing `SiteSettings.skillsConfig` PATCH schema; no new persistence system or migration was introduced.
+- Updated Homepage Studio resolution to split the same Skills Manager data into Tools and Core Skills counts/manager links.
+- Extended the existing admin skills runtime with a content-type control, Core Skills starter records, badges and Core edit state. It remains one CMS manager.
+- Updated public rendering so CMS Tools and CMS Core Skills are distinct grids, with a code fallback only when the CMS has no Core records. Fixed the hardcoded homepage `TOOLS` link to `#tools`.
+- Added responsive/editorial card styling for both public sections and admin type badges; bumped related cache keys.
+- Validation: `node --test scripts/frontend-regressions.test.mjs scripts/commercial-case-study.test.mjs scripts/editorial-slider.test.mjs` (**58/58**), `node --check portfolio/app.js`, `node --check portfolio/admin.js`, `node --check portfolio/admin-page-studio.js`, `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`.
+- Browser: loopback `http://127.0.0.1:8765/index.html` checked at default desktop and 390x844 mobile; no horizontal overflow and no public console errors. Admin was blocked at the login screen, so authenticated CMS save/reload is not verified.
+- Current branch: `codex/preview-2026-12-04`; changes are intentionally not pushed because no current-task push authorization was provided.

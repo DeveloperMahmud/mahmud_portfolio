@@ -864,3 +864,12 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Browser evidence: `http://127.0.0.1:8765/index.html` at default desktop and 390x844. New hero/service paths and assistant panel rendered; mobile horizontal overflow was zero. Static preview intentionally cannot verify the backend assistant response.
 - Validation: frontend **43/43**, JavaScript syntax, `npm.cmd run typecheck`, `npm.cmd run build`, and `git diff --check` passed.
 - Current branch remains `codex/preview-2026-12-04`; user-authorized commit `f4d368f` is pushed to `origin/codex/preview-2026-12-04`. No deployment, database mutation or CMS save was performed.
+## 2026-12-04 CMS-managed Tools/Core Skills and UX pass
+
+- Reused the existing JSON-backed `SiteSettings.skillsConfig`; each item now accepts `kind: TOOL | CORE` with `TOOL` as the backward-compatible default. No new database table or migration was introduced.
+- Homepage Studio now classifies the same records into Tools and Core Skills, shows their separate managed counts, and sends both to the existing authenticated Skills Manager.
+- The existing admin Skills panel now exposes content type, Core Skills starter loading, type badges and unified copy. The public renderer splits the same CMS records into distinct Tools and Core Skills sections.
+- Public UX now uses tool cards for software metadata and editorial Core Skill cards for strengths/descriptions; desktop is four-column, mobile is two-column Tools plus one-column Core Skills. Homepage `TOOLS` links to `#tools` instead of `#skills`.
+- Verification: focused combined suites **58/58**, JS syntax checks, `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`, desktop/mobile loopback browser checks at `http://127.0.0.1:8765/index.html`, and zero public-preview console errors.
+- Limitation: Admin browser verification stopped at the authenticated CMS login screen; database persistence and actual Core seed mutation remain not verified. The `LOAD CORE SKILLS` action is ready for an authenticated owner.
+- Branch remains `codex/preview-2026-12-04`; local changes are not pushed because current-task push authorization was not given.
