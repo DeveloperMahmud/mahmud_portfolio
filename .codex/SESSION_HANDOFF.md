@@ -1133,3 +1133,12 @@ Always reconcile these notes with the actual repository before resuming.
 5. Checks passed: frontend 45/45, Admin/dashboard JS syntax, typecheck, build and diff check.
 6. Preview: http://127.0.0.1:8765/admin.html served from portfolio by python -m http.server 8765 --bind 127.0.0.1 --directory portfolio (stop with Ctrl+C in that terminal/session). It reaches sign-in; no local DB/auth credentials are available, so authenticated desktop/mobile visual review and live CMS interactions are NOT VERIFIED.
 7. Exact next action: finish the authorized commit/push on this branch, verify remote branch points at the new commit, then inspect the triggered Vercel Preview build/routes if accessible. Record any Preview DB/protection blocker without touching main or production.
+
+## 2026-12-06 post-push handoff — CMS Dashboard
+
+1. Code and checkpoint commit 5f04e7b78bbbd0a1141de82dbc1a5828e95d0033 is pushed to origin/codex/preview-2026-12-04; the remote ref was verified to match local HEAD.
+2. GitHub Vercel commit status is SUCCESS. GitHub Actions push workflow list was empty. No main/production change, database mutation or CMS save occurred.
+3. Local checks: frontend 45/45; node --check portfolio/admin.js; node --check portfolio/admin-dashboard.js; npm.cmd run typecheck; npm.cmd run build; git diff --check. Earlier branch audit: UI tests 14/14 and static smoke 5/5.
+4. Local preview URL: http://127.0.0.1:8765/admin.html. Static server command: python -m http.server 8765 --bind 127.0.0.1 --directory portfolio; stop with Ctrl+C in that terminal/session. Browser reached only the PRIVATE CMS sign-in screen.
+5. Dashboard implementation is IN_PROGRESS, not VERIFIED: desktop/mobile visual review, actual authenticated counts/status, and save/persistence are not applicable or not verified. No local DB/auth credentials were available.
+6. Exact next action: owner provides or opens an authorized Preview CMS session; inspect Dashboard at desktop and mobile, confirm current data and role-aware quick actions, then update all four tracker files with evidence.

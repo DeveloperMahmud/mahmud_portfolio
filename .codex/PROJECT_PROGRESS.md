@@ -883,3 +883,11 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Validation after edits: frontend 45/45, node --check portfolio/admin.js, node --check portfolio/admin-dashboard.js, npm.cmd run typecheck, npm.cmd run build, git diff --check all passed.
 - Authenticated browser review is blocked by unavailable local DB/credentials. Static loopback Admin loads the sign-in screen; visual dashboard layout at desktop/mobile and API-backed behavior remain NOT VERIFIED.
 - Current branch: codex/preview-2026-12-04. User explicitly authorized pushing this work to that branch; post-push remote/Preview checks remain pending. Do not push main or deploy production.
+
+## 2026-12-06 — Dashboard push and Preview status
+
+- Pushed commit 5f04e7b78bbbd0a1141de82dbc1a5828e95d0033 to origin/codex/preview-2026-12-04. Remote ref and local HEAD matched; working tree was clean after push.
+- GitHub reported Vercel status SUCCESS for the pushed commit. GitHub Actions push workflow list was empty; no Actions run was expected/observed.
+- Dashboard code, regression, typecheck/build and branch checks passed. Authenticated desktop/mobile visual acceptance and live CMS data behavior remain NOT VERIFIED because local preview requires sign-in and no authorized local credentials/database were available.
+- No main branch update, production deployment, CMS data mutation or database migration was performed.
+- Next: owner-authorized session review at desktop and mobile; only then promote this task to VERIFIED.

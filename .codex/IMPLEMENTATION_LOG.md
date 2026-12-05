@@ -1494,3 +1494,11 @@
 - Validation: npm.cmd run test:frontend (45/45), node --check portfolio/admin.js, node --check portfolio/admin-dashboard.js, npm.cmd run typecheck, npm.cmd run build, git diff --check passed. Earlier branch audit: commercial case study + editorial slider tests 14/14, static smoke 5/5.
 - Limitation: authenticated dashboard did not open locally because static preview stops at sign-in and no local DB/auth credentials are available. Desktop/mobile visual review and API-backed dashboard state remain NOT VERIFIED.
 - User authorized pushing to codex/preview-2026-12-04; no main/production changes authorized.
+
+## 2026-12-06 — Dashboard Preview push verification
+
+- Pushed 5f04e7b78bbbd0a1141de82dbc1a5828e95d0033 to origin/codex/preview-2026-12-04 and confirmed the remote ref matches. Vercel status for the commit reports SUCCESS. No GitHub Actions push workflow run was listed.
+- Post-push source verification is complete; tests/build remain green as recorded above.
+- Authenticated browser visual review remains NOT VERIFIED: static local Admin shows sign-in and no local credentials/database are available.
+- No main/production deployment, DB operation or CMS mutation occurred.
+- Next action: review the authenticated Preview dashboard at desktop and mobile, then reconcile verification status.

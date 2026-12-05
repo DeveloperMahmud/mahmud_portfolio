@@ -482,3 +482,9 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - Verification: frontend 45/45, dashboard/admin JS syntax, TypeScript typecheck, production build and git diff --check passed. Static preview URL: http://127.0.0.1:8765/admin.html; it shows the CMS sign-in because local authenticated credentials/database are unavailable.
 - NOT VISUALLY VERIFIED: authenticated dashboard at desktop/mobile; API-backed counts, role behavior after real sign-in and CMS persistence.
 - Repository is checked out at codex/preview-2026-12-04. User authorized push to this branch; main/production are outside scope.
+
+### 2026-12-06 — Post-push Dashboard check
+
+- Push: commit 5f04e7b is present on origin/codex/preview-2026-12-04. The GitHub Vercel status check for this commit is SUCCESS; no failure surfaced.
+- Task remains IN_PROGRESS because authenticated CMS dashboard visual acceptance at desktop and mobile has not been collected. Local static preview http://127.0.0.1:8765/admin.html stops at sign-in; no local DB/auth credentials were available.
+- Next exact action: with an authorized CMS session, inspect this dashboard at desktop/mobile, confirm actual counters/status and role-aware quick actions, then update this checklist to VERIFIED only if all stated acceptance evidence is present.
