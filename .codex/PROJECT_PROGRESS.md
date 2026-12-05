@@ -873,3 +873,13 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Verification: focused combined suites **58/58**, JS syntax checks, `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`, desktop/mobile loopback browser checks at `http://127.0.0.1:8765/index.html`, and zero public-preview console errors.
 - Limitation: Admin browser verification stopped at the authenticated CMS login screen; database persistence and actual Core seed mutation remain not verified. The `LOAD CORE SKILLS` action is ready for an authenticated owner.
 - Branch remains `codex/preview-2026-12-04`; local changes are not pushed because current-task push authorization was not given.
+
+## 2026-12-06 — Preview branch dashboard audit and implementation
+
+- Reconciled branch against main: main is the common ancestor and preview contains seven additional commits; Git was clean before this task. The earlier handoff note saying the 2026-12-04 skills work was local/uncommitted was stale: commit 792f228 was already on origin/codex/preview-2026-12-04.
+- Audited branch delta and ran frontend, related UI, typecheck, build and static smoke checks; all passed before new dashboard work.
+- Implemented the supplied CMS dashboard visual direction in the existing authenticated dashboard, using existing CMS/API data and role rules. Added no fabricated metrics or records.
+- Changed: portfolio/admin.html, portfolio/admin.js, portfolio/admin-dashboard.css, portfolio/admin-dashboard.js, scripts/frontend-regressions.test.mjs, and the four tracking files.
+- Validation after edits: frontend 45/45, node --check portfolio/admin.js, node --check portfolio/admin-dashboard.js, npm.cmd run typecheck, npm.cmd run build, git diff --check all passed.
+- Authenticated browser review is blocked by unavailable local DB/credentials. Static loopback Admin loads the sign-in screen; visual dashboard layout at desktop/mobile and API-backed behavior remain NOT VERIFIED.
+- Current branch: codex/preview-2026-12-04. User explicitly authorized pushing this work to that branch; post-push remote/Preview checks remain pending. Do not push main or deploy production.

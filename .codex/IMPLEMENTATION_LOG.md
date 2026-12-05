@@ -1484,3 +1484,13 @@
 - Validation: `node --test scripts/frontend-regressions.test.mjs scripts/commercial-case-study.test.mjs scripts/editorial-slider.test.mjs` (**58/58**), `node --check portfolio/app.js`, `node --check portfolio/admin.js`, `node --check portfolio/admin-page-studio.js`, `npm.cmd run typecheck`, `npm.cmd run build`, `git diff --check`.
 - Browser: loopback `http://127.0.0.1:8765/index.html` checked at default desktop and 390x844 mobile; no horizontal overflow and no public console errors. Admin was blocked at the login screen, so authenticated CMS save/reload is not verified.
 - Current branch: `codex/preview-2026-12-04`; changes are intentionally not pushed because no current-task push authorization was provided.
+
+## 2026-12-06 — CMS Dashboard design pass
+
+- Branch audit found a clean preview branch with seven commits beyond main. The prior uncommitted handoff statement was reconciled against Git: 792f228 had already been pushed to preview.
+- Updated the existing authenticated CMS Dashboard to follow the supplied dark/glass/lime reference while keeping existing data sources. Added a serif heading, responsive metric cards, refresh/health state, quick actions, recent projects, recent activity and compact system status.
+- Added a local refresh timestamp based on a dashboard status response; it does not claim a fake sync interval.
+- Added role-based visibility for Homepage Studio/Preview Site actions and a frontend regression contract.
+- Validation: npm.cmd run test:frontend (45/45), node --check portfolio/admin.js, node --check portfolio/admin-dashboard.js, npm.cmd run typecheck, npm.cmd run build, git diff --check passed. Earlier branch audit: commercial case study + editorial slider tests 14/14, static smoke 5/5.
+- Limitation: authenticated dashboard did not open locally because static preview stops at sign-in and no local DB/auth credentials are available. Desktop/mobile visual review and API-backed dashboard state remain NOT VERIFIED.
+- User authorized pushing to codex/preview-2026-12-04; no main/production changes authorized.

@@ -472,3 +472,13 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - **NOT VERIFIED:** Authenticated Admin Skills Manager visual interaction and database save/reload remain unavailable because the local preview reaches the CMS login screen and no local credentials/database were supplied. Core seed data has not been written to the database; use `LOAD CORE SKILLS` in the existing manager after authentication.
 - **NOT PUSHED:** Changes are local on `codex/preview-2026-12-04`; the user has not authorized a push for this task.
 - **NEXT:** Owner opens Admin → Skills & Tools, clicks `LOAD CORE SKILLS` if the CMS list is empty, edits the entries as desired, then authorizes commit/push when ready.
+
+### 2026-12-06 — CMS Dashboard reference implementation
+
+- Status: **IN_PROGRESS** pending authenticated desktop/mobile visual review and post-push Preview check.
+- Implemented the CMS Dashboard in portfolio/admin.html with five real CMS counters, refresh/status header, quick actions, recent projects, recorded activity and database/storage status. Added responsive styling in portfolio/admin-dashboard.css and a local refresh timestamp in portfolio/admin-dashboard.js.
+- Added role visibility for Homepage Studio and Preview Site quick actions in portfolio/admin.js; no fictional visitor metrics, sample leads, health checks or readiness percentages were added.
+- Added frontend regression contract: Admin dashboard follows the CMS reference with truthful counts and responsive actions.
+- Verification: frontend 45/45, dashboard/admin JS syntax, TypeScript typecheck, production build and git diff --check passed. Static preview URL: http://127.0.0.1:8765/admin.html; it shows the CMS sign-in because local authenticated credentials/database are unavailable.
+- NOT VISUALLY VERIFIED: authenticated dashboard at desktop/mobile; API-backed counts, role behavior after real sign-in and CMS persistence.
+- Repository is checked out at codex/preview-2026-12-04. User authorized push to this branch; main/production are outside scope.

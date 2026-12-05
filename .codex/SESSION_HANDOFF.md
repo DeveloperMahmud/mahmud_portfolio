@@ -1123,3 +1123,13 @@ Always reconcile these notes with the actual repository before resuming.
 6. Browser evidence: `http://127.0.0.1:8765/index.html` checked at default desktop and 390x844. Desktop: 7 Tools + 8 Core cards in four columns. Mobile: Tools two columns, Core one column, no horizontal overflow. Public console error list was empty. Admin preview reached the login screen; authenticated editor visual/save/reload remains `NOT VERIFIED`.
 7. Validation: combined focused tests **58/58**, `node --check` for changed runtime files, `npm.cmd run typecheck`, `npm.cmd run build`, and `git diff --check` passed.
 8. Exact next action: authenticate in local Admin → Skills & Tools, load/edit Core records, verify save/reload and Homepage Studio counts, then request/perform authorized commit and push.
+
+## 2026-12-06 handoff — CMS Dashboard UI
+
+1. Current branch: codex/preview-2026-12-04; before edits it was clean and matched origin/codex/preview-2026-12-04 at 792f228. The older 2026-12-04 note describing skills UX as uncommitted is superseded by this Git evidence.
+2. User supplied a Creative CMS dashboard reference and authorized implementation plus push to this exact branch.
+3. Dashboard UI is implemented in portfolio/admin.html; styling is in portfolio/admin-dashboard.css; refresh timestamp is in portfolio/admin-dashboard.js; role-aware quick action visibility is in portfolio/admin.js; regression contract is in scripts/frontend-regressions.test.mjs.
+4. The layout uses actual project/published/draft/journal/inquiry counts, actual activity and existing database/storage status. It adds no fabricated visitors, sample leads, backup/email health or readiness percentages.
+5. Checks passed: frontend 45/45, Admin/dashboard JS syntax, typecheck, build and diff check.
+6. Preview: http://127.0.0.1:8765/admin.html served from portfolio by python -m http.server 8765 --bind 127.0.0.1 --directory portfolio (stop with Ctrl+C in that terminal/session). It reaches sign-in; no local DB/auth credentials are available, so authenticated desktop/mobile visual review and live CMS interactions are NOT VERIFIED.
+7. Exact next action: finish the authorized commit/push on this branch, verify remote branch points at the new commit, then inspect the triggered Vercel Preview build/routes if accessible. Record any Preview DB/protection blocker without touching main or production.

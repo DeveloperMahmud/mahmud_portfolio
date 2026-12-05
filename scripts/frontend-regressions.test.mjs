@@ -832,3 +832,21 @@ test('Gemini portfolio assistant stays server-keyed and context-limited',async()
   assert.match(runtime,/ai-assistant\.js\?v=20261204-assistant-2/);
   assert.match(env,/GEMINI_API_KEY=/);
 });
+
+test('Admin dashboard follows the CMS reference with truthful counts and responsive actions',async()=>{
+  const [html,styles,runtime,admin]=await Promise.all([read('portfolio/admin.html'),read('portfolio/admin-dashboard.css'),read('portfolio/admin-dashboard.js'),read('portfolio/admin.js')]);
+  assert.match(html,/dashboard-v2/);
+  for(const id of ['dashProjects','dashPublished','dashDrafts','dashContent','dashInquiries','dashboardProjects','dashboardStatus','dashboardActivity','dashboardRefresh'])assert.match(html,new RegExp(`id="${id}"`));
+  assert.match(html,/HOMEPAGE STUDIO ↗/);
+  assert.match(html,/PREVIEW SITE ↗/);
+  assert.match(html,/data-quick="homepage-studio"/);
+  assert.match(html,/data-quick="preview-site"/);
+  assert.match(html,/admin-dashboard\.css\?v=20261206-dashboard-1/);
+  assert.match(html,/admin-dashboard\.js\?v=20261206-dashboard-1/);
+  assert.match(styles,/\.dashboard-v2 \.dash-grid/);
+  assert.match(styles,/@media\(max-width:700px\)/);
+  assert.match(runtime,/Status checked/);
+  assert.match(admin,/dashboardRefresh/);
+  assert.match(admin,/\'homepage-studio\':\['ADMIN','EDITOR','VIEWER'\]/);
+  assert.match(admin,/\'preview-site\':\['ADMIN','EDITOR','WRITER','MODERATOR','VIEWER'\]/);
+});
