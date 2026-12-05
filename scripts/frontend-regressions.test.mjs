@@ -153,7 +153,7 @@ test('admin navigation remains discoverable and keyboard accessible on mobile',a
   assert.match(runtime,/id=\"adminMenuToggle\"/);
   assert.match(runtime,/aria-controls=\"adminSidebar\"/);
   assert.match(runtime,/admin-mobile-nav\.css/);
-  assert.match(html,/admin\.js\?v=20261204-skills-cms-1/);
+  assert.match(html,/admin\.js\?v=20261206-dashboard-2/);
   assert.match(runtime,/admin-mobile-nav\.css\?v=20261102-1/);
   assert.match(css,/@media\(max-width:1050px\)/);
   assert.match(css,/body\.admin-menu-open \.admin-sidebar\{transform:translateX\(0\)/);
@@ -179,7 +179,7 @@ test('admin destinations use delegated navigation and versioned shell assets',as
   assert.match(runtime,/#admin-/);
   assert.match(runtime,/function openInitialAdminTab\(attempt=0\)/);
   assert.doesNotMatch(runtime,/\$\$\('\.tab'\)\.forEach\(t=>t\.onclick/);
-  assert.match(html,/admin\.js\?v=20261204-skills-cms-1/);
+  assert.match(html,/admin\.js\?v=20261206-dashboard-2/);
   assert.match(html,/admin-page-studio\.js\?v=20261204-skills-cms-1/);
   assert.match(await read('portfolio/admin-page-studio.js'),/20261127-settings-appearance-1/);
   assert.match(html,/admin-navigation-runtime\.js\?v=20261027-4/);
@@ -213,12 +213,13 @@ test('admin destinations use delegated navigation and versioned shell assets',as
 });
 
 test('CMS roles expose only appropriate workspaces and keep viewer and writer actions safe',async()=>{
-  const [admin,rbac]=await Promise.all([read('portfolio/admin.js'),read('src/lib/rbac.ts')]);
+  const [admin,rbac,dashboard]=await Promise.all([read('portfolio/admin.js'),read('src/lib/rbac.ts'),read('portfolio/admin-dashboard.js')]);
   assert.match(admin,/const roleTabs=/);
-  assert.match(admin,/document\.body\.dataset\.cmsRole=currentCmsRole/);
+  assert.match(admin,/if\(document\.body\.dataset\.cmsRole!==currentCmsRole\)document\.body\.dataset\.cmsRole=currentCmsRole/);
   assert.match(admin,/viewer=currentCmsRole==='VIEWER'/);
   assert.match(admin,/writer=currentCmsRole==='WRITER'/);
-  assert.match(admin,/PRIVATE LEADS HIDDEN/);
+  assert.match(dashboard,/const ops = admin \|\| role === 'MODERATOR'/);
+  assert.match(dashboard,/ops \? api\('\/admin\/maintenance\/dashboard'\) : null/);
   assert.match(rbac,/Writers can only edit records that are already drafts/);
   assert.match(rbac,/Viewer accounts have read-only access/);
   assert.match(rbac,/Administrator access is required for accounts, system controls, recovery and global site settings/);
@@ -344,7 +345,7 @@ test('analytics bars expose animated date detail and a readable traffic summary'
   assert.match(styles,/\.analytics-bar:focus-within \.analytics-tooltip/);
   assert.match(styles,/@keyframes analyticsBarRise/);
   assert.match(styles,/\.analytics-chart-summary/);
-  assert.match(admin,/admin-addendum\.js\?v=20261114-analytics-hero-1/);
+  assert.match(admin,/admin-addendum\.js\?v=20261206-dashboard-2/);
   assert.match(admin,/styles\.css\?v=20261114-analytics-hero-2/);
 });
 
@@ -438,7 +439,7 @@ test('project and journal workspaces open on their libraries and reveal editors 
   assert.match(styles,/#projectsTab>section:first-child,#contentTab>section:first-child\{display:none\}/);
   assert.match(styles,/\.is-editor-open>section:first-child/);
   assert.match(styles,/\.is-editor-open>section:nth-child\(2\)/);
-  assert.match(html,/admin\.js\?v=20261204-skills-cms-1/);
+  assert.match(html,/admin\.js\?v=20261206-dashboard-2/);
   assert.match(html,/styles\.css\?v=20261114-analytics-hero-2/);
 });
 
@@ -841,12 +842,12 @@ test('Admin dashboard follows the CMS reference with truthful counts and respons
   assert.match(html,/PREVIEW SITE ↗/);
   assert.match(html,/data-quick="homepage-studio"/);
   assert.match(html,/data-quick="preview-site"/);
-  assert.match(html,/admin-dashboard\.css\?v=20261206-dashboard-1/);
-  assert.match(html,/admin-dashboard\.js\?v=20261206-dashboard-1/);
+  assert.match(html,/admin-dashboard\.css\?v=20261206-dashboard-2/);
+  assert.match(html,/admin-dashboard\.js\?v=20261206-dashboard-2/);
   assert.match(styles,/\.dashboard-v2 \.dash-grid/);
   assert.match(styles,/@media\(max-width:700px\)/);
-  assert.match(runtime,/Status checked/);
-  assert.match(admin,/dashboardRefresh/);
+  assert.match(runtime,/Updated /);
+  assert.match(runtime,/dashboardRefresh/);
   assert.match(admin,/\'homepage-studio\':\['ADMIN','EDITOR','VIEWER'\]/);
   assert.match(admin,/\'preview-site\':\['ADMIN','EDITOR','WRITER','MODERATOR','VIEWER'\]/);
 });

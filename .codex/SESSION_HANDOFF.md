@@ -1142,3 +1142,7 @@ Always reconcile these notes with the actual repository before resuming.
 4. Local preview URL: http://127.0.0.1:8765/admin.html. Static server command: python -m http.server 8765 --bind 127.0.0.1 --directory portfolio; stop with Ctrl+C in that terminal/session. Browser reached only the PRIVATE CMS sign-in screen.
 5. Dashboard implementation is IN_PROGRESS, not VERIFIED: desktop/mobile visual review, actual authenticated counts/status, and save/persistence are not applicable or not verified. No local DB/auth credentials were available.
 6. Exact next action: owner provides or opens an authorized Preview CMS session; inspect Dashboard at desktop and mobile, confirm current data and role-aware quick actions, then update all four tracker files with evidence.
+
+## 2026-12-06 — Dashboard panels and preview audit
+
+Exact next step: verify the authorized preview commit and Vercel status, then use an authorized Preview session to confirm real database-backed panels. Diary Book remains unlocated in source; map the owner reference and actual route before changing it. Local fixture URL http://127.0.0.1:8767/admin.html#admin-dashboard was served by an in-process loopback server that closed at test completion.

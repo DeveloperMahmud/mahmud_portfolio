@@ -1502,3 +1502,7 @@
 - Authenticated browser visual review remains NOT VERIFIED: static local Admin shows sign-in and no local credentials/database are available.
 - No main/production deployment, DB operation or CMS mutation occurred.
 - Next action: review the authenticated Preview dashboard at desktop and mobile, then reconcile verification status.
+
+## 2026-12-06 — Dashboard panels and preview audit
+
+Changed portfolio/admin.html, admin.js, admin-addendum.js, admin-dashboard.js and admin-dashboard.css; added a role-gated read-only summary in src/routes/maintenance.ts; refreshed regression contracts. Full Node suite 280/280, JS syntax, typecheck, build, static smoke and diff checks passed. Chromium fixture passed Admin at 1586 and 390px, Moderator at 900px and Viewer at 390px, with no page errors or dashboard overflow. Admin fixture exercised refresh and exact draft filtering. Screenshots dashboard-1586.png and dashboard-390.png in this chat visualization directory. Real CMS authentication/data remains unverified.

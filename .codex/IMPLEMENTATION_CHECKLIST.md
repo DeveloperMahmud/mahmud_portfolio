@@ -488,3 +488,7 @@ Preview navigation and CMS control pass (2026-11-14): Shared public pages now re
 - Push: commit 5f04e7b is present on origin/codex/preview-2026-12-04. The GitHub Vercel status check for this commit is SUCCESS; no failure surfaced.
 - Task remains IN_PROGRESS because authenticated CMS dashboard visual acceptance at desktop and mobile has not been collected. Local static preview http://127.0.0.1:8765/admin.html stops at sign-in; no local DB/auth credentials were available.
 - Next exact action: with an authorized CMS session, inspect this dashboard at desktop/mobile, confirm actual counters/status and role-aware quick actions, then update this checklist to VERIFIED only if all stated acceptance evidence is present.
+
+## 2026-12-06 — Dashboard panels and preview audit
+
+IMPLEMENTED / TESTED: six dashboard metrics and attention, projects, health, readiness, traffic, leads and activity panels. Desktop/mobile presentation verified with fixtures. Live authenticated acceptance remains IN_PROGRESS.

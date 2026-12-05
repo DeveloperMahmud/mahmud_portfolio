@@ -891,3 +891,7 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 - Dashboard code, regression, typecheck/build and branch checks passed. Authenticated desktop/mobile visual acceptance and live CMS data behavior remain NOT VERIFIED because local preview requires sign-in and no authorized local credentials/database were available.
 - No main branch update, production deployment, CMS data mutation or database migration was performed.
 - Next: owner-authorized session review at desktop and mobile; only then promote this task to VERIFIED.
+
+## 2026-12-06 — Dashboard panels and preview audit
+
+Preview dashboard now uses existing projects, content, inquiry records, analytics, homepage studio state, settings and backup records. Fixed duplicate legacy analytics cards and the non-admin role observer loop. No schema change.

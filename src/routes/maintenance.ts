@@ -11,8 +11,42 @@ import { pageStudioConfigSchema, parsePageStudioConfig } from '../lib/page-studi
 import { recruiterConfigSchema } from '../lib/recruiter.js';
 import { studioConfigSchema } from '../lib/studio.js';
 import { presentationConfigSchema } from '../lib/presentation.js';
+import { isDeepStrictEqual } from 'node:util';
+import { HOMEPAGE_STUDIO_KEY, parseHomepageStudioState } from '../lib/homepage-studio.js';
 
 const router=Router(); router.use(requireAuth);
+
+router.get('/dashboard', async (_req, res) => {
+  const role = res.locals.currentUser?.role;
+  if (role !== 'ADMIN' && role !== 'MODERATOR') return res.sendStatus(403);
+  const since = new Date(Date.now() - 30 * 86400000);
+  const [newInquiries, inquiries, leads, settings, homepage, backup] = await Promise.all([
+    db.inquiry.count({where:{status:'NEW'}}),
+    db.inquiry.count({where:{createdAt:{gte:since}}}),
+    db.inquiry.findMany({orderBy:{createdAt:'desc'},take:4,select:{status:true,createdAt:true}}),
+    role === 'ADMIN' ? db.siteSettings.findFirst({select:{
+      footerConfig:true, navigationConfig:true, featureFlags:true, skillsConfig:true, email:true, inquiryRecipientEmail:true
+    }}) : null,
+    role === 'ADMIN' ? db.homepageSection.findUnique({where:{key:HOMEPAGE_STUDIO_KEY},select:{config:true}}) : null,
+    role === 'ADMIN' ? db.backupRecord.findFirst({where:{status:'COMPLETE'},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true}}) : null
+  ]);
+  const footer = settings?.footerConfig as {whatsapp?:{enabled?:boolean;phoneNumber?:string}} | null;
+  const whatsapp = footer?.whatsapp;
+  const state = homepage ? parseHomepageStudioState(homepage.config) : null;
+  const skills = Array.isArray(settings?.skillsConfig) ? settings.skillsConfig : [];
+  res.set('Cache-Control','no-store').json({
+    newInquiries, inquiries, leads, database:true,
+    admin: role === 'ADMIN' ? {
+      storage: process.env.BLOB_READ_WRITE_TOKEN || process.env.S3_BUCKET || process.env.GITHUB_TOKEN ? 'Configured' : 'Local storage',
+      email: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL && (process.env.INQUIRY_NOTIFICATION_EMAIL || settings?.inquiryRecipientEmail || settings?.email)),
+      backup,
+      whatsapp: Boolean(whatsapp && whatsapp.enabled !== false && /^\d{7,15}$/.test(String(whatsapp.phoneNumber || '').replace(/\D/g,''))),
+      homepage: state?.updatedAt && !isDeepStrictEqual(state.draft,state.published) ? 'Draft changes' : state?.live && state.published ? 'Published' : 'Default layout',
+      skills:skills.length,
+      navigation:parseFeatureFlags(settings?.featureFlags).productionNavigation && Array.isArray(settings?.navigationConfig) ? settings.navigationConfig.length : 0
+    } : null
+  });
+});
 
 async function snapshot(){
   const [projects,content,brands,settings,testimonials,activity,inquiries,reviews,projectMetrics,seoSettings,entityProfiles,redirectRules]=await Promise.all([

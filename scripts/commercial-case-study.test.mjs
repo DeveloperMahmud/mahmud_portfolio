@@ -36,7 +36,7 @@ test('featured case studies have an evidence-led publish gate',async()=>{
 
 test('project CMS exposes a matching flagship readiness workflow',async()=>{
   const [html,loader,js,css]=await Promise.all([read('portfolio/admin.html'),read('portfolio/admin-addendum.js'),read('portfolio/admin-case-study.js'),read('portfolio/admin-case-study.css')]);
-  assert.match(html,/admin-addendum\.js\?v=20261114-analytics-hero-1/);
+  assert.match(html,/admin-addendum\.js\?v=20261206-dashboard-2/);
   assert.match(loader,/admin-case-study\.js/);
   assert.match(loader,/admin-case-study\.js\?v=20261113-gallery-ui-1/);
   for(const key of ['role','context','process','deliverables','evidence','outcome'])assert.match(js,new RegExp(`key:'${key}'`));
@@ -99,7 +99,7 @@ test('CMS image presentation controls are validated and remain backward compatib
   assert.match(project,/data-media-width/);
   assert.match(styles,/data-media-width="FULL"/);
   assert.match(styles,/data-mobile-width="FULL"/);
-  assert.match(html,/admin\.js\?v=20261204-skills-cms-1/);
+  assert.match(html,/admin\.js\?v=20261206-dashboard-2/);
 });
 
 test('project order is draggable, accessible and persisted atomically',async()=>{

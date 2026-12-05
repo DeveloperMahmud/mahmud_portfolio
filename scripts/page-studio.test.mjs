@@ -100,7 +100,7 @@ test('feature controls and production navigation preserve safe fallbacks',()=>{
   const admin=read('portfolio/admin-system-controls.js');
   const migration=read('prisma/migrations/0022_feature_control_center/migration.sql');
   assert.match(flags,/productionNavigation:z\.boolean\(\)\.default\(false\)/);
-  assert.match(runtime,/if\(!flags\.productionNavigation\|\|!items\.length\)return/);
+  assert.match(runtime,/Array\.isArray\(settings\.navigationConfig\)&&settings\.navigationConfig\.length&&flags\.productionNavigation\?settings\.navigationConfig:defaultNavigation/);
   assert.match(admin,/hardcoded menu remains the automatic fallback/);
   assert.doesNotMatch(migration,/\b(?:DROP|TRUNCATE|DELETE FROM)\b/i);
 });
@@ -340,7 +340,8 @@ test('Homepage Studio hydrates managed content without duplicating canonical CMS
   const editor=read('portfolio/homepage-studio.js');
   const runtime=read('portfolio/homepage-studio-runtime.js');
   assert.match(schema,/resolveHomepageStudioSections/);
-  assert.match(schema,/source:'SKILLS MANAGER'/);
+  assert.match(schema,/source:'SKILLS MANAGER \/ TOOLS'/);
+  assert.match(schema,/source:'SKILLS MANAGER \/ CORE SKILLS'/);
   assert.match(adminRoute,/resolvedSections/);
   assert.match(publicRoute,/resolveHomepageStudioSections/);
   assert.match(editor,/MANAGED VALUE/);
