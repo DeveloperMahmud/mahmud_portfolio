@@ -738,7 +738,7 @@ test('admin homepage previews stay live and long workspaces expose contextual na
   assert.match(capsuleStyles,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(capsuleStyles,/transition:none!important/);
   assert.match(capsuleStyles,/main:not\(#top\)\{padding-top:96px\}/);
-  assert.match(await read('portfolio/responsive.js'),/public-capsule-nav\.css\?v=20261204-menu-3/);
+  assert.match(await read('portfolio/responsive.js'),/public-capsule-nav\.css\?v=20261207-contact-1/);
   assert.match(capsuleStyles,/mobile-menu-inner\{width:100%;min-width:0;display:grid/);
   assert.match(capsuleStyles,/max-height:600px\) and \(orientation:landscape\)/);
 });

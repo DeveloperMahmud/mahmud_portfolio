@@ -1152,3 +1152,9 @@ IN_PROGRESS. Preview only. Updated portfolio/admin.html, admin-dashboard.css/js 
 
 ### 2026-12-07 · Admin preview review
 Drawer follow-up TESTED and VISUALLY VERIFIED with fixtures. Fixed uneven mobile targets and icons for late-loaded links. Chrome opened and closed the drawer with Escape, checked one dashboard request per refresh and draft filtering. Final run at http://127.0.0.1:8768/admin.html#admin-dashboard exited successfully and stopped the server. drawer.png alongside screenshots above. Next verify remote preview deployment and request authenticated review. Overall admin audit remains IN_PROGRESS.
+
+### 2026-12-07 · Admin preview review
+Post-push verification. git ls-remote matched 1c1844a on codex/preview-2026-12-04. GitHub reported Vercel success (deployment 3GiiEMd3up7wMaw2kvF3yGcKCjUj). Branch admin URL returned HTTP 302 without authentication. Next resume the protected in-app preview after user login, check actual CMS data and remaining admin screens. Wait for explicit approval before main. This post-push note is local.
+
+### 2026-12-07 · Admin preview review
+WhatsApp launcher IMPLEMENTED, TESTED and VISUALLY VERIFIED locally. portfolio/public-capsule-nav.css matches Ask MH height and dark pill, CMS size scales only the glyph. Updated responsive.js stylesheet version and scripts/frontend-regressions.test.mjs (45 passed). Temporary Playwright preview http://127.0.0.1:8771/index.html with fixture settings, stops on exit. Chrome screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/contact-{1440,390}.png. Desktop both 45px high, mobile WhatsApp 44px, link inspected without sending. Next check preview deployment and authenticated admin audit. No main changes.
