@@ -256,7 +256,7 @@ test('homepage uses the native cursor without a perpetual cursor animation loop'
   const [source,index]=await Promise.all([read('portfolio/app.js'),read('portfolio/index.html')]);
   assert.doesNotMatch(source,/classList\.add\('home-custom-cursor'\)/);
   assert.doesNotMatch(index,/<div class="cursor"/);
-  assert.match(index,/app\.js\?v=20261204-skills-cms-1/);
+  assert.match(index,/app\.js\?v=20261207-nav-1/);
 });
 
 test('homepage proof content is manageable and reusable across both studios',async()=>{
@@ -382,7 +382,7 @@ test('homepage project thumbnails are native case-study links, not lightbox targ
   assert.doesNotMatch(app,/<article class="project-card"/);
   assert.match(viewer,/closest\?\.\('\.project-card,\.featured-slide'\)/);
   assert.match(styles,/\.project-card \.project-image\{cursor:pointer\}/);
-  assert.match(index,/app\.js\?v=20261204-skills-cms-1/);
+  assert.match(index,/app\.js\?v=20261207-nav-1/);
   assert.match(index,/image-viewer\.js\?v=20261112-project-links-1/);
   assert.match(index,/styles\.css\?v=20261204-homepage-layout-1/);
 });
@@ -413,7 +413,7 @@ test('case-study media adapts long Behance boards without tiny letterboxed heroe
   assert.match(styles,/data-media-fit="CONTAIN"/);
   assert.match(styles,/data-media-frame="CARD"/);
   assert.match(styles,/data-mobile-aspect="PORTRAIT"/);
-  assert.match(html,/project\.js\?v=20261122-hero-media-2/);
+  assert.match(html,/project\.js\?v=20261207-nav-1/);
   assert.match(html,/styles\.css\?v=20261122-cms-feedback-1/);
   assert.match(project,/blockMediaUrls/);
   assert.match(project,/mediaUrlKey/);
@@ -738,7 +738,7 @@ test('admin homepage previews stay live and long workspaces expose contextual na
   assert.match(capsuleStyles,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(capsuleStyles,/transition:none!important/);
   assert.match(capsuleStyles,/main:not\(#top\)\{padding-top:96px\}/);
-  assert.match(await read('portfolio/responsive.js'),/public-capsule-nav\.css\?v=20261207-cv-1/);
+  assert.match(await read('portfolio/responsive.js'),/public-capsule-nav\.css\?v=20261207-nav-1/);
   assert.match(capsuleStyles,/mobile-menu-inner\{width:100%;min-width:0;display:grid/);
   assert.match(capsuleStyles,/max-height:600px\) and \(orientation:landscape\)/);
 });
@@ -770,7 +770,16 @@ test('admin CMS layout, collection refresh and settings ownership stay consisten
 test('all public shells version the shared responsive navigation runtime',async()=>{
   const publicShells=['404.html','blog.html','creative-lab.html','creative-tool.html','hire.html','index.html','preview.html','project.html','service.html','share.html','studio.html','work.html'];
   const shells=await Promise.all(publicShells.map(file=>read(`portfolio/${file}`)));
-  shells.forEach((shell,index)=>assert.match(shell,new RegExp(`responsive\\.js\\?v=${publicShells[index]==='index.html'?'20261204-nav-2':'20261122-nav-1'}`),`${publicShells[index]} must use the current shared navigation cache key`));
+  shells.forEach((shell,index)=>{
+    if(!shell.includes('desktop-nav')){
+      assert.match(shell,/responsive\.js\?v=20261122-nav-1/);
+      return;
+    }
+    assert.match(shell,/responsive\.js\?v=20261207-nav-1/,publicShells[index]);
+    assert.match(shell.split('</head>')[0],/public-capsule-nav\.css\?v=20261207-nav-1" data-public-capsule-nav/);
+    assert.match(shell,/<body[^>]*nav-always-visible[^>]*data-nav-pending/);
+    assert.match(shell,/dataset.navFallback/);
+  });
 });
 
 test('public navigation has one default fallback with a shared Skills destination',async()=>{

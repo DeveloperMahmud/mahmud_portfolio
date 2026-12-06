@@ -1,3 +1,12 @@
+/* Reserve the header space while CMS links replace the static fallback.
+   Without JavaScript the original links remain available. */
+@media (scripting: enabled) {
+  html:not([data-nav-fallback]) body[data-nav-pending] :is(.header, .mobile-menu) {
+    visibility: hidden !important;
+    pointer-events: none;
+  }
+}
+
 body.nav-always-visible{--nav-lime:#c6ff4c}
 body.nav-always-visible .header{transform:none!important}
 body.nav-always-visible .header{position:fixed;z-index:1000;top:16px;right:clamp(14px,3vw,44px);left:clamp(14px,3vw,44px);width:auto;min-height:64px;padding:8px 10px 8px 18px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(7,10,8,.84);box-shadow:0 18px 60px rgba(0,0,0,.28);backdrop-filter:blur(18px) saturate(1.2)}
@@ -45,4 +54,10 @@ body.nav-always-visible.feature-motion-off .mobile-menu nav a.nav-cv::after,
 body.feature-motion-off .nav-cv::after {
   content:"\2193";
   font:600 18px/1 sans-serif;
+}
+
+/* Leave room for the link number, label and arrow on narrow phones. */
+@media(max-width:600px) {
+  body.nav-always-visible .mobile-menu nav { grid-template-columns:minmax(0,1fr); }
+  body.nav-always-visible .mobile-menu nav a { font-size:clamp(20px,6vw,26px); }
 }

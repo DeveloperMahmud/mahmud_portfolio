@@ -6,7 +6,7 @@
     if (!document.querySelector('link[data-public-capsule-nav]')) {
       const navStyle = document.createElement('link');
       navStyle.rel = 'stylesheet';
-      navStyle.href = '/public-capsule-nav.css?v=20261207-cv-1';
+      navStyle.href = '/public-capsule-nav.css?v=20261207-nav-1';
       navStyle.dataset.publicCapsuleNav = 'true';
       document.head.appendChild(navStyle);
     }
@@ -23,8 +23,9 @@
       document.body.appendChild(mobileMenu);
     }
     const runtime = document.createElement('script');
-    runtime.src = '/production-navigation.js?v=20261207-cv-1';
+    runtime.src = '/production-navigation.js?v=20261207-nav-1';
     runtime.defer = true;
+    runtime.onerror = () => document.body.removeAttribute('data-nav-pending');
     document.head.appendChild(runtime);
   }
   if (!document.querySelector('script[data-brand-assets-runtime]')) {

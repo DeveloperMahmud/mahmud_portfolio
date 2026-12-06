@@ -10,8 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/typography-system.css?v=20261113-typography-1">
   <link rel="stylesheet" href="/experience-pages.css">
+<link rel="stylesheet" href="/public-capsule-nav.css?v=20261207-nav-1" data-public-capsule-nav>
 </head>
-<body class="experience-page studio-page nav-always-visible">
+<body class="experience-page studio-page nav-always-visible" data-nav-pending>
   <div class="grain" aria-hidden="true"></div>
   <header class="header scrolled">
     <a class="brand" href="/"><span class="brand-mark">MH</span><span class="brand-copy"><strong>MAHMUDUL HASSAN</strong><small>INDEPENDENT CREATIVE STUDIO</small></span></a>
@@ -54,6 +55,6 @@
   </main>
   <script src="/analytics.js"></script>
   <script src="/studio.js" defer></script>
-  <script src="/responsive.js?v=20261122-nav-1" defer></script>
+  <script src="/responsive.js?v=20261207-nav-1" defer onerror="document.documentElement.dataset.navFallback='true'"></script>
 </body>
 </html>
