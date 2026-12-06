@@ -738,7 +738,7 @@ test('admin homepage previews stay live and long workspaces expose contextual na
   assert.match(capsuleStyles,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(capsuleStyles,/transition:none!important/);
   assert.match(capsuleStyles,/main:not\(#top\)\{padding-top:96px\}/);
-  assert.match(await read('portfolio/responsive.js'),/public-capsule-nav\.css\?v=20261207-contact-1/);
+  assert.match(await read('portfolio/responsive.js'),/public-capsule-nav\.css\?v=20261207-cv-1/);
   assert.match(capsuleStyles,/mobile-menu-inner\{width:100%;min-width:0;display:grid/);
   assert.match(capsuleStyles,/max-height:600px\) and \(orientation:landscape\)/);
 });
@@ -852,4 +852,14 @@ test('Admin dashboard follows the CMS reference with truthful counts and respons
   assert.match(runtime,/dashboardRefresh/);
   assert.match(admin,/\'homepage-studio\':\['ADMIN','EDITOR','VIEWER'\]/);
   assert.match(admin,/\'preview-site\':\['ADMIN','EDITOR','WRITER','MODERATOR','VIEWER'\]/);
+});
+
+test('CV navigation keeps one plain label and lets the icon renderer supply the arrow',async()=>{
+  for(const name of ['production-navigation','app','blog','project','work']){
+    const source=await read('portfolio/'+name+'.js');
+    assert.match(source,/class="nav-cv" href="\/api\/public\/cv"[^>]*>CV<\/a>/);
+  }
+  const css=await read('portfolio/public-capsule-nav.css');
+  assert.match(css,/nav-cv:not\(:has\(\.motion-icon\)\)::after/);
+  assert.doesNotMatch(css,/body\.nav-always-visible \.nav-cv\{display:none/);
 });
