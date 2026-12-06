@@ -99,7 +99,7 @@ test('CMS image presentation controls are validated and remain backward compatib
   assert.match(project,/data-media-width/);
   assert.match(styles,/data-media-width="FULL"/);
   assert.match(styles,/data-mobile-width="FULL"/);
-  assert.match(html,/admin\.js\?v=20261206-dashboard-2/);
+  assert.match(html,/admin\.js\?v=20261207-dashboard-3/);
 });
 
 test('project order is draggable, accessible and persisted atomically',async()=>{

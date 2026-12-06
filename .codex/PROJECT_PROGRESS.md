@@ -895,3 +895,9 @@ Specification SHA-256: `C14540F0234C91EB7D4210AD4862CD88526FBBC3100DF8EAA76615B3
 ## 2026-12-06 — Dashboard panels and preview audit
 
 Preview dashboard now uses existing projects, content, inquiry records, analytics, homepage studio state, settings and backup records. Fixed duplicate legacy analytics cards and the non-admin role observer loop. No schema change.
+
+### 2026-12-07 · Admin preview review
+IN_PROGRESS. Preview only. Updated portfolio/admin.html, admin-dashboard.css/js and admin.js, plus frontend-regressions and commercial-case-study tests. Wider dashboard, shared sidebar icons, responsive metrics/actions, health indicators, one refresh request. npm.cmd run build and typecheck passed, node --check both scripts, node --test scripts/*.test.mjs 280 passed, git diff --check clean. Chrome with intercepted test responses at http://127.0.0.1:8767/admin.html#admin-dashboard (temporary loopback server closes after test, rerun via Playwright with mocked API). Admin widths 320/390/768/1366/1586, moderator 900, viewer 390. Checked refresh, draft filtering and role visibility. Desktop/mobile screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/dashboard-{1586,390}.png. Protected deployment, live data, writes and other admin workflows NOT VERIFIED. Next check drawer and preview push/deployment, then authenticated UI review. No main changes.
+
+### 2026-12-07 · Admin preview review
+Drawer follow-up TESTED and VISUALLY VERIFIED with fixtures. Fixed uneven mobile targets and icons for late-loaded links. Chrome opened and closed the drawer with Escape, checked one dashboard request per refresh and draft filtering. Final run at http://127.0.0.1:8768/admin.html#admin-dashboard exited successfully and stopped the server. drawer.png alongside screenshots above. Next verify remote preview deployment and request authenticated review. Overall admin audit remains IN_PROGRESS.
