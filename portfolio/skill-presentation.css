@@ -1,0 +1,30 @@
+/* Shared by public cards and the per-item CMS preview. */
+:is(#skills,#tools) .skill-card { min-height:0; justify-content:flex-start; gap:0 }
+:is(#skills,#tools) .skill-card .skill-info { margin-top:0 }
+:is(#skills,#tools,#skillSample) .skill-icon-wrap[data-size] {
+  --badge:44px;
+  display:grid; place-items:center; flex:none; box-sizing:border-box;
+  width:var(--badge); height:var(--badge); margin:0 0 14px;
+  border:1px solid #c6ff4c38; border-radius:12px; background:#c6ff4c0c;
+}
+:is(#skills,#tools,#skillSample) .skill-icon-wrap[data-size=small] { --badge:36px }
+:is(#skills,#tools,#skillSample) .skill-icon-wrap[data-size=large] { --badge:54px }
+:is(#skills,#tools,#skillSample) .skill-icon-wrap[data-style=circle] { border-radius:50% }
+:is(#skills,#tools,#skillSample) .skill-icon-wrap[data-style=plain] { background:none; border-color:transparent }
+:is(#skills,#tools,#skillSample) .skill-icon-wrap img {
+  width:62%; height:62%; object-fit:contain; filter:none;
+}
+:is(#skills,#tools,#skillSample) .skill-icon-wrap .skill-fallback {
+  display:block; color:var(--lime); font:700 calc(var(--badge) * .32)/1 "Space Grotesk",sans-serif; letter-spacing:0;
+}
+:is(#skills,#tools,#skillSample) .skill-icon-wrap img + .skill-fallback { display:none }
+:is(#skills,#tools,#skillSample) .skill-info h3 { margin:0 0 7px; max-width:none; font:600 18px/1.2 "Space Grotesk",sans-serif; letter-spacing:-.025em }
+:is(#skills,#tools,#skillSample) .skill-info span { display:block; color:var(--lime); font:600 10px/1.45 "DM Sans",sans-serif; letter-spacing:.06em; text-transform:uppercase }
+:is(#skills,#tools,#skillSample) .skill-info p { margin:8px 0 0; color:var(--muted); font:400 13px/1.5 "DM Sans",sans-serif }
+.skill-design { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:12px }
+.skill-design small,#skillSample { grid-column:1/-1 }
+#skillSample { max-width:300px; padding:20px; border:1px solid var(--line); border-radius:16px; background:#101410; color:white; overflow-wrap:anywhere }
+@media(max-width:600px){
+  :is(#skills,#tools,#skillSample) .skill-info h3 { font-size:16px }
+  :is(#skills,#tools,#skillSample) .skill-info p { font-size:12px }
+}
