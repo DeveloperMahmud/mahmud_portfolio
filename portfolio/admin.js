@@ -619,6 +619,7 @@ openInitialAdminTab();
       sidebar.removeAttribute('aria-hidden');
     }else if(!document.body.classList.contains('admin-menu-open'))sidebar.setAttribute('aria-hidden','true');
   },{passive:true});
+  document.addEventListener('admin:tabchange',updateCurrent);
   updateCurrent();
   if(isMobile())sidebar.setAttribute('aria-hidden','true');
 })();

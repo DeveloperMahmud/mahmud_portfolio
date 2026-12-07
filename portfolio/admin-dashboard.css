@@ -6,7 +6,7 @@
 .dashboard-v2 [hidden] { display: none !important; }
 .dashboard-v2 .dash-head { align-items: center; gap: 1rem; margin: 0 0 1.5rem; }
 .dashboard-v2 .dash-head h1 {
-  font: 600 clamp(2.75rem,6vw,5rem)/1 Georgia,serif;
+  font: 600 clamp(2.75rem,6vw,5rem)/1 var(--cms-heading);
   letter-spacing: -.045em;
   margin: 0;
 }
@@ -14,7 +14,7 @@
 .dashboard-head-actions .health,.dashboard-sync {
   display: inline-flex; align-items: center; gap: .5rem; min-height: 40px; padding: .45rem .8rem;
   border: 1px solid var(--dash-border); border-radius: 99px; background: #131b15; color: #e8f4e4;
-  font: 600 .77rem/1.2 "DM Sans",sans-serif;
+  font: 600 .77rem/1.2 var(--cms-body);
 }
 .dashboard-sync { cursor: pointer; }
 .dashboard-sync:disabled { cursor: wait; opacity: .7; }
@@ -30,10 +30,10 @@
 .dashboard-v2 .dash-card::after { content: none; }
 .dashboard-v2 .dash-card { display: grid; gap: .35rem; }
 .dashboard-v2 .dash-card span,.dashboard-card small {
-  margin: 0; color: #bfcdbf; font: 500 .78rem/1.3 "DM Sans",sans-serif;
+  margin: 0; color: #bfcdbf; font: 500 .78rem/1.3 var(--cms-body);
   overflow-wrap: anywhere;
 }
-.dashboard-v2 .dash-card strong { font: 600 clamp(1.6rem,3vw,2.35rem)/1.05 Georgia,serif; }
+.dashboard-v2 .dash-card strong { font: 600 clamp(1.6rem,3vw,2.35rem)/1.05 var(--cms-heading); }
 .dashboard-v2 .dash-card small { color: #a8c39a; font-size: .7rem; }
 .dashboard-panels { display: grid; grid-template-columns: repeat(12,minmax(0,1fr)); gap: .8rem; }
 .dashboard-attention,.dashboard-system { grid-column: span 7; }
@@ -43,7 +43,7 @@
 .dashboard-leads { grid-column: span 3; }
 .dashboard-activity { grid-column: 1/-1; }
 .dashboard-card header,.dashboard-row { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
-.dashboard-card h2,.dashboard-card summary { font: 650 1rem/1.3 "Space Grotesk",sans-serif; }
+.dashboard-card h2,.dashboard-card summary { font: 650 1rem/1.3 var(--cms-heading); }
 .dashboard-v2 .dashboard-card h2 { margin: 0 0 .55rem; letter-spacing: .065em; text-transform: uppercase; }
 .dashboard-card summary { cursor: pointer; color: #d4e7cf; }
 .dashboard-card header { flex-wrap: wrap; }
@@ -91,7 +91,7 @@
 /* Shared navigation and dashboard presentation. Keep the existing mobile drawer. */
 .cms-line-icon { width: 23px; height: 23px; flex: none; pointer-events: none; }
 .admin-page #cms .admin-sidebar .side-btn {
-  position:relative; padding-inline:39px 5px !important; align-items:center; gap:14px; font:500 14px/1.3 "DM Sans",sans-serif !important;
+  position:relative; padding-inline:39px 5px !important; align-items:center; gap:14px; font:500 14px/1.3 var(--cms-body) !important;
   letter-spacing:0 !important; color:#eff5ee; text-decoration:none; white-space:normal;
 }
 #cms .side-btn .cms-line-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:20px; }
@@ -101,9 +101,9 @@
 }
 .admin-page #cms .admin-sidebar .side-group {
   border-top:1px solid #455244; padding-top:18px; color:#eff5ee;
-  font:500 13px/1.3 "DM Sans",sans-serif !important; letter-spacing:.17em !important;
+  font:500 13px/1.3 var(--cms-body) !important; letter-spacing:.17em !important;
 }
-.admin-page #cms .admin-brand { font:26px Georgia,serif !important; letter-spacing:0; }
+.admin-page #cms .admin-brand { font:600 24px var(--cms-heading) !important; letter-spacing:0; }
 .admin-page #cms .admin-brand small { color:#eef5ec; font:13px/2 sans-serif !important; letter-spacing:.22em; }
 @media(min-width:1051px) {
   body.cms-workspace-active:has(#dashboardTab:not(.hidden)) main.admin { padding:0; grid-template-rows:minmax(0,1fr); }
@@ -116,9 +116,9 @@
   #cms .admin-sidebar .admin-brand { border-bottom:0; }
   #cms .admin-sidebar { background:linear-gradient(155deg,#141d16,#090e0b 78%,#182712); padding-top:28px; }
 }
-#dashboardTab .dash-head h1 { font:700 clamp(42px,4.5vw,70px)/1 Georgia,serif !important; letter-spacing:-.025em !important; }
+#dashboardTab .dash-head h1 { font:600 clamp(38px,4vw,60px)/1.08 var(--cms-heading) !important; letter-spacing:-.025em !important; }
 #dashboardTab .dash-head { margin-bottom:20px; }
-#dashboardTab .dashboard-head-actions > * { font:500 14px/1.2 sans-serif; letter-spacing:.05em; text-transform:uppercase; }
+#dashboardTab .dashboard-head-actions > * { font:500 14px/1.2 var(--cms-body); letter-spacing:.05em; text-transform:uppercase; }
 #dashboardHealth.online { color:#cdff29; border-color:#92ba25; }
 #dashboardTab .dashboard-panels { gap:17px; align-items:start; }
 #dashboardTab :is(.dash-card,.dashboard-card) {
@@ -131,17 +131,17 @@
 #dashboardTab .dash-card {
   display:grid; grid-template-columns:1fr auto; align-items:center; padding:15px 5% 12px; gap:10px 3px;
 }
-#dashboardTab .dash-card span { display:flex; align-items:center; gap:6px; color:white; font:600 13px sans-serif; letter-spacing:0; text-transform:uppercase; }
-#dashboardTab .dash-card small { grid-area:1/2; padding:4px 6px; border:1px solid #6e8068; border-radius:24px; color:white; font:600 10px sans-serif; text-transform:uppercase; }
-#dashboardTab .dash-card strong { grid-column:1/-1; font:600 39px/1 Georgia,serif !important; overflow-wrap:anywhere; }
+#dashboardTab .dash-card span { display:flex; align-items:center; gap:6px; color:white; font:600 13px var(--cms-body); letter-spacing:0; text-transform:uppercase; }
+#dashboardTab .dash-card small { grid-area:1/2; padding:4px 6px; border:1px solid #6e8068; border-radius:24px; color:white; font:600 11px var(--cms-body); text-transform:uppercase; }
+#dashboardTab .dash-card strong { grid-column:1/-1; font:600 39px/1 var(--cms-heading) !important; overflow-wrap:anywhere; }
 #dashboardTab .dash-card::after { content:none; }
-#dashboardTab .dashboard-card h2 { font:600 17px/1.35 sans-serif !important; letter-spacing:.09em !important; }
+#dashboardTab .dashboard-card h2 { font:600 18px/1.35 var(--cms-heading) !important; letter-spacing:.09em !important; }
 #dashboardTab .dashboard-card header { margin-bottom:6px; }
 #dashboardTab .dashboard-card header h2 { margin:0; }
 #dashboardTab .dashboard-row { padding-block:6px; gap:14px; }
 #dashboardTab .dashboard-row > div:not(.dashboard-thumb) { flex:1; }
-#dashboardTab .dashboard-row strong { font:600 16px/1.3 "DM Sans",sans-serif; }
-#dashboardTab .admin-btn { font:600 12px/1.25 sans-serif !important; letter-spacing:.035em; text-transform:uppercase; border-color:#758471; }
+#dashboardTab .dashboard-row strong { font:600 16px/1.3 var(--cms-body); }
+#dashboardTab .admin-btn { font:600 13px/1.25 var(--cms-body) !important; letter-spacing:.035em; text-transform:uppercase; border-color:#758471; }
 #dashboardTab header .admin-btn { border:0; color:#c6ff23; padding:4px; min-height:30px; background:transparent; }
 #dashboardTab :is(.dashboard-attention .admin-btn,.admin-btn.primary) { background:linear-gradient(#e1ff63,#b4f309); color:#091000; border-color:#cdf540; }
 #dashboardTab .admin-btn:hover { filter:brightness(1.12); text-decoration:underline; }
@@ -175,7 +175,7 @@
   #dashboardTab .dashboard-attention .admin-btn { grid-column:1/-1; }
   #dashboardTab .dash-actions .admin-btn:not([hidden]) { flex-direction:column; }
   #dashboardTab .dashboard-row strong { font-size:15px; }
-  #dashboardTab .dash-card small { font-size:9px; padding:4px; }
+  #dashboardTab .dash-card small { font-size:11px; padding:4px; }
 }
 
 @media(min-width:1351px) {
@@ -288,7 +288,7 @@
   gap:5px 10px;
   min-width:0;
   color:#b9c9b9;
-  font:600 10px/1.2 "DM Sans",sans-serif;
+  font:600 10px/1.2 var(--cms-body);
   letter-spacing:.04em;
 }
 #dashboardTab .metric-detail > :is(span,small) {
@@ -411,7 +411,7 @@
   border-radius:99px;
   color:#e9f2e7;
   background:rgba(8,17,11,.72);
-  font:600 10px/1 "DM Sans",sans-serif;
+  font:600 10px/1 var(--cms-body);
   text-transform:uppercase;
 }
 #dashboardTab .dashboard-controls button[aria-pressed=true] {
@@ -431,7 +431,7 @@
   justify-content:space-between;
   padding-bottom:.65rem;
   color:#91a090;
-  font:500 9px/1 "DM Sans",sans-serif;
+  font:500 9px/1 var(--cms-body);
   text-align:right;
 }
 #dashboardTab .dashboard-chart {
@@ -528,7 +528,7 @@
 #dashboardTab .dashboard-card header .admin-btn { padding-inline:3px }
 #dashboardTab .dashboard-system-grid>div { padding:10px }
 #dashboardTab .dashboard-system-grid { margin-top:8px }
-#dashboardTab .dash-card strong { font-family:Georgia,serif!important; font-variant-numeric:lining-nums tabular-nums }
+#dashboardTab .dash-card strong { font-family:var(--cms-heading)!important; font-variant-numeric:lining-nums tabular-nums }
 @media(max-width:950px){
   #dashboardTab .dash-head { flex-direction:column; align-items:flex-start; gap:12px }
   #dashboardTab .dashboard-head-actions { justify-content:flex-start }
@@ -539,7 +539,7 @@
 /* Maintain contrast for primary and destructive actions throughout the CMS. */
 .admin-page #cms #dashboardTab .dashboard-attention .admin-btn { background:linear-gradient(#e4ff73,#b5fa09); color:#101600 }
 .admin-page #cms #dashboardTab header .admin-btn { background:transparent; box-shadow:none }
-#dashboardTab .dashboard-row .readiness-status { font-size:10px; padding:5px 9px; background:#c5ff35; color:#111b07 }
+#dashboardTab .dashboard-row .readiness-status { font-size:12px; padding:5px 9px; background:#c5ff35; color:#111b07 }
 #dashboardTab .dashboard-row .readiness-status[data-ready=false] { color:#ffce42; background:#33290d; border-color:#b58926 }
 #dashboardTab :is(.dash-card,.dashboard-card)::before {
   background:radial-gradient(ellipse 38% 3px at 46% 0,#f8ffe2,#c9ff62aa 22%,transparent 90%),
@@ -582,9 +582,102 @@
   padding:clamp(16px,2vw,30px); border:1px solid var(--dash-line); border-radius:16px;
   background:linear-gradient(145deg,#17241b,#0c130e 65%);
 }
-.admin-page #cms #activityTab h1 { font:600 clamp(36px,4vw,56px)/1 Georgia,serif !important; letter-spacing:-.025em; margin:0 0 24px }
+.admin-page #cms #activityTab h1 { font:600 clamp(36px,4vw,56px)/1 var(--cms-heading) !important; letter-spacing:-.025em; margin:0 0 24px }
 .admin-page #cms #activityTab label { display:inline-grid; gap:6px; width:min(100%,440px); font-size:14px }
 #activityTab #activityReload { margin:8px; vertical-align:bottom }
 #activityFeed { margin-top:18px }
 #activityFeed .dashboard-row { padding:14px 0 }
 #activityFeed .dashboard-row small { color:#b5c4b5 }
+
+/* Reuse the site's selected heading and body families across CMS summaries. */
+.admin-page {
+  --cms-heading:var(--font-heading,"Space Grotesk",Arial,sans-serif);
+  --cms-body:var(--font-body,"DM Sans",Arial,sans-serif);
+  --cms-number-size:clamp(32px,2.6vw,42px);
+  --cms-stat-label:13px;
+}
+.admin-page #cms :is(#creative-toolsTab,.creative-tool-editor) {
+  --admin-display:var(--cms-heading);
+  font-family:var(--cms-body);
+}
+.admin-page #cms :is(#creativeManagerStats,.dash-card,.lead-summary,.analytics-chart-summary) strong {
+  font:600 var(--cms-number-size)/1.08 var(--cms-heading) !important;
+  font-variant-numeric:lining-nums tabular-nums !important;
+  letter-spacing:-.035em;
+  overflow-wrap:anywhere;
+}
+.admin-page #cms :is(.lead-summary,.analytics-chart-summary,.status-grid,.analytics-overview) :is(span,small) {
+  font:500 var(--cms-stat-label)/1.4 var(--cms-body);
+  letter-spacing:.035em;
+  overflow-wrap:anywhere;
+}
+.admin-page #cms #maintenanceOverview .status-grid strong {
+  font:600 clamp(22px,2vw,30px)/1.15 var(--cms-heading);
+  font-variant-numeric:lining-nums tabular-nums;
+  overflow-wrap:anywhere;
+}
+.admin-page #cms .creative-manager-hero { flex-wrap:wrap; align-items:center }
+.admin-page #cms .creative-manager-hero > div:first-child { flex:1 1 340px; min-width:0 }
+.admin-page #cms .creative-manager-hero h1 {
+  font:600 clamp(34px,3.4vw,52px)/1.08 var(--cms-heading);
+  letter-spacing:-.045em; margin:10px 0;
+}
+.admin-page #cms .creative-manager-hero p { font:400 15px/1.55 var(--cms-body) }
+.admin-page #cms .creative-tool-manager h2 {
+  font:600 clamp(23px,2vw,30px)/1.18 var(--cms-heading);
+  letter-spacing:-.03em;
+}
+.admin-page #cms #creativeManagerStats { gap:12px }
+.admin-page #cms #creativeManagerStats article {
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  gap:8px; min-width:0; min-height:108px; padding:16px clamp(12px,1.2vw,20px);
+  border:1px solid var(--dash-line); border-radius:12px;
+  background:linear-gradient(140deg,#18241b,#0c120e 78%);
+  box-shadow:inset 0 1px #dcffbd22;
+}
+.admin-page #cms #creativeManagerStats span {
+  font:600 var(--cms-stat-label)/1.3 var(--cms-body);
+  color:#d3dfd1; letter-spacing:.055em; overflow-wrap:anywhere;
+}
+.admin-page #cms #creative-toolsTab :is(.creative-manager-access,#creativeManagerCount,.creative-manager-filter-grid label,.creative-manager-filter-grid label>span,.creative-manager-title>span,.creative-manager-badge,.creative-manager-state b,.creative-manager-state small,.creative-manager-pagination span,.creative-manager-unpublished,.admin-btn) {
+  font-size:12px; line-height:1.4; letter-spacing:.05em;
+}
+.admin-page #cms #creative-toolsTab :is(.creative-manager-copy>p,.creative-manager-notice,.creative-manager-title code) {
+  font-size:14px; line-height:1.5; overflow-wrap:anywhere;
+}
+.admin-page :is(.creative-tool-editor,.creative-tool-create-grid) :is(label,small,legend,label>span,.admin-btn,.creative-tool-url-guide,fieldset>p) {
+  font-size:13px; line-height:1.45;
+}
+.admin-page #cms #dashboardTab .metric-detail { font:500 13px/1.4 var(--cms-body) }
+.admin-page #cms #dashboardTab .dash-card>span { font-size:14px; letter-spacing:.015em }
+#dashboardTab .dashboard-card h2 { letter-spacing:.055em !important }
+#dashboardTab .dashboard-row small,#dashboardTab .dashboard-traffic-label { font-size:13px; line-height:1.4 }
+#dashboardTab .chart-axis { font-size:12px }
+@container(max-width:1050px) {
+  .admin-page #cms #creativeManagerStats { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+@container(max-width:620px) {
+  .admin-page #cms #creativeManagerStats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+  .admin-page #cms #creativeManagerStats article { min-height:90px; padding:14px }
+  .admin-page #cms .creative-manager-hero > div:first-child { flex:none }
+  .admin-page #cms #creative-toolsTab :is(input,select,textarea) { font-size:16px }
+}
+
+/* Put the period next to the value. Long numbers can move the badge
+   onto its own line without covering the heading or clipping digits. */
+#dashboardTab .dash-card:not([hidden]) {
+  display:flex; flex-wrap:wrap; align-content:flex-start;
+  align-items:center; gap:9px 6px;
+}
+#dashboardTab .dash-card > span,#dashboardTab .metric-detail { flex:0 0 100% }
+#dashboardTab .dash-card > strong { max-width:100%; margin-right:auto }
+#dashboardTab .dash-card > small { font:600 11px/1.2 var(--cms-body) }
+.admin-page #cms {
+  --type-label:12px;
+  --type-caption:12px;
+  --type-helper:14px;
+  --type-button:12px;
+}
+.admin-page #cms .creative-manager-hero .notice { font-size:15px !important; line-height:1.55 }
+.admin-page #cms #creative-toolsTab .admin-btn { font-size:13px !important }
+.admin-page #adminMenuToggle :is(span,strong) { font-family:var(--cms-body); font-size:12px }

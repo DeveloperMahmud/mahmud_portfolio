@@ -12,6 +12,7 @@ async function dashboard(page,role='ADMIN'){
     const url=new URL(route.request().url()),path=url.pathname;
     calls.push(path);
     let data={};
+    if(path.endsWith('/creative-tools'))data={tools:[],total:12,pages:1,permissions:{role,canEdit:true},facets:{total:12,flagship:6,mini:6,published:0,draft:0,live:0,hidden:0}};
     if(path.endsWith('/me'))data={user:{id:'fixture',role,email:'test@example.invalid'}};
     if(path.endsWith('/projects'))data={projects:['Brand identity','Design system','Product visuals'].map((title,i)=>({id:String(i),title,updatedAt:now,status:i?'PUBLISHED':'DRAFT'}))};
     if(path.endsWith('/content'))data={content:[{type:'BLOG',publishedAt:now,status:'PUBLISHED'}]};
@@ -96,3 +97,25 @@ test('review drafts filters the library and readiness discloses its checks',asyn
   await expect(page.locator('#projectList .project-item')).toHaveCount(1);
   if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/library.png',animations:'disabled'});
 });
+
+for(const width of [1586,1024,390,320]){
+  test('Creative Lab totals follow the dashboard typography at '+width,async({page})=>{
+    await page.setViewportSize({width,height:960});
+    await dashboard(page);
+    const number=page.locator('#dashProjects');
+    const family=await number.evaluate(el=>getComputedStyle(el).fontFamily);
+    const size=await number.evaluate(el=>getComputedStyle(el).fontSize);
+    expect(parseFloat(size)).toBeGreaterThanOrEqual(32);
+    await page.evaluate(()=>window.openAdminTab('creative-tools'));
+    if(width<=1050)await expect(page.locator('#adminMenuCurrent')).toHaveText(/creative lab/i);
+    const stats=page.locator('#creativeManagerStats');
+    await expect(stats.locator('strong').first()).toHaveText('12');
+    await expect(stats.locator('strong').first()).toHaveCSS('font-family',family);
+    await expect(stats.locator('strong').first()).toHaveCSS('font-size',size);
+    expect(await stats.locator('span').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(12);
+    expect(await stats.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    if(process.env.DASHBOARD_SCREENSHOTS){
+      await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/tools'+width+'.png',animations:'disabled'});
+    }
+  });
+}
