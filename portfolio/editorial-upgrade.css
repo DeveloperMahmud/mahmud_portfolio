@@ -5,3 +5,28 @@
 @media(max-width:1000px){.editorial-shell{grid-template-columns:1fr}.editorial-copy h2{max-width:14ch}.testimonial-carousel{grid-template-columns:180px minmax(0,1fr)}}
 @media(max-width:700px){.editorial-modules{padding-left:var(--gutter);padding-right:var(--gutter)}.editorial-shell{padding:20px;border-radius:18px}.editorial-copy h2{font-size:clamp(38px,12vw,60px)}.editorial-benefits{grid-template-columns:1fr;margin-top:28px}.editorial-card-grid{grid-template-columns:1fr;grid-template-rows:auto}.editorial-card,.editorial-card-1{grid-row:auto;min-height:330px}.testimonial-carousel{grid-template-columns:1fr}.testimonial-summary{min-height:190px}.testimonial-controls{grid-column:1}}
 @media(prefers-reduced-motion:reduce){.editorial-card>img{transition:none}}
+
+/* Size the artwork independently of the copy. Keep long CMS titles in flow. */
+.editorial-card-grid { align-self:center; min-width:0; width:100% }
+.editorial-card {
+  display:flex; flex-direction:column; justify-content:space-between;
+  min-width:0; padding:clamp(16px,2vw,24px); gap:30px; overflow-wrap:anywhere;
+}
+.editorial-card>span,.editorial-card>div { position:relative; inset:auto }
+.editorial-card h3 { font-size:clamp(22px,2vw,34px); line-height:1.06 }
+@media(max-width:1280px) {
+  .editorial-shell { grid-template-columns:minmax(0,1fr); gap:26px }
+  .editorial-copy h2 { max-width:21ch; font-size:clamp(36px,5vw,62px); line-height:1 }
+  .editorial-benefits { margin-top:22px }
+  .editorial-card-grid { grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-rows:auto }
+  .editorial-card,.editorial-card-1 { grid-row:auto; min-height:clamp(232px,26vw,330px) }
+}
+@media(max-width:800px) {
+  .editorial-card-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .editorial-card-1 { grid-column:1/-1 }
+}
+@media(max-width:540px) {
+  .editorial-card-grid { grid-template-columns:minmax(0,1fr) }
+  .editorial-card { min-height:clamp(210px,66vw,280px) }
+  .editorial-copy h2 { font-size:clamp(30px,9vw,44px); overflow-wrap:anywhere }
+}

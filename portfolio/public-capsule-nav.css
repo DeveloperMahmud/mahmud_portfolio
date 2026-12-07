@@ -22,7 +22,7 @@ body.nav-always-visible .mobile-menu-foot{display:grid;gap:4px;margin-top:auto;p
 @media(max-width:800px){body.nav-always-visible .header{top:10px;right:10px;left:10px;min-height:62px;padding-left:14px}body.nav-always-visible .desktop-nav{display:none!important}body.nav-always-visible .menu-toggle{display:block}body.nav-always-visible .header .brand-text small{display:none}body.nav-always-visible main{padding-top:0}body.nav-always-visible main:not(#top){padding-top:96px}}
 @media(max-width:420px){body.nav-always-visible .header .brand-text strong{font-size:10px;letter-spacing:.13em}body.nav-always-visible .header .brand-mark{width:42px;height:42px}body.nav-always-visible .menu-toggle{width:46px;height:46px;flex-basis:46px}}
 @media(max-width:800px){body.nav-always-visible .mobile-menu-inner{width:100%;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px;transform:none}body.nav-always-visible .mobile-menu nav{min-width:0;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:0;align-content:start;overflow-y:auto}body.nav-always-visible .mobile-menu nav a{min-width:0;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;min-height:42px;padding:9px 2px;font-size:clamp(22px,7vw,32px);overflow-wrap:anywhere}body.nav-always-visible .mobile-menu-footer{display:flex;flex-wrap:wrap;gap:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}body.nav-always-visible .mobile-menu-footer a{max-width:100%;overflow-wrap:anywhere}}
-@media(max-height:600px) and (orientation:landscape) and (max-width:800px){body.nav-always-visible .mobile-menu{padding:12px}body.nav-always-visible .mobile-menu-inner{gap:8px;padding:14px;border-radius:24px}body.nav-always-visible .mobile-menu-label{padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1)}body.nav-always-visible .mobile-menu nav{margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}body.nav-always-visible .mobile-menu nav a{min-height:38px;padding:6px 2px;font-size:clamp(20px,5.5vw,28px)}body.nav-always-visible .mobile-menu-footer{display:none}}
+@media(max-height:600px) and (orientation:landscape) and (max-width:800px){body.nav-always-visible .mobile-menu-inner{gap:8px;padding:14px;border-radius:24px}body.nav-always-visible .mobile-menu-label{padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1)}body.nav-always-visible .mobile-menu nav{margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}body.nav-always-visible .mobile-menu nav a{min-height:38px;padding:6px 2px;font-size:clamp(20px,5.5vw,28px)}body.nav-always-visible .mobile-menu-footer{display:none}}
 
 /* Match Ask MH. CMS size scales the glyph inside the fixed circle. */
 .whatsapp-widget{position:fixed;z-index:1200;bottom:22px;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-width:44px;min-height:44px;justify-content:center;max-width:calc(100vw - 32px);padding:7px 14px 7px 8px;border:1px solid color-mix(in srgb,var(--whatsapp-color) 55%,transparent);border-radius:999px;background:rgba(9,12,10,.92);color:#eff5e8;text-decoration:none;box-shadow:0 12px 32px rgba(0,0,0,.32);font:700 9px/1 "DM Sans",sans-serif;letter-spacing:.1em;transition:transform .2s ease,box-shadow .2s ease}
@@ -60,4 +60,25 @@ body.feature-motion-off .nav-cv::after {
 @media(max-width:600px) {
   body.nav-always-visible .mobile-menu nav { grid-template-columns:minmax(0,1fr); }
   body.nav-always-visible .mobile-menu nav a { font-size:clamp(20px,6vw,26px); }
+}
+
+/* Reserve the header and let only the link list scroll. */
+@media(max-width:800px) {
+  body.nav-always-visible .mobile-menu {
+    box-sizing:border-box; height:100vh; height:100dvh;
+    padding:calc(86px + env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
+    grid-template-rows:minmax(0,1fr); overflow:hidden;
+  }
+  body.nav-always-visible .mobile-menu-inner { min-height:0; box-sizing:border-box; overflow:hidden }
+  body.nav-always-visible .mobile-menu nav { overscroll-behavior:contain; scroll-padding-block:6px; scrollbar-width:thin }
+  body:has(.mobile-menu.open) :is(.ai-assistant-launcher,.whatsapp-widget) { visibility:hidden; pointer-events:none }
+}
+@media(max-width:800px) and (max-height:650px) {
+  body.nav-always-visible .mobile-menu-inner { grid-template-rows:minmax(0,1fr); padding:10px 14px }
+  body.nav-always-visible .mobile-menu :is(.mobile-menu-label,.mobile-menu-footer,.mobile-menu-foot) { display:none }
+  body.nav-always-visible .mobile-menu nav { margin:0; grid-row:1 }
+  body.nav-always-visible .mobile-menu nav a { min-height:44px; padding-block:7px; font-size:clamp(18px,4vw,24px) }
+}
+@media(min-width:480px) and (max-width:600px) and (max-height:650px) {
+  body.nav-always-visible .mobile-menu nav { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px }
 }
