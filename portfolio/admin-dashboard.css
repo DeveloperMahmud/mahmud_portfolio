@@ -96,8 +96,8 @@
 }
 #cms .side-btn .cms-line-icon { position:absolute; left:12px; top:50%; transform:translateY(-50%); width:20px; }
 .admin-page #cms .admin-sidebar .side-btn.active {
-  color:#d4ff38; background:linear-gradient(110deg,#223310,#425f0d);
-  border-color:#a3d62f; box-shadow:inset 0 1px 10px #adff1735;
+  color:#d1fc73; background:#242d1d; border-color:transparent;
+  box-shadow:inset 3px 0 #b8ed59;
 }
 .admin-page #cms .admin-sidebar .side-group {
   border-top:1px solid #455244; padding-top:18px; color:#eff5ee;
@@ -106,15 +106,19 @@
 .admin-page #cms .admin-brand { font:600 24px var(--cms-heading) !important; letter-spacing:0; }
 .admin-page #cms .admin-brand small { color:#eef5ec; font:13px/2 sans-serif !important; letter-spacing:.22em; }
 @media(min-width:1051px) {
-  body.cms-workspace-active:has(#dashboardTab:not(.hidden)) main.admin { padding:0; grid-template-rows:minmax(0,1fr); }
-  body.cms-workspace-active:has(#dashboardTab:not(.hidden)) main.admin>.back { display:none; }
-  #cms .admin-shell:has(#dashboardTab:not(.hidden)) { gap:0; }
-  #cms .admin-main:has(#dashboardTab:not(.hidden)) {
-    padding:18px 1.6vw 34px; border:0; border-radius:0; box-shadow:none;
-    background:radial-gradient(ellipse 62% 25% at 13% -13%,#111c15 97%,#789d42 98%,#254220 98.5%,transparent 100%),#090e0b;
+  /* One full-height shell for every signed-in tab, including indexed forms. */
+  body.admin-page.cms-workspace-active { max-width:none }
+  body.admin-page.cms-workspace-active main.admin {
+    width:100%; max-width:none; margin:0; padding:0; grid-template-rows:minmax(0,1fr);
   }
+  body.cms-workspace-active main.admin>.back { display:none }
+  #cms .admin-shell { grid-template-columns:248px minmax(0,1fr); gap:0 }
+  #cms .admin-main {
+    padding:32px clamp(24px,2.5vw,44px) 48px;
+    border:0; border-radius:0; box-shadow:none; background:#101211;
+  }
+  #cms .admin-sidebar { border-radius:0; border-width:0 1px 0 0; padding-top:28px }
   #cms .admin-sidebar .admin-brand { border-bottom:0; }
-  #cms .admin-sidebar { background:linear-gradient(155deg,#141d16,#090e0b 78%,#182712); padding-top:28px; }
 }
 #dashboardTab .dash-head h1 { font:600 clamp(38px,4vw,60px)/1.08 var(--cms-heading) !important; letter-spacing:-.025em !important; }
 #dashboardTab .dash-head { margin-bottom:20px; }
@@ -683,14 +687,10 @@
 .admin-page #adminMenuToggle :is(span,strong) { font-family:var(--cms-body); font-size:12px }
 
 /* Dashboard workspace: one summary strip and a restrained accent for actions. */
-body.admin-page:has(#cms:not(.hidden) #dashboardTab:not(.hidden)) { background:#101211 }
+body.admin-page:has(#cms:not(.hidden)) { background:#101211 }
 #cms .admin-main:has(#dashboardTab:not(.hidden)) { background:#101211 }
-#cms .admin-shell:has(#dashboardTab:not(.hidden)) .admin-sidebar {
+#cms .admin-shell .admin-sidebar {
   background:#121513; border-color:#2a2e2b; box-shadow:none;
-}
-#cms .admin-shell:has(#dashboardTab:not(.hidden)) .side-btn.active {
-  color:#d1fc73; background:#242d1d; border-color:transparent;
-  box-shadow:inset 3px 0 #b8ed59;
 }
 #dashboardTab { --dash-line:#323733; --dash-line-soft:#2b302d; --accent:#c0f268; color:#f1f3ef }
 #dashboardTab::before,#dashboardTab :is(.dash-card,.dashboard-card)::before { content:none }
@@ -765,10 +765,6 @@ body.admin-page:has(#cms:not(.hidden) #dashboardTab:not(.hidden)) { background:#
 #dashboardTab .dashboard-row .readiness-status[data-ready=false] { color:#f2c77e; background:#392f1e }
 #dashboardTab details summary { color:#c6d0c5 }
 #dashboardTab .dashboard-card :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
-@media(min-width:1051px) {
-  #cms .admin-main:has(#dashboardTab:not(.hidden)) { padding:32px clamp(24px,2.5vw,44px) 48px }
-  #cms .admin-shell:has(#dashboardTab:not(.hidden)) .admin-sidebar { border-radius:0; border-width:0 1px 0 0 }
-}
 @media(min-width:951px) {
   #dashboardTab .dashboard-panels { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) }
   #dashboardTab .dashboard-panels>.dashboard-card { grid-column:span 1 }
@@ -782,7 +778,7 @@ body.admin-page:has(#cms:not(.hidden) #dashboardTab:not(.hidden)) { background:#
   #dashboardTab .dash-actions .admin-btn:not([hidden]) { align-items:flex-start; padding:13px; text-align:left }
   #dashboardTab .dashboard-row { gap:9px }
 }
-body.admin-page:has(#cms:not(.hidden) #dashboardTab:not(.hidden)) > .admin-ambient { display:none!important }
+body.admin-page:has(#cms:not(.hidden)) > .admin-ambient { display:none!important }
 @media(max-width:1050px) {
   #cms .admin-main:has(#dashboardTab:not(.hidden)) { background:transparent }
   #dashboardTab .dash-head { padding-top:12px }
@@ -833,3 +829,16 @@ body.admin-page:has(#cms:not(.hidden) #dashboardTab:not(.hidden)) > .admin-ambie
 #dashboardStatus .service-link:is(:hover,:focus-visible) { border-color:#a1c66b; background:#20291e }
 #dashboardStatus .service-link:is(:hover,:focus-visible)::after { color:var(--accent) }
 #dashboardStatus .service-link:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+
+@media(min-width:1281px) {
+  #cms .admin-shell.has-context-rail.context-rail-active {
+    grid-template-columns:248px minmax(0,1fr) clamp(176px,14vw,224px);
+  }
+  #cms .admin-context-rail { padding:24px 16px 24px 0; box-sizing:border-box }
+}
+@media(max-width:1050px) {
+  #cms .admin-shell .admin-sidebar {
+    background:#121513!important; border-radius:0; border-width:0 1px 0 0;
+    height:100dvh; max-height:100dvh;
+  }
+}

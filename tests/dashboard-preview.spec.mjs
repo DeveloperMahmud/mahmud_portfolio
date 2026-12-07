@@ -129,14 +129,33 @@ for(const width of [1586,1024,390,320]){
   });
 }
 
-for(const width of [1920,1586,768,390])test('workspace layout '+width,async({page})=>{
+for(const width of [1920,1586,1366,768,390])test('workspace layout '+width,async({page})=>{
   await page.setViewportSize({width,height:900});
   await dashboard(page);
+  const initialSidebar=await page.locator('.admin-sidebar').boundingBox();
   const click=selector=>page.locator(selector).first().evaluate(el=>el.click());
   for(const tab of ['projects','account','operations','maintenance','skills','inquiries']){
     await click(['skills','inquiries'].includes(tab)?'[data-maintenance-tab="'+tab+'"]':'[data-tab="'+tab+'"]');
     const target=page.locator(({projects:'#projectSearch',account:'#teamCreate',operations:'.ops-nav',maintenance:'#systemStatus',skills:'#maintenanceSkills',inquiries:'#inquiryList'})[tab]).first();
     await target.scrollIntoViewIfNeeded({timeout:2500});
+    const sidebar=page.locator('.admin-sidebar');
+    if(width>1050){
+      const rect=await sidebar.boundingBox();
+      expect(rect).toEqual(initialSidebar);
+      expect([rect.x,rect.y,rect.width,rect.height]).toEqual([0,0,248,900]);
+      await expect(page.locator('.admin-main')).toHaveCSS('overflow-y','auto');
+    }else if(tab==='projects'){
+      const toggle=page.locator('#adminMenuToggle');
+      await toggle.click();
+      await expect(sidebar).toBeVisible();
+      await expect.poll(async()=>Math.round((await sidebar.boundingBox()).x)).toBe(0);
+      expect((await sidebar.boundingBox()).height).toBe(900);
+      await sidebar.evaluate(el=>el.scrollTop=el.scrollHeight);
+      expect(await sidebar.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+      if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/drawer'+width+'.png'});
+      await page.keyboard.press('Escape');
+      await expect(toggle).toHaveAttribute('aria-expanded','false');
+    }
     if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/'+tab+width+'.png'});
     expect(await target.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
     if(tab==='projects'){
