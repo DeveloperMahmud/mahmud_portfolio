@@ -1,0 +1,128 @@
+/* Settings workspace layout repair. Loaded after the shared admin polish. */
+
+/* The section switcher belongs to the document flow. A sticky bar covered
+   fields while the independently scrolling CMS workspace was in use. */
+.admin-page #maintenanceTab > .maintenance-subtabs {
+  position: static;
+  top: auto;
+  z-index: auto;
+  display: grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:4px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: inline proximity;
+}
+.admin-page #maintenanceTab > .maintenance-subtabs .maintenance-subtab {
+  flex: 0 0 auto;
+  min-height: 44px;
+  scroll-snap-align: start;
+}
+.admin-page #maintenanceTab > .maintenance-subtabs .maintenance-subtab.active {
+  color: var(--lime);
+  background: rgba(198,255,76,.075);
+  border-color: rgba(198,255,76,.3);
+}
+
+/* Maintenance overview and editor columns respond to the usable centre pane,
+   including when a sidebar or page index is present. */
+.admin-page #maintenanceTab {
+  container-type: inline-size;
+}
+.admin-page #maintenanceOverview .admin-grid {
+  grid-template-columns: minmax(0,1fr) minmax(320px,.82fr);
+  gap: 18px;
+}
+.admin-page #maintenanceOverview .panel,
+.admin-page #maintenanceSkills .panel,
+.admin-page #maintenanceInquiries .panel {
+  min-width: 0;
+}
+.admin-page #maintenanceOverview :is(input,select,.admin-btn),
+.admin-page #maintenanceSkills :is(input,select,textarea,.admin-btn),
+.admin-page #maintenanceInquiries :is(input,select,textarea,.admin-btn) {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Skills library keeps useful editor space and lets records wrap cleanly. */
+.admin-page #maintenanceSkills .admin-grid {
+  grid-template-columns: minmax(340px,.86fr) minmax(0,1.14fr);
+  gap: 18px;
+}
+.admin-page #maintenanceSkills .project-admin {
+  min-width: 0;
+}
+.admin-page #maintenanceSkills .skill-admin-item {
+  grid-template-columns: 48px minmax(0,1fr);
+  align-items: start;
+}
+.admin-page #maintenanceSkills .skill-admin-item .item-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.admin-page #maintenanceSkills .skill-admin-item :is(strong,small) {
+  overflow-wrap: anywhere;
+}
+
+#maintenanceTab .maintenance-subtab:not(.active):not(:hover) { color:#afb7ae }
+#maintenanceOverview #systemStatus { grid-template-columns:repeat(auto-fit,minmax(min(144px,100%),1fr)); gap:10px }
+#maintenanceOverview #systemStatus > div { grid-column:auto; min-width:0; overflow-wrap:anywhere; padding:14px }
+#maintenanceOverview #systemStatus strong { font-size:clamp(20px,2cqw,28px) }
+#maintenanceSkills .panel-heading-row { flex-wrap:wrap; gap:12px }
+#maintenanceSkills .panel-heading-row > * { min-width:0; max-width:100%; flex-wrap:wrap }
+#maintenanceSkills .panel-heading-row > div:first-child { flex:1 1 320px }
+#maintenanceTab #inquiryList > .project-item {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(155px,190px);
+  align-items:start; gap:12px 18px; overflow-wrap:anywhere;
+}
+#inquiryList .project-item > div > :is(small,label,.admin-actions) { grid-column:1/-1; min-width:0; margin:0 }
+#inquiryList .inquiry-status { grid-column:2; grid-row:1; width:100%; margin:0 }
+#inquiryList .inquiry-notes { width:100%; min-height:80px; margin:6px 0 0 }
+@container (max-width:520px) {
+  #maintenanceTab #inquiryList > .project-item { grid-template-columns:minmax(0,1fr) }
+  #inquiryList .inquiry-status { grid-column:1; grid-row:3 }
+}
+@container (max-width: 980px) {
+  .admin-page #maintenanceOverview .admin-grid,
+  .admin-page #maintenanceSkills .admin-grid {
+    grid-template-columns: 1fr;
+  }
+  .admin-page #maintenanceSkills .skill-admin-item .item-actions {
+    justify-content: stretch;
+  }
+  .admin-page #maintenanceSkills .skill-admin-item .item-actions .admin-btn {
+    flex: 1 1 150px;
+  }
+}
+
+@media (max-width: 650px) {
+  .admin-page #maintenanceTab > .maintenance-subtabs {
+    margin-inline: 0;
+    padding-inline: 4px;
+  }
+
+  .admin-page #maintenanceSkills .skill-admin-item {
+    grid-template-columns: 44px minmax(0,1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-page #maintenanceTab > .maintenance-subtabs {
+    scroll-behavior: auto;
+  }
+}
+
+#maintenanceTab .maintenance-subtab { padding:8px; min-width:0; white-space:normal; font-size:12px }
+#maintenanceTab #inquiryList .project-item > div:first-child { display:contents }
+#maintenanceTab #inquiryList .project-item .inquiry-notes { width:100%; max-width:100% }
+#maintenanceSkills .panel-heading-row .admin-btn { flex:0 1 auto; white-space:normal }
+@container (max-width:540px) {
+  .admin-page #maintenanceTab > .maintenance-subtabs { display:flex }
+}

@@ -12,6 +12,11 @@ async function dashboard(page,role='ADMIN'){
     const url=new URL(route.request().url()),path=url.pathname;
     calls.push(path);
     let data={};
+    if(path.endsWith('/admin-config'))data={theme:{background:'#0b0d0c',panel:'#111512',text:'#f3f5ef',muted:'#aab2a8',accent:'#c5ff38'},security:{adminPath:'/admin'}};
+    if(path.endsWith('/users'))data={users:[]};
+    if(path.endsWith('/maintenance/status'))data={database:true,counts:{projects:3,content:1,media:0}};
+    if(path.endsWith('/maintenance/settings'))data={settings:{skillsConfig:[{name:'Adobe Photoshop',category:'Creative / Design',visible:true}]}};
+    if(path.endsWith('/maintenance/inquiries'))data={inquiries:[{id:'sample',name:'Example inquiry',email:'example@example.invalid',status:'NEW',message:'Design project',createdAt:now}]};
     if(path.endsWith('/creative-tools'))data={tools:[],total:12,pages:1,permissions:{role,canEdit:true},facets:{total:12,flagship:6,mini:6,published:0,draft:0,live:0,hidden:0}};
     if(path.endsWith('/me'))data={user:{id:'fixture',role,email:'test@example.invalid'}};
     if(path.endsWith('/projects'))data={projects:['Brand identity','Design system','Product visuals'].map((title,i)=>({id:String(i),title,updatedAt:now,status:i?'PUBLISHED':'DRAFT'}))};
@@ -123,3 +128,47 @@ for(const width of [1586,1024,390,320]){
     }
   });
 }
+
+for(const width of [1920,1586,768,390])test('workspace layout '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await dashboard(page);
+  const click=selector=>page.locator(selector).first().evaluate(el=>el.click());
+  for(const tab of ['projects','account','operations','maintenance','skills','inquiries']){
+    await click(['skills','inquiries'].includes(tab)?'[data-maintenance-tab="'+tab+'"]':'[data-tab="'+tab+'"]');
+    const target=page.locator(({projects:'#projectSearch',account:'#teamCreate',operations:'.ops-nav',maintenance:'#systemStatus',skills:'#maintenanceSkills',inquiries:'#inquiryList'})[tab]).first();
+    await target.scrollIntoViewIfNeeded({timeout:2500});
+    if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/'+tab+width+'.png'});
+    expect(await target.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+    if(tab==='projects'){
+      expect(await target.evaluate(e=>e.clientWidth)).toBeGreaterThan(180);
+      if(width===1586){
+        await page.evaluate(()=>document.addEventListener('animationstart',event=>{
+          if(event.animationName==='project-reorder-confirm')document.body.dataset.reordered='yes';
+        }));
+        const saved=page.waitForRequest(r=>r.url().endsWith('/projects/reorder'),{timeout:4000});
+        await page.locator('.project-drag-handle').nth(1).dragTo(page.locator('#projectList [data-project-id]').first(),{targetPosition:{x:45,y:12},timeout:4000});
+        await expect(page.locator('body')).toHaveAttribute('data-reordered','yes');
+        expect((await saved).postDataJSON().projectIds).toEqual(['1','0','2']);
+        await expect(page.locator('#projectList [data-project-id]').first()).toHaveAttribute('data-project-id','1');
+      }
+    }
+    if(tab==='skills'){
+      const library=page.locator('#skillsList');
+      await library.scrollIntoViewIfNeeded();
+      expect(await library.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+      if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/library'+width+'.png'});
+    }
+    if(tab==='operations'&&width===1586){
+      const link=page.locator('.dashboard-site-link');
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toHaveCSS('align-items','center');
+      if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/sidebar.png'});
+    }
+    if(tab==='account'&&width>1000)expect(new Set(await page.locator('#teamEmail,#teamPassword,#teamRole').evaluateAll(nodes=>nodes.map(n=>n.offsetTop))).size).toBe(1);
+    if(tab==='maintenance'){
+      await expect(page.locator('.maintenance-subtabs')).toHaveCSS('position','static');
+      if(width>=1586)await expect(page.locator('.maintenance-subtabs')).toHaveCSS('display','grid');
+    }
+    if(tab==='inquiries')await expect(page.locator('.inquiry-status').first()).toBeVisible({timeout:1000});
+  }
+});

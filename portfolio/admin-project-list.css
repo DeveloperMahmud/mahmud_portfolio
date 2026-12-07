@@ -1,0 +1,87 @@
+#projectsTab > .panel:last-child .searchbar {
+  display:grid;
+  grid-template-columns:minmax(200px,1fr) minmax(148px,auto);
+  align-items:stretch;
+  gap:10px;
+}
+#projectsTab > .panel:last-child .searchbar > :is(input,select) {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:52px;
+  margin:0;
+}
+#projectSearch {
+  padding-inline:15px;
+}
+#projectStatusFilter {
+  padding-inline:14px 38px;
+}
+#projectList .project-item:has(> .project-drag-handle) {
+  grid-template-columns:34px 24px 72px minmax(180px,1fr) minmax(230px,auto);
+}
+#projectList .project-drag-handle {
+  display:grid;
+  place-items:center;
+  justify-self:center;
+  box-sizing:border-box;
+  width:34px!important;
+  height:48px!important;
+  margin:0;
+  padding:0;
+  color:var(--lime);
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:8px;
+  cursor:grab;
+  line-height:1;
+}
+#projectList .project-drag-handle:hover,
+#projectList .project-drag-handle:focus-visible {
+  border-color:rgba(192,242,104,.55);
+  background:rgba(192,242,104,.06);
+  outline:none;
+}
+#projectList .project-drag-handle:active {
+  cursor:grabbing;
+}
+#projectList .project-item {
+  transform-origin:center;
+
+}
+#projectList .project-item.is-dragging {
+  opacity:.58;
+  transform:scale(.985);
+}
+#projectList .project-item.is-drag-target {
+  border-color:var(--lime);
+  background:rgba(192,242,104,.045);
+}
+#projectList .project-item.is-reordered {
+  animation:project-reorder-confirm .58s ease-out;
+}
+@keyframes project-reorder-confirm {
+  0%,100% { border-color:var(--line) }
+  45% { border-color:rgba(192,242,104,.85); box-shadow:0 0 0 2px rgba(192,242,104,.1) }
+}
+#projectList { container-type:inline-size }
+@container(max-width:980px) {
+  #projectList .project-item:has(> .project-drag-handle) .item-actions { grid-column:1/-1; flex-wrap:wrap }
+  #projectList .project-item:has(> .project-drag-handle) {
+    grid-template-columns:34px 24px 60px minmax(0,1fr);
+  }
+}
+@media(max-width:640px) {
+  #projectsTab > .panel:last-child .searchbar {
+    grid-template-columns:1fr;
+  }
+  #projectList .project-item:has(> .project-drag-handle) {
+    grid-template-columns:34px 22px 58px minmax(0,1fr)!important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  #projectList .project-item {
+    animation:none!important;
+    transition:none!important;
+  }
+}

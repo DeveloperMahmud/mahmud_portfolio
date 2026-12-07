@@ -153,7 +153,7 @@ test('admin navigation remains discoverable and keyboard accessible on mobile',a
   assert.match(runtime,/id=\"adminMenuToggle\"/);
   assert.match(runtime,/aria-controls=\"adminSidebar\"/);
   assert.match(runtime,/admin-mobile-nav\.css/);
-  assert.match(html,/admin\.js\?v=20261207-type-1/);
+  assert.match(html,/admin\.js\?v=20261207-layout-1/);
   assert.match(runtime,/admin-mobile-nav\.css\?v=20261102-1/);
   assert.match(css,/@media\(max-width:1050px\)/);
   assert.match(css,/body\.admin-menu-open \.admin-sidebar\{transform:translateX\(0\)/);
@@ -179,7 +179,7 @@ test('admin destinations use delegated navigation and versioned shell assets',as
   assert.match(runtime,/#admin-/);
   assert.match(runtime,/function openInitialAdminTab\(attempt=0\)/);
   assert.doesNotMatch(runtime,/\$\$\('\.tab'\)\.forEach\(t=>t\.onclick/);
-  assert.match(html,/admin\.js\?v=20261207-type-1/);
+  assert.match(html,/admin\.js\?v=20261207-layout-1/);
   assert.match(html,/admin-page-studio\.js\?v=20261204-skills-cms-1/);
   assert.match(await read('portfolio/admin-page-studio.js'),/20261127-settings-appearance-1/);
   assert.match(html,/admin-navigation-runtime\.js\?v=20261027-4/);
@@ -439,7 +439,7 @@ test('project and journal workspaces open on their libraries and reveal editors 
   assert.match(styles,/#projectsTab>section:first-child,#contentTab>section:first-child\{display:none\}/);
   assert.match(styles,/\.is-editor-open>section:first-child/);
   assert.match(styles,/\.is-editor-open>section:nth-child\(2\)/);
-  assert.match(html,/admin\.js\?v=20261207-type-1/);
+  assert.match(html,/admin\.js\?v=20261207-layout-1/);
   assert.match(html,/styles\.css\?v=20261114-analytics-hero-2/);
 });
 
@@ -776,7 +776,7 @@ test('all public shells version the shared responsive navigation runtime',async(
       return;
     }
     assert.match(shell,/responsive\.js\?v=20261207-nav-1/,publicShells[index]);
-    assert.match(shell.split('</head>')[0],/public-capsule-nav\.css\?v=20261207-fit-1" data-public-capsule-nav/);
+    assert.match(shell.split('<link rel="stylesheet" href="/admin-project-list.css?v=20261207-1"><link rel="stylesheet" href="/admin-settings-layout.css?v=20261207-1"></head>')[0],/public-capsule-nav\.css\?v=20261207-fit-1" data-public-capsule-nav/);
     assert.match(shell,/<body[^>]*nav-always-visible[^>]*data-nav-pending/);
     assert.match(shell,/dataset.navFallback/);
   });
