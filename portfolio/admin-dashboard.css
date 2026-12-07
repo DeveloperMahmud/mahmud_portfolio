@@ -681,3 +681,109 @@
 .admin-page #cms .creative-manager-hero .notice { font-size:15px !important; line-height:1.55 }
 .admin-page #cms #creative-toolsTab .admin-btn { font-size:13px !important }
 .admin-page #adminMenuToggle :is(span,strong) { font-family:var(--cms-body); font-size:12px }
+
+/* Dashboard workspace: one summary strip and a restrained accent for actions. */
+body.admin-page:has(#cms:not(.hidden) #dashboardTab:not(.hidden)) { background:#101211 }
+#cms .admin-main:has(#dashboardTab:not(.hidden)) { background:#101211 }
+#cms .admin-shell:has(#dashboardTab:not(.hidden)) .admin-sidebar {
+  background:#121513; border-color:#2a2e2b; box-shadow:none;
+}
+#cms .admin-shell:has(#dashboardTab:not(.hidden)) .side-btn.active {
+  color:#d1fc73; background:#242d1d; border-color:transparent;
+  box-shadow:inset 3px 0 #b8ed59;
+}
+#dashboardTab { --dash-line:#323733; --dash-line-soft:#2b302d; --accent:#c0f268; color:#f1f3ef }
+#dashboardTab::before,#dashboardTab :is(.dash-card,.dashboard-card)::before { content:none }
+#dashboardTab .dash-head { margin:0 0 26px }
+#dashboardTab .dash-head h1 { letter-spacing:-.055em!important }
+#dashboardTab .dash-head h1 span { color:var(--accent) }
+#dashboardDate { display:block; color:#b0b8af; font:500 13px/1.5 var(--cms-body); margin-bottom:5px }
+#dashboardTab .dashboard-head-actions > * {
+  background:none; box-shadow:none; backdrop-filter:none; border:0;
+  color:#bcc4bc; font:500 13px/1.4 var(--cms-body); text-transform:none;
+  letter-spacing:0; padding:6px 9px; min-height:36px;
+}
+#dashboardTab .dashboard-head-actions .widget-settings { border:1px solid #3c423e; border-radius:8px; padding:0 12px }
+#dashboardTab .dashboard-sync svg { width:16px; height:16px }
+#dashboardTab #dashboardHealth[data-check=warning] { color:#edc77b }
+#dashboardTab #dashboardHealth::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor }
+#dashboardTab .dash-grid {
+  gap:1px; background:#303531; border:1px solid #303531;
+  border-radius:13px; overflow:hidden; margin-bottom:22px;
+}
+#dashboardTab .dash-card {
+  border:0; border-radius:0; box-shadow:none; background:#191d1a;
+  backdrop-filter:none; transform:none; padding:20px clamp(12px,1.25vw,22px); min-height:0;
+}
+.admin-page #cms #dashboardTab .dash-card>span {
+  color:#d0d5cf; text-transform:none; letter-spacing:0; font:500 15px/1.3 var(--cms-body);
+}
+#dashboardTab .dash-card .cms-line-icon { width:18px; height:18px; color:#a4afa5 }
+#dashboardTab .dash-card>small { border:0; padding:0; color:#aab3aa; font-size:11px; text-transform:none }
+.admin-page #cms #dashboardTab .metric-detail { color:#aab3aa; font-size:12px; line-height:1.45 }
+#dashboardTab .metric-detail progress { height:3px }
+#dashboardTab .dashboard-panels { gap:18px; align-items:stretch }
+.admin-page #cms #dashboardTab .panel.dashboard-card {
+  background:#161917; border:1px solid #2d322e; border-radius:13px;
+  box-shadow:0 2px 6px #0002; padding:20px clamp(16px,1.6vw,26px);
+  backdrop-filter:none; -webkit-backdrop-filter:none;
+}
+.admin-page #cms #dashboardTab .dashboard-card h2 {
+  font:600 21px/1.25 var(--cms-heading)!important; letter-spacing:-.025em!important;
+  text-transform:none; color:#f3f5f1;
+}
+#dashboardTab .dashboard-card header { margin-bottom:13px }
+.admin-page #cms #dashboardTab .dashboard-card .admin-btn {
+  background:#1b201c; border:1px solid #39403a; border-radius:8px;
+  box-shadow:none; text-transform:none; letter-spacing:0;
+  color:#edf1ec; font:600 14px/1.25 var(--cms-body)!important;
+}
+.admin-page #cms #dashboardTab .dashboard-card header .admin-btn {
+  border:0; color:var(--accent); background:none; padding:4px;
+}
+.admin-page #cms #dashboardTab .dashboard-card .admin-btn.primary {
+  color:#142008; background:var(--accent); border-color:var(--accent);
+}
+.admin-page #cms #dashboardTab .dashboard-card .admin-btn:hover {
+  border-color:var(--accent); text-decoration:none; filter:brightness(1.12);
+}
+#dashboardTab .dash-actions { gap:10px; margin-top:18px }
+#dashboardTab .dash-actions .admin-btn:not([hidden]) { justify-content:flex-start; padding:16px; min-height:62px }
+#dashboardTab .dashboard-row { padding-block:12px; gap:12px }
+#dashboardTab .dashboard-row strong { font:600 16px/1.35 var(--cms-body) }
+#dashboardTab .dashboard-row small,#dashboardTab .dashboard-traffic-label { color:#abb4ac }
+#dashboardTab .dashboard-attention .dashboard-row>.cms-line-icon { color:#bcc5bb; width:21px }
+#dashboardTab .dashboard-attention .dashboard-row:has([data-dashboard-action=whatsapp])>.cms-line-icon { color:#efc470 }
+#dashboardTab .dashboard-attention .admin-btn { min-width:0; padding:9px 12px }
+#dashboardTab .dashboard-thumb { background:#222824; color:#9ba79d; border-radius:7px }
+#dashboardTab .dashboard-chart span { background:#b7e877; box-shadow:none }
+#dashboardTab .dashboard-chart span:hover { background:#e0ffac }
+#dashboardTab .dashboard-system-grid>div[data-check] { background:transparent; border:0; border-radius:0; box-shadow:none; padding:10px 0 }
+#dashboardTab .dashboard-system-grid small { color:#bac3bb; text-transform:none; font-size:13px }
+#dashboardTab .dashboard-system-grid strong { color:#f0f3ed }
+#dashboardTab .dashboard-row .readiness-status { background:#293820; color:#c4ec91; border:0; text-transform:none }
+#dashboardTab .dashboard-row .readiness-status[data-ready=false] { color:#f2c77e; background:#392f1e }
+#dashboardTab details summary { color:#c6d0c5 }
+#dashboardTab .dashboard-card :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+@media(min-width:1051px) {
+  #cms .admin-main:has(#dashboardTab:not(.hidden)) { padding:32px clamp(24px,2.5vw,44px) 48px }
+  #cms .admin-shell:has(#dashboardTab:not(.hidden)) .admin-sidebar { border-radius:0; border-width:0 1px 0 0 }
+}
+@media(min-width:951px) {
+  #dashboardTab .dashboard-panels { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) }
+  #dashboardTab .dashboard-panels>.dashboard-card { grid-column:span 1 }
+  #dashboardTab .dashboard-panels>.dashboard-activity { grid-column:1/-1 }
+}
+@media(max-width:700px) {
+  #dashboardTab .dash-head { margin-bottom:16px }
+  #dashboardTab .dashboard-head-actions { gap:4px }
+  #dashboardTab .dash-card { padding:15px 12px }
+  #dashboardTab .dashboard-panels { gap:14px }
+  #dashboardTab .dash-actions .admin-btn:not([hidden]) { align-items:flex-start; padding:13px; text-align:left }
+  #dashboardTab .dashboard-row { gap:9px }
+}
+body.admin-page:has(#cms:not(.hidden) #dashboardTab:not(.hidden)) > .admin-ambient { display:none!important }
+@media(max-width:1050px) {
+  #cms .admin-main:has(#dashboardTab:not(.hidden)) { background:transparent }
+  #dashboardTab .dash-head { padding-top:12px }
+}

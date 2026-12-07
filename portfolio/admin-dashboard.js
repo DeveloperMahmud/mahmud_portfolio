@@ -72,9 +72,12 @@
     return relative.format(Math.trunc(seconds/scale),unit);
   }
   const stamp = value => '<time datetime="'+esc(value)+'" title="'+esc(time(value))+'">'+ago(value)+'</time>';
+  const calendar=new Intl.DateTimeFormat(undefined,{weekday:'long',month:'long',day:'numeric'});
   function updateTimes(){
-    document.querySelectorAll('#dashboardTab time,#activityFeed time').forEach(el=>{el.textContent=ago(el.dateTime)});
+    get('dashboardDate').textContent=calendar.format(new Date());
+    document.querySelectorAll('#dashboardTab time[datetime],#activityFeed time[datetime]').forEach(el=>{el.textContent=ago(el.dateTime)});
   }
+  updateTimes();
   setInterval(updateTimes,30000);
 
   function comparison(current,previous,days) {
