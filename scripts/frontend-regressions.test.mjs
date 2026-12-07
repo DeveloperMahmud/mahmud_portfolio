@@ -853,8 +853,8 @@ test('Admin dashboard follows the CMS reference with truthful counts and respons
   assert.match(runtime,/summary.database \? 'Online' : 'Unavailable'/);
   assert.match(html,/data-quick="homepage-studio"/);
   assert.match(html,/data-quick="preview-site"/);
-  assert.match(html,/admin-dashboard\.css\?v=20261207-studio-2/);
-  assert.match(html,/admin-dashboard\.js\?v=20261207-studio-2/);
+  assert.match(html,/admin-dashboard\.css\?v=20261207-controls-1/);
+  assert.match(html,/admin-dashboard\.js\?v=20261207-controls-1/);
   assert.match(styles,/\.dashboard-v2 \.dash-grid/);
   assert.match(styles,/@media\(max-width:700px\)/);
   assert.match(runtime,/Updated /);

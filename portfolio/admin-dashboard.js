@@ -112,6 +112,7 @@
       if(panel.hidden)return;
       const name=panel.querySelector('h2,summary').textContent;
       const label=document.createElement('label'),box=document.createElement('input');
+      if(panel.id==='systemPanel')box.id='showSystemPanel';
       box.type='checkbox';box.checked=!disabled.includes(name);
       panel.classList.toggle('widget-off',!box.checked);
       box.onchange=()=>{
@@ -130,6 +131,14 @@
   document.addEventListener('keydown',event=>{
     const settings=root.querySelector('.widget-settings');
     if(event.key==='Escape'&&settings.open){settings.open=false;settings.querySelector('summary').focus()}
+  });
+
+  get('dashboardHealth').addEventListener('click',()=>{
+    const panel=get('systemPanel'),toggle=get('showSystemPanel');
+    if(panel.hidden)return;
+    if(toggle&&!toggle.checked)toggle.click();
+    panel.focus({preventScroll:true});
+    panel.scrollIntoView({block:'center'});
   });
 
   let events=[];
@@ -312,6 +321,9 @@
     root.querySelectorAll('[data-dashboard-admin]').forEach(node => { node.hidden = !admin; });
     root.querySelectorAll('[data-dashboard-ops]').forEach(node => { node.hidden = !ops; });
     configurePanels(role);
+    get('dashboardHealth').disabled=!ops;
+    get('dashboardHealth').title=ops?'Show system health':'';
+    get('dashboardRefresh').title='Refresh dashboard';
     const button = get('dashboardRefresh');
     button.disabled = true;
     get('dashboardSyncLabel').textContent = 'Refreshing…';

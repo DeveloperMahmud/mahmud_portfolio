@@ -787,3 +787,35 @@ body.admin-page:has(#cms:not(.hidden) #dashboardTab:not(.hidden)) > .admin-ambie
   #cms .admin-main:has(#dashboardTab:not(.hidden)) { background:transparent }
   #dashboardTab .dash-head { padding-top:12px }
 }
+
+#dashboardTab .dashboard-head-actions { align-items:center; gap:8px }
+#dashboardTab .dashboard-head-actions > :is(button,.widget-settings) {
+  display:block; margin:0; padding:0; min-height:0; border:1px solid #393f3a;
+  border-radius:9px; background:#181c19; line-height:1.3; text-align:center;
+}
+#dashboardTab .dashboard-head-actions > button:is(.health,.dashboard-sync),
+#dashboardTab .widget-settings summary {
+  display:flex; align-items:center; justify-content:center; gap:8px; box-sizing:border-box;
+  min-height:44px; padding:8px 12px; margin:0; font:500 14px/1.3 var(--cms-body);
+  letter-spacing:0; text-transform:none; cursor:pointer;
+}
+#dashboardTab .dashboard-head-actions > button:is(.health,.dashboard-sync) { min-height:46px }
+#dashboardTab .widget-settings summary::-webkit-details-marker { display:none }
+#dashboardTab .widget-settings summary::after,#dashboardHealth:enabled::after {
+  content:""; width:6px; height:6px; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg); margin:-3px 2px 0 3px;
+}
+#dashboardTab .widget-settings[open] summary::after { transform:rotate(225deg); margin-top:3px }
+#dashboardTab .dashboard-head-actions > :is(button:enabled:hover,.widget-settings:hover,.widget-settings[open]) {
+  border-color:#99ae85; background:#222923;
+}
+#dashboardTab #dashboardHealth:disabled { cursor:default }
+#dashboardTab :is(.widget-settings summary,.dashboard-head-actions button,#systemPanel):focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+#widgetChoices { top:calc(100% + 7px); box-sizing:border-box; width:min(238px,75vw); max-height:50dvh; overflow:auto; background:#191e1b; border-color:#485048 }
+#widgetChoices label { margin:0; min-height:44px; font-family:var(--cms-body); color:#eef1eb }
+#widgetChoices input { margin:0; flex:none }
+@media(max-width:600px) {
+  #dashboardTab .dashboard-head-actions { display:grid; grid-template-columns:auto minmax(0,1fr) }
+  #dashboardTab #dashboardHealth { grid-column:1/-1 }
+  #dashboardTab .dashboard-head-actions > button:is(.health,.dashboard-sync),#dashboardTab .widget-settings summary { padding-inline:8px }
+}

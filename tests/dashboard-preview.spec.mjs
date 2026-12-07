@@ -45,6 +45,10 @@ for(const width of [1586,1366,768,390,320]){
     if(process.env.DASHBOARD_SCREENSHOTS){
       await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/glass'+width+'.png',fullPage:true,animations:'disabled'});
     }
+    const heights=await page.locator('.dashboard-head-actions > *').evaluateAll(nodes=>nodes.map(n=>n.offsetHeight));
+    expect(Math.max(...heights)-Math.min(...heights)).toBeLessThanOrEqual(1);
+    await page.locator('#dashboardHealth').click();
+    await expect(page.locator('#systemPanel')).toBeFocused();
     for(const days of [90,7]){
       await page.selectOption('#trafficRange',String(days));
       await expect(page.locator('.dashboard-chart span')).toHaveCount(days);
