@@ -13,37 +13,82 @@ import { studioConfigSchema } from '../lib/studio.js';
 import { presentationConfigSchema } from '../lib/presentation.js';
 import { isDeepStrictEqual } from 'node:util';
 import { HOMEPAGE_STUDIO_KEY, parseHomepageStudioState } from '../lib/homepage-studio.js';
+import { storageConfigured } from "../lib/storage.js";
+import { dashboardReadiness, dashboardUtcRanges } from '../lib/dashboard-readiness.js';
 
 const router=Router(); router.use(requireAuth);
 
 router.get('/dashboard', async (_req, res) => {
   const role = res.locals.currentUser?.role;
   if (role !== 'ADMIN' && role !== 'MODERATOR') return res.sendStatus(403);
-  const since = new Date(Date.now() - 30 * 86400000);
-  const [newInquiries, inquiries, leads, settings, homepage, backup] = await Promise.all([
+  const now = new Date();
+  const {nextUtc,currentSince:since,previousSince}=dashboardUtcRanges(now);
+  const [newInquiries, inquiries, previousInquiries, leads, settings, homepage, backup, seo, projects, journalTotal, journalPublished, journalPublished30d, failedEmails, unresolvedErrors, incompleteMedia, publicationEvents, uploadFailures, emailTest] = await Promise.all([
     db.inquiry.count({where:{status:'NEW'}}),
-    db.inquiry.count({where:{createdAt:{gte:since}}}),
+    db.inquiry.count({where:{createdAt:{gte:since,lt:nextUtc}}}),
+    db.inquiry.count({where:{createdAt:{gte:previousSince,lt:since}}}),
     db.inquiry.findMany({orderBy:{createdAt:'desc'},take:4,select:{status:true,createdAt:true}}),
     role === 'ADMIN' ? db.siteSettings.findFirst({select:{
       footerConfig:true, navigationConfig:true, featureFlags:true, skillsConfig:true, email:true, inquiryRecipientEmail:true
     }}) : null,
     role === 'ADMIN' ? db.homepageSection.findUnique({where:{key:HOMEPAGE_STUDIO_KEY},select:{config:true}}) : null,
-    role === 'ADMIN' ? db.backupRecord.findFirst({where:{status:'COMPLETE'},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true}}) : null
+    role === 'ADMIN' ? db.backupRecord.findFirst({where:{status:'COMPLETE'},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true,checksum:true}}) : null,
+    role === 'ADMIN' ? db.seoSettings.findFirst({select:{defaultTitle:true,defaultDescription:true,canonicalOrigin:true}}) : null,
+    role === 'ADMIN' ? db.project.findMany({where:{deletedAt:null},select:{status:true,seoTitle:true,seoDescription:true,coverImage:true}}) : [],
+    role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']}}}) : 0,
+    role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']},status:'PUBLISHED',publishedAt:{lte:now}}}) : 0,
+    role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']},status:'PUBLISHED',publishedAt:{gte:since,lte:now}}}) : 0,
+    role === 'ADMIN' ? db.emailDelivery.count({where:{status:{in:['FAILED_TEMPORARY','FAILED_PERMANENT']}}}) : 0,
+    role === 'ADMIN' ? db.errorIncident.count({where:{resolved:false}}) : 0,
+    role === 'ADMIN' ? db.media.count({where:{deletedAt:null,status:{notIn:['COMPLETE','TRASHED']}}}) : 0,
+    role === 'ADMIN' ? db.activityLog.findMany({where:{action:'PROJECT_PUBLISHED',entity:'PROJECT',entityId:{not:null},createdAt:{gte:since,lte:now}},distinct:['entityId'],select:{entityId:true}}) : [],
+    role === 'ADMIN' ? db.activityLog.count({where:{action:'UPLOAD_FAILED',entity:'MEDIA',createdAt:{gte:since,lte:now}}}) : 0,
+    role === 'ADMIN' ? db.activityLog.findFirst({where:{action:'TEST_EMAIL',entity:'SYSTEM'},orderBy:{createdAt:'desc'},select:{createdAt:true,label:true}}) : null
   ]);
   const footer = settings?.footerConfig as {whatsapp?:{enabled?:boolean;phoneNumber?:string}} | null;
   const whatsapp = footer?.whatsapp;
   const state = homepage ? parseHomepageStudioState(homepage.config) : null;
   const skills = Array.isArray(settings?.skillsConfig) ? settings.skillsConfig : [];
+  const navigation = Array.isArray(settings?.navigationConfig) ? settings.navigationConfig : [];
+  const featureFlags = parseFeatureFlags(settings?.featureFlags);
+  const publishedProjects = projects.filter(project=>project.status==='PUBLISHED');
+  const draftProjects = projects.filter(project=>project.status==='DRAFT');
+  const projectMetadataIssues = publishedProjects.filter(project=>!project.seoTitle?.trim()||!project.seoDescription?.trim()||!project.coverImage?.trim()).length;
+  const emailConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL && (process.env.INQUIRY_NOTIFICATION_EMAIL || settings?.inquiryRecipientEmail || settings?.email));
+  const externalStorageConfigured = storageConfigured() || Boolean(process.env.GITHUB_TOKEN && process.env.GITHUB_OWNER && process.env.GITHUB_REPO);
+  const backupExpired = Boolean(backup?.expiresAt && backup.expiresAt <= now);
+  const backupRecent = Boolean(backup?.completedAt && now.getTime()-backup.completedAt.getTime()<=30*86400000 && !backupExpired);
+  const checks = role === 'ADMIN' ? dashboardReadiness({
+    homepage:{initialized:Boolean(state),published:Boolean(state?.live&&state.published),draftMatchesPublished:Boolean(state?.published&&isDeepStrictEqual(state.draft,state.published))},
+    skills:{total:skills.length,visible:skills.filter(item=>item&&typeof item==='object'&&(!('visible' in item)||item.visible!==false)).length},
+    navigation:{enabled:featureFlags.productionNavigation,total:navigation.length},
+    seo:{initialized:Boolean(seo),metadataComplete:Boolean(seo?.defaultTitle?.trim()&&seo?.defaultDescription?.trim()),canonicalOrigin:Boolean(seo?.canonicalOrigin?.trim())},
+    projects:{published:publishedProjects.length,drafts:draftProjects.length,metadataIssues:projectMetadataIssues}
+  }) : [];
   res.set('Cache-Control','no-store').json({
-    newInquiries, inquiries, leads, database:true,
+    newInquiries, inquiries, previousInquiries, leads, database:true,
     admin: role === 'ADMIN' ? {
-      storage: process.env.BLOB_READ_WRITE_TOKEN || process.env.S3_BUCKET || process.env.GITHUB_TOKEN ? 'Configured' : 'Local storage',
-      email: Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL && (process.env.INQUIRY_NOTIFICATION_EMAIL || settings?.inquiryRecipientEmail || settings?.email)),
+      storage: externalStorageConfigured ? 'External storage configured' : 'Local storage',
+      email: emailConfigured,
       backup,
       whatsapp: Boolean(whatsapp && whatsapp.enabled !== false && /^\d{7,15}$/.test(String(whatsapp.phoneNumber || '').replace(/\D/g,''))),
       homepage: state?.updatedAt && !isDeepStrictEqual(state.draft,state.published) ? 'Draft changes' : state?.live && state.published ? 'Published' : 'Default layout',
       skills:skills.length,
-      navigation:parseFeatureFlags(settings?.featureFlags).productionNavigation && Array.isArray(settings?.navigationConfig) ? settings.navigationConfig.length : 0
+      navigation:featureFlags.productionNavigation ? navigation.length : 0,
+      checks,
+      metrics:{
+        projects:{publishedCurrent:publishedProjects.length,draftsCurrent:draftProjects.length,trackedPublications30d:publicationEvents.length,published30d:null,published30dReason:'Projects do not store a publication timestamp.'},
+        journal:{total:journalTotal,publishedCurrent:journalPublished,published30d:journalPublished30d}
+      },
+      diagnostics:{
+        storage:{mode:externalStorageConfigured?'external':'local',configured:externalStorageConfigured,available:null},
+        email:{configured:emailConfigured,lastTest:emailTest,failedDeliveries:failedEmails,available:null},
+        backup:{recorded:Boolean(backup),recent:backupRecent,expired:backupExpired,checksumRecorded:Boolean(backup?.checksum)},
+        media:{failedUploads:uploadFailures,incompleteRecords:incompleteMedia,availability:null,tracking:'Only recorded server upload and media save failures within 30 UTC days are counted.'},
+        incidents:{unresolved:unresolvedErrors},
+        overall:uploadFailures||failedEmails||incompleteMedia||unresolvedErrors||!backupRecent||!emailConfigured?'ATTENTION':'UNKNOWN',
+        note:'Credential configuration is reported separately from service availability; no external service probe runs on this request.'
+      }
     } : null
   });
 });

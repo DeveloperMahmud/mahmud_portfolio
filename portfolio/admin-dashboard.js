@@ -30,7 +30,7 @@
     seo:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 7 7'
   };
   const icon = name => '<svg class="cms-line-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="' + paths[name] + '"/></svg>';
-  const aliases = {'production-navigation':'navigation','homepage-studio':'skills','preview-site':'preview',
+  const aliases = {activity:'visitors','production-navigation':'navigation','homepage-studio':'skills','preview-site':'preview',
     'new-project':'add','new-content':'drafts',brands:'skills',operations:'sync',motion:'visitors','creative-tools':'media'};
   function decorateNavigation() {
     document.querySelectorAll('.admin-sidebar .side-btn').forEach(button => {
@@ -61,6 +61,107 @@
     '<div class="dashboard-row">' + (symbol ? icon(symbol) : '') + '<div><strong>' + esc(title) + '</strong><small>' + esc(description) +
     '</small></div>' + (action ? '<button type="button" class="admin-btn" data-dashboard-action="' + action + '">' + label + ' →</button>' : '') + '</div>';
   const metric = (id, value) => { get(id).textContent = value == null ? '—' : format.format(value); };
+  const day = 86400000;
+  const rangeDays = () => Number(get('trafficRange').value);
+  const relative = new Intl.RelativeTimeFormat('en',{numeric:'auto'});
+  function ago(value) {
+    const seconds = (Date.parse(value)-Date.now())/1000;
+    if (!Number.isFinite(seconds)) return 'Unknown time';
+    if (Math.abs(seconds)<60) return 'just now';
+    const [unit,scale] = Math.abs(seconds)<3600 ? ['minute',60] : Math.abs(seconds)<86400 ? ['hour',3600] : ['day',86400];
+    return relative.format(Math.trunc(seconds/scale),unit);
+  }
+  const stamp = value => '<time datetime="'+esc(value)+'" title="'+esc(time(value))+'">'+ago(value)+'</time>';
+  function updateTimes(){
+    document.querySelectorAll('#dashboardTab time,#activityFeed time').forEach(el=>{el.textContent=ago(el.dateTime)});
+  }
+  setInterval(updateTimes,30000);
+
+  function comparison(current,previous,days) {
+    if (!Number.isFinite(current)||!Number.isFinite(previous)) return 'Comparison unavailable';
+    const change = previous ? ((current-previous)*100/previous) : null;
+    const label = change===null ? (current?'New':'No change') : (change>0?'+':'')+format.format(Math.round(change*10)/10)+'%';
+    return label+' vs prior '+days+'d ('+format.format(previous)+')';
+  }
+  function detail(id,label,count,total){
+    const card=get(id).parentElement;
+    let line=card.querySelector('.metric-detail');
+    if(!line){line=document.createElement('div');line.className='metric-detail';card.append(line)}
+    line.textContent=label;
+    if(total>0){
+      const bar=document.createElement('progress');
+      bar.max=total;bar.value=count;bar.setAttribute('aria-label',id==='dashPublished'?'Published share of projects':label);
+      line.append(bar);
+    }
+  }
+
+  // Preferences affect presentation only. Role visibility remains authoritative.
+  function configurePanels(role){
+    const choices=get('widgetChoices');
+    const key='cms.panels.'+(document.body.dataset.panelOwner||'local')+'.'+role;
+    if(choices.dataset.key===key)return;
+    choices.dataset.key=key;
+    let disabled=[];
+    try {const saved=JSON.parse(localStorage.getItem(key));if(Array.isArray(saved))disabled=saved}catch{}
+    choices.replaceChildren();
+    root.querySelectorAll('.dashboard-card').forEach(panel=>{
+      panel.classList.remove('widget-off');
+      if(panel.hidden)return;
+      const name=panel.querySelector('h2,summary').textContent;
+      const label=document.createElement('label'),box=document.createElement('input');
+      box.type='checkbox';box.checked=!disabled.includes(name);
+      panel.classList.toggle('widget-off',!box.checked);
+      box.onchange=()=>{
+        panel.classList.toggle('widget-off',!box.checked);
+        disabled=disabled.filter(x=>x!==name);
+        if(!box.checked)disabled.push(name);
+        try{localStorage.setItem(key,JSON.stringify(disabled))}catch{}
+      };
+      label.append(box,name);choices.append(label);
+    });
+  }
+  document.addEventListener('click',event=>{
+    const settings=root.querySelector('.widget-settings');
+    if(!settings.contains(event.target))settings.open=false;
+  });
+  document.addEventListener('keydown',event=>{
+    const settings=root.querySelector('.widget-settings');
+    if(event.key==='Escape'&&settings.open){settings.open=false;settings.querySelector('summary').focus()}
+  });
+
+  let events=[];
+  const eventRow=entry=>'<div class="dashboard-row">'+icon('visitors')+'<div><strong>'+esc(entry.label||entry.action)+'</strong><small>'+esc(entry.action||'')+'</small></div>'+stamp(entry.createdAt)+'</div>';
+  function filterActivity(){
+    const query=get('activitySearch').value.trim().toLowerCase();
+    get('activityFeed').innerHTML=events.filter(entry=>[entry.label,entry.action].join(' ').toLowerCase().includes(query)).map(eventRow).join('')||note('No matching events.');
+  }
+  async function loadActivity(){
+    if(!['ADMIN','MODERATOR'].includes(currentCmsRole))return;
+    get('activityReload').disabled=true;
+    get('activityFeed').innerHTML=note('Loading activity…');
+    try{events=(await api('/admin/maintenance/activity')).activity;filterActivity()}
+    catch{events=[];get('activityFeed').innerHTML=note('Activity unavailable. Try refreshing.')}
+    finally{get('activityReload').disabled=false}
+  }
+  document.addEventListener('admin:tabchange',e=>{if(e.detail.name==='activity')loadActivity()});
+  get('activitySearch').oninput=filterActivity;
+  get('activityReload').onclick=loadActivity;
+  get('trafficRange').onchange=()=>window.refreshCmsDashboard();
+
+  function readiness(group){
+    const checks=group.checks||[];
+    const passed=checks.filter(c=>c.pass===true).length;
+    const unknown=checks.filter(c=>c.pass==null).length;
+    const percent=checks.length?Math.round(100*passed/checks.length):0;
+    const status=unknown?unknown+' unverified':passed===checks.length&&checks.length?'Ready':(checks.length-passed)+' to review';
+    const action=group.action;
+    const symbol=aliases[action]||action;
+    return '<div class="dashboard-row">'+icon(group.label==='Homepage'?'homepage':paths[symbol]?symbol:'settings')+
+      '<div><strong>'+esc(group.label)+'</strong><details><summary><span class="readiness-status" data-ready="'+(percent===100)+'">'+status+'</span> · '+passed+'/'+checks.length+' passed</summary>'+
+      checks.map(c=>'<small>'+(c.pass==null?'Unknown':c.pass?'Passed':'Review')+' · '+esc(c.label)+'</small>').join('')+
+      '</details><progress aria-label="'+esc(group.label)+' checks passed" max="100" value="'+percent+'"></progress> '+percent+'%</div>'+
+      '<button class="admin-btn" data-dashboard-action="'+esc(action)+'">Manage →</button></div>';
+  }
   let revision = 0;
 
   function projectCover(value) {
@@ -76,9 +177,19 @@
   function renderProjectsAndAttention(summary, isAdmin) {
     const drafts = projects.filter(project => project.status === 'DRAFT').length;
     metric('dashProjects', projects.length);
-    metric('dashPublished', projects.filter(project => project.status === 'PUBLISHED').length);
-    metric('dashDrafts', drafts);
-    metric('dashContent', contentItems.length);
+    const published=projects.filter(p=>p.status==='PUBLISHED').length;
+    const cutoff=Math.floor(Date.now()/day)*day-29*day;
+    const recent=entry=>Date.parse(entry.publishedAt)>=cutoff && Date.parse(entry.publishedAt)<=Date.now();
+    const journal=contentItems.filter(c=>['BLOG','ARTICLE','NOTE'].includes(c.type)&&c.status==='PUBLISHED');
+    metric('dashPublished',published);
+    metric('dashDrafts',drafts);
+    metric('dashContent',summary?.admin?.metrics?.journal?.published30d ?? journal.filter(recent).length);
+    detail('dashProjects',format.format(published)+' published · '+format.format(drafts)+(drafts===1?' draft':' drafts'));
+    const tracked=summary?.admin?.metrics?.projects?.trackedPublications30d;
+    detail('dashPublished',tracked==null?'Share of all projects':format.format(tracked)+' in 30d · tracked only',published,projects.length);
+    get('dashPublished').parentElement.title='Current published projects. The bar shows their share of all projects. The 30-day count includes distinct projects with recorded publication events only.';
+    detail('dashDrafts','Share of all projects',drafts,projects.length);
+    detail('dashContent',format.format(summary?.admin?.metrics?.journal?.publishedCurrent ?? journal.length)+' published in total');
     const ops = isAdmin || currentCmsRole === 'MODERATOR';
     const canEdit = ['ADMIN','EDITOR','WRITER'].includes(currentCmsRole);
     const latest = [...projects].sort((a,b) => Date.parse(b.updatedAt || b.createdAt) - Date.parse(a.updatedAt || a.createdAt)).slice(0,3);
@@ -87,63 +198,107 @@
       const edit = canEdit && (currentCmsRole !== 'WRITER' || project.status === 'DRAFT');
       return '<div class="dashboard-row dashboard-project-row">' +
         '<div class="dashboard-thumb">' + (cover ? '<img alt="" loading="lazy" src="' + esc(cover) + '">' : icon('projects')) + '</div>' +
-        '<div><strong>' + esc(project.title) + '</strong><small>' + esc(project.status) + '</small></div>' +
+        '<div><strong>' + esc(project.title) + '</strong><small class="project-state '+(project.status==='PUBLISHED'?'live':'')+'">' + esc(project.status) + '</small></div>' +
         (edit ? '<button type="button" class="admin-btn" data-dashboard-project="' + esc(project.id) + '">Edit</button>' : '') + '</div>';
     }).join('') || note('No projects yet.');
+    get('dashboardProjects').querySelectorAll('img').forEach(image=>{
+      const fallback=()=>{if(image.parentElement)image.parentElement.innerHTML=icon('projects')};
+      image.addEventListener('error',fallback,{once:true});
+      if(image.complete&&!image.naturalWidth)fallback();
+    });
     root.querySelector('[data-dashboard-action="projects"]').hidden = currentCmsRole === 'MODERATOR';
     const rows = [];
     if (summary?.newInquiries) rows.push(item(format.format(summary.newInquiries) + (summary.newInquiries === 1 ? ' new inquiry' : ' new inquiries'), 'Unread in Leads', 'leads', 'View inquiries'));
     if (drafts && currentCmsRole !== 'MODERATOR') rows.push(item(format.format(drafts) + (drafts === 1 ? ' draft project' : ' draft projects'), 'Open the draft list to review', 'drafts', 'Review drafts'));
     if (isAdmin && summary?.admin?.whatsapp === false) rows.push(item('WhatsApp contact is inactive', 'Enable the contact button and add a valid number', 'whatsapp', 'Configure'));
-    const fallback = ops && !summary ? 'Inquiry and settings checks unavailable.' : 'No items need attention.';
-    get('dashboardAttention').innerHTML = rows.join('') || note(fallback);
+    for(const group of summary?.admin?.checks||[]){
+      const failed=group.checks.filter(c=>c.pass===false);
+      if(failed.length)rows.push(item(group.label+' · '+failed.length+' to review',failed.map(c=>c.label).join(' · '),group.action,'Review',paths[group.action]?group.action:'settings'));
+    }
+    const diagnostics=summary?.admin?.diagnostics;
+    if(diagnostics){
+      const {backup,email,media,incidents}=diagnostics;
+      if(diagnostics.storage?.mode==='local')rows.push(item('Local media storage','Check that uploads persist across deployments.','operations','Operations','storage'));
+      if(!backup.recent)rows.push(item('Backup needs review',backup.expired?'The latest export expired.':'No current export within 30 days.','operations','Check backups','sync'));
+      if(!email.configured||email.failedDeliveries)rows.push(item('Review email delivery',email.configured?email.failedDeliveries+' failed delivery records':'Email is not configured','operations','Operations','leads'));
+      if(media.failedUploads)rows.push(item('Upload errors',media.failedUploads+' logged in the last 30 days','media','Media','media'));
+      if(media.incompleteRecords)rows.push(item('Incomplete media',media.incompleteRecords+' incomplete records','media','Media','media'));
+      if(incidents.unresolved)rows.push(item('Open incidents',incidents.unresolved+' unresolved errors','operations','Operations','whatsapp'));
+    }
+    const fallback = ops && !summary ? 'Inquiry and settings checks unavailable.' : 'No outstanding items in the available checks.';
+    get('dashboardAttention').innerHTML = rows.length ? rows.slice(0,3).join('') + (rows.length>3?'<details><summary>'+ (rows.length-3)+' more to review</summary>'+rows.slice(3).join('')+'</details>':'') : note(fallback);
   }
 
-  function renderOperations(summary) {
-    const state = summary?.admin;
-    metric('dashInquiries', summary?.inquiries);
-    get('dashboardHealth').classList.toggle('online', !!summary?.database);
-    get('dashboardHealth').textContent = summary?.database ? '● Database online' : 'System status unavailable';
-    get('dashboardLeads').innerHTML = summary ? (
-      summary.leads.map(lead => item(lead.status === 'NEW' ? 'New inquiry' : 'Inquiry · ' + lead.status, time(lead.createdAt), null, null, 'leads')).join('') ||
-      note('No inquiries yet.')
-    ) : note('Inquiries unavailable.');
-    const cards = summary ? [['Database',summary.database ? 'Online' : 'Unavailable','database',!!summary.database]] : [];
-    if (state) {
-      cards.push(['Storage',state.storage,'storage',null], ['Email',state.email ? 'Configured' : 'Not configured','leads',state.email]);
-      const backupLabel = state.backup?.completedAt ? shortDate.format(new Date(state.backup.completedAt)) : 'No export recorded';
-      cards.push(['Backup export',backupLabel,'sync',state.backup?.completedAt ? null : false]);
+  function renderOperations(summary,traffic) {
+    const state=summary?.admin, diagnostics=state?.diagnostics;
+    metric('dashInquiries',summary?.inquiries);
+    detail('dashInquiries',comparison(summary?.inquiries,summary?.previousInquiries,30));
+    const unread=get('leadNavCount');
+    if(unread)unread.textContent=summary?format.format(summary.newInquiries):'—';
+    const health=get('dashboardHealth');
+    const warning=diagnostics && (diagnostics.storage?.mode==='local' || !state.email || !state.whatsapp || diagnostics.email.lastTest?.label?.includes('rejected') || !diagnostics.backup.recent || diagnostics.email.failedDeliveries ||
+      diagnostics.media.failedUploads || diagnostics.media.incompleteRecords || diagnostics.incidents.unresolved || !traffic?.enabled || traffic.partial);
+    health.classList.remove('online');
+    health.dataset.check=warning?'warning':'info';
+    health.textContent=!summary?.database?'Status unavailable':!state?'Database online':
+      warning?'System needs attention':'Database online · services unverified';
+    get('dashboardLeads').innerHTML=summary ? (
+      summary.leads.map(lead=>'<div class="dashboard-row">'+icon('leads')+'<div><strong class="'+(lead.status==='NEW'?'new-lead':'')+'">'+
+        (lead.status==='NEW'?'New inquiry':'Inquiry · '+esc(lead.status))+'</strong></div>'+stamp(lead.createdAt)+'</div>').join('')||note('No inquiries yet.')
+    ):note('Inquiries unavailable.');
+    const cards=summary?[['Database',summary.database ? 'Online' : 'Unavailable','database',!!summary.database]]:[];
+    if(state){
+      const backup=diagnostics?.backup;
+      const backupDate=state.backup?.completedAt?shortDate.format(new Date(state.backup.completedAt)):'No export';
+      cards.push(['Storage',state.storage||'Unknown','storage',diagnostics?.storage?.mode==='local'?false:null],
+        ['Email',state.email?'Configured':'Not configured','leads',state.email?null:false],
+        ['Backup',backup?.expired?'Expired':backupDate,'sync',backup?.recent??null],
+        ['Analytics',traffic?.enabled?(traffic.partial?'Partial report':'Enabled'):traffic?'Disabled':'Unavailable','analytics',traffic?.enabled&&!traffic.partial],
+        ['WhatsApp',state.whatsapp?'Configured':'Inactive','leads',state.whatsapp?null:false]);
     }
-    get('dashboardStatus').innerHTML = cards.map(([label,value,name,ok]) =>
-      '<div data-check="' + (ok == null ? 'info' : ok ? 'ok' : 'warning') + '">' + icon(name) + '<small>' + esc(label) + '</small><strong>' + esc(value) + '</strong></div>').join('') || note('System checks unavailable.');
-    get('dashboardReadiness').innerHTML = state ? [
-      item('Homepage', state.homepage, 'homepage-studio', 'Open studio', 'homepage'),
-      item('Skills', state.skills ? format.format(state.skills) + ' CMS entries' : 'Default skills', 'skills', 'Manage'),
-      item('Navigation', state.navigation ? format.format(state.navigation) + ' managed entries in use' : 'Default navigation in use', 'production-navigation', 'Manage')
-    ].join('') : note('Publish readiness unavailable.');
+    get('dashboardStatus').innerHTML=cards.map(([label,value,name,ok])=>
+      '<div data-check="'+(ok==null?'info':ok?'ok':'warning')+'">'+icon(name)+'<small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>').join('')||note('System checks unavailable.');
+    const info=get('diagnosticNotes');
+    info.innerHTML=diagnostics?'<details><summary>Service checks and backup details</summary>'+
+      note('Storage and email configuration do not confirm current availability.')+
+      note(diagnostics.email.lastTest?'Last email test · '+time(diagnostics.email.lastTest.createdAt)+' · '+diagnostics.email.lastTest.label:'No email test recorded.')+
+      note('Upload errors logged in 30 days: '+(diagnostics.media.failedUploads??'Unknown')+'. Only server upload and media save errors recorded since tracking began are included.')+
+      note('Failed deliveries: '+diagnostics.email.failedDeliveries+' · Incomplete media: '+diagnostics.media.incompleteRecords+' · Open incidents: '+diagnostics.incidents.unresolved)+
+      note('Backup reminder after 30 days. Expiry: '+(state.backup?.expiresAt?time(state.backup.expiresAt):'Not recorded')+
+        '. Checksum recorded: '+(diagnostics.backup.checksumRecorded?'Yes':'No')+'. Restore not tested.')+
+      '<button class="admin-btn" data-dashboard-action="operations">Open operations →</button></details>':'';
+    get('dashboardReadiness').innerHTML=state?.checks?.map(readiness).join('')||note('Publish readiness unavailable.');
   }
 
   function renderTraffic(data) {
-    const target = get('dashboardPerformance');
-    metric('dashVisitors', data?.enabled ? data.overview?.visitors : null);
-    if (!data?.enabled || !data.range) {
-      target.innerHTML = note(data ? 'Analytics collection is disabled.' : 'Analytics unavailable.');
+    const target=get('dashboardPerformance');
+    const count=rangeDays();
+    const badge=get('dashVisitors').nextElementSibling;
+    badge.textContent=count+'d';
+    badge.title='Last '+count+' UTC days';
+    metric('dashVisitors',data?.enabled?data.overview?.visitors:null);
+    detail('dashVisitors',data?.partial?'Partial report':comparison(data?.overview?.visitors,data?.comparisons?.visitors?.previous,count));
+    if(!data?.enabled||!data.range){
+      target.innerHTML=note(data?'Analytics collection is disabled.':'Analytics unavailable.');
       return;
     }
-    const byDay = new Map(data.timeseries.map(day => [day.date, day.pageViews]));
-    const firstDay = Date.parse(data.range.from.slice(0,10));
-    const days = Array.from({length:30}, (_, index) => {
-      const date = new Date(firstDay + index * 86400000).toISOString().slice(0,10);
-      return {date, views:byDay.get(date) || 0};
+    const values=new Map(data.timeseries.map(row=>[row.date,row.pageViews]));
+    const start=Date.parse(data.range.from.slice(0,10));
+    const days=Array.from({length:count},(_,i)=>{
+      const date=new Date(start+i*day).toISOString().slice(0,10);
+      return {date,views:values.get(date)||0};
     });
-    const max = Math.max(1, ...days.map(day => day.views));
-    const total = format.format(data.overview.pageViews);
-    target.innerHTML = '<p class="dashboard-traffic-label">' + total + ' page views · ' +
-      days[0].date + ' to ' + days.at(-1).date + (data.partial ? ' · Partial report' : '') + '</p>' +
-      '<div class="dashboard-chart" aria-hidden="true">' + days.map(({date,views}) =>
-        '<span title="' + date + ': ' + format.format(views) + '" style="--bar:' + Math.round(views * 100 / max) + '%"></span>'
-      ).join('') + '</div><details><summary>Daily counts (UTC)</summary><ul class="dashboard-days">' +
-      days.map(({date,views}) => '<li>' + date + '<strong>' + format.format(views) + '</strong></li>').join('') + '</ul></details>';
+    const peak=Math.max(1,...days.map(d=>d.views));
+    const step=10**Math.floor(Math.log10(peak));
+    const max=Math.ceil(peak/step)*step;
+    const ticks=max<4?[max,0]:[max,max*.75,max*.5,max*.25,0];
+    const top=(data.projects||[]).filter(p=>p.views>0).slice(0,3);
+    target.innerHTML='<p class="dashboard-traffic-label">'+days[0].date+' – '+days.at(-1).date+' UTC<br>'+
+      format.format(data.overview.pageViews)+' page views · '+(data.partial?'Partial report':comparison(data.overview.pageViews,data.comparisons?.pageViews?.previous,count))+'</p>'+
+      '<div class="chart-layout" aria-hidden="true"><div class="chart-axis">'+ticks.map(n=>'<span>'+format.format(n)+'</span>').join('')+
+      '</div><div class="dashboard-chart" style="--days:'+count+'">'+days.map(d=>'<span title="'+d.date+' · '+format.format(d.views)+' views" style="--bar:'+(100*d.views/max)+'%"></span>').join('')+
+      '</div></div><details><summary>Daily counts (UTC)</summary><ul class="dashboard-days">'+days.map(d=>'<li>'+d.date+'<strong>'+format.format(d.views)+'</strong></li>').join('')+'</ul></details>'+
+      '<details><summary>Top projects</summary>'+(top.map(p=>item(p.title,format.format(p.views)+' project views')).join('')||note('No project views recorded.'))+'</details>';
   }
 
   window.refreshCmsDashboard = async function (refreshCollections = false) {
@@ -153,33 +308,40 @@
     const ops = admin || role === 'MODERATOR';
     root.querySelectorAll('[data-dashboard-admin]').forEach(node => { node.hidden = !admin; });
     root.querySelectorAll('[data-dashboard-ops]').forEach(node => { node.hidden = !ops; });
+    configurePanels(role);
     const button = get('dashboardRefresh');
     button.disabled = true;
     get('dashboardSyncLabel').textContent = 'Refreshing…';
     get('dashboardHealth').classList.remove('online');
     get('dashboardHealth').textContent = ops ? 'Checking system…' : 'Role-scoped workspace';
     const today = new Date();
-    const start = new Date(today.getTime() - 29 * 86400000);
+    const start = new Date(today.getTime() - (rangeDays()-1) * day);
     const analyticsRange = '?from=' + start.toISOString().slice(0,10) + '&to=' + today.toISOString().slice(0,10);
-    const results = await Promise.allSettled([
-      refreshCollections ? refreshAdminCollection('projects') : null,
-      refreshCollections ? refreshAdminCollection('content') : null,
-      ops ? api('/admin/maintenance/dashboard') : null,
-      ops ? api('/admin/maintenance/activity') : null,
-      admin ? api('/admin/analytics/report' + analyticsRange) : null
-    ]);
-    if (run !== revision || role !== currentCmsRole) return;
-    const [, , summary, activity, traffic] = results.map(result => result.status === 'fulfilled' ? result.value : null);
-    renderProjectsAndAttention(summary, admin);
-    if (ops) renderOperations(summary);
-    if (admin) renderTraffic(traffic);
-    get('dashboardActivity').innerHTML = activity ? (
-      activity.activity.slice(0,6).map(entry => item(entry.label || entry.action, time(entry.createdAt))).join('') || note('No activity recorded.')
-    ) : note('Activity unavailable.');
-    button.disabled = false;
-    const partial = results.some(result => result.status === 'rejected');
-    get('dashboardSyncLabel').textContent = partial ? 'Retry incomplete refresh' :
-      'Updated ' + new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(new Date());
+    try {
+      const results = await Promise.allSettled([
+        refreshCollections ? refreshAdminCollection('projects') : null,
+        refreshCollections ? refreshAdminCollection('content') : null,
+        ops ? api('/admin/maintenance/dashboard') : null,
+        ops ? api('/admin/maintenance/activity') : null,
+        admin ? api('/admin/analytics/report' + analyticsRange) : null
+      ]);
+      if (run !== revision || role !== currentCmsRole) return;
+      const [, , summary, activity, traffic] = results.map(result => result.status === 'fulfilled' ? result.value : null);
+      renderProjectsAndAttention(summary, admin);
+      if (ops) renderOperations(summary,traffic);
+      if (admin) renderTraffic(traffic);
+      get('dashboardActivity').innerHTML = activity ? (
+        activity.activity.slice(0,6).map(eventRow).join('') || note('No activity recorded.')
+      ) : note('Activity unavailable.');
+
+      const partial = results.some(result => result.status === 'rejected');
+      get('dashboardSyncLabel').innerHTML = partial ? 'Retry incomplete refresh' : 'Updated ' + stamp(new Date().toISOString());
+    } catch(error) {
+      get('dashboardSyncLabel').textContent='Retry incomplete refresh';
+      console.error('Dashboard refresh failed',error);
+    } finally {
+      if(run===revision)button.disabled=false;
+    }
   };
 
   get('dashboardRefresh').addEventListener('click', () => window.refreshCmsDashboard(true));
@@ -204,7 +366,7 @@
       get('projectStatusFilter').value = action === 'drafts' ? 'DRAFT' : '';
       renderProjects();
       get('projectStatusFilter').focus();
-    } else if (['analytics','leads','production-navigation'].includes(action)) {
+    } else if (['analytics','leads','production-navigation','activity','seo','operations','media'].includes(action)) {
       openAdminTab(action);
     }
   });

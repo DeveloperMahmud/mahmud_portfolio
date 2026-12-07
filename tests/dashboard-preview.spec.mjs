@@ -1,0 +1,98 @@
+import {test,expect} from '@playwright/test';
+
+async function dashboard(page,role='ADMIN'){
+  const now=new Date().toISOString();
+  const checks=['Homepage','Skills','Navigation','SEO','Projects'].map((label,index)=>({
+    label,action:['homepage-studio','skills','production-navigation','seo','projects'][index],
+    checks:[{label:'Configured',pass:true},{label:'Published',pass:index!==1}]
+  }));
+  const diagnostics={backup:{recent:true},email:{configured:true,failedDeliveries:0},media:{incompleteRecords:0,failedUploads:0},incidents:{unresolved:0}};
+  const calls=[];
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url()),path=url.pathname;
+    calls.push(path);
+    let data={};
+    if(path.endsWith('/me'))data={user:{id:'fixture',role,email:'test@example.invalid'}};
+    if(path.endsWith('/projects'))data={projects:['Brand identity','Design system','Product visuals'].map((title,i)=>({id:String(i),title,updatedAt:now,status:i?'PUBLISHED':'DRAFT'}))};
+    if(path.endsWith('/content'))data={content:[{type:'BLOG',publishedAt:now,status:'PUBLISHED'}]};
+    if(path.endsWith('/brands'))data={brands:[]};
+    if(path.endsWith('/activity'))data={activity:[{action:'EDIT',label:'Example edit',createdAt:now}]};
+    if(path.endsWith('/dashboard'))data={database:true,inquiries:12,previousInquiries:8,newInquiries:2,leads:[{status:'NEW',createdAt:now}],admin:role==='ADMIN'?{email:true,storage:'Local storage',whatsapp:false,backup:{completedAt:now},metrics:{projects:{trackedPublications30d:1}},diagnostics,checks}:null};
+    if(path.endsWith('/report')){
+      const from=url.searchParams.get('from');
+      data={enabled:true,range:{from},overview:{visitors:4820,pageViews:7200},comparisons:{visitors:{previous:4000},pageViews:{previous:6500}},projects:[{title:'Example',views:50}],timeseries:Array.from({length:90},(_,i)=>({date:new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10),pageViews:100+i*6+(i%4)*23}))};
+    }
+    return route.fulfill({json:data});
+  });
+  await page.goto('/admin.html#admin-dashboard',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#dashboardSyncLabel')).toContainText('Updated');
+  return calls;
+}
+
+for(const width of [1586,1366,768,390,320]){
+  test('dashboard controls and real ratios at '+width,async({page})=>{
+    await page.setViewportSize({width,height:992});
+    await dashboard(page);
+    const root=page.locator('#dashboardTab');
+    expect(await root.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+    await expect(page.locator('#dashboardReadiness progress')).toHaveCount(5);
+    await expect(page.locator('#dashboardReadiness progress').nth(1)).toHaveAttribute('value','50');
+    await expect(page.locator('#dashPublished').locator('..').locator('progress')).toHaveJSProperty('value',2);
+    await expect(page.locator('#dashPublished').locator('..')).toContainText('tracked only');
+    await expect(page.locator('#dashVisitors').locator('..')).toContainText('+20.5%');
+    await expect(page.locator('#dashInquiries').locator('..')).toContainText('+50%');
+    if(process.env.DASHBOARD_SCREENSHOTS){
+      await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/glass'+width+'.png',fullPage:true,animations:'disabled'});
+    }
+    for(const days of [90,7]){
+      await page.selectOption('#trafficRange',String(days));
+      await expect(page.locator('.dashboard-chart span')).toHaveCount(days);
+    }
+    await page.locator('.widget-settings summary').click();
+    await page.locator('#widgetChoices input').first().uncheck();
+    await expect(page.locator('.dashboard-attention')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await expect(page.locator('#dashboardSyncLabel')).toContainText('Updated');
+    await expect(page.locator('.dashboard-attention')).toBeHidden();
+    if(width===1586){
+      await page.locator('[data-tab=activity]').first().click();
+      await expect(page.locator('#activityFeed')).toContainText('Example edit');
+      if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/activity.png',animations:'disabled'});
+      await page.fill('#activitySearch','absent');
+      await expect(page.locator('#activityFeed')).toContainText('No matching events');
+    }
+  });
+}
+for(const role of ['VIEWER','MODERATOR','WRITER','EDITOR']){
+  test('dashboard respects '+role+' permissions',async({page})=>{
+    const calls=await dashboard(page,role);
+    expect(calls.some(path=>path.endsWith('/report'))).toBe(false);
+    expect(calls.some(path=>path.endsWith('/dashboard'))).toBe(role==='MODERATOR');
+    await expect(page.locator('#dashboardReadiness')).toBeHidden();
+    await expect(page.locator('#trafficRange')).toBeHidden();
+    await expect(page.locator('[data-tab=activity]').first()).toBeVisible({visible:role==='MODERATOR'});
+  });
+}
+
+test('failed dashboard and analytics refresh show unavailable data and permit retry',async({page})=>{
+  await dashboard(page);
+  await page.route('**/api/admin/maintenance/dashboard',route=>route.fulfill({status:503,json:{error:'Unavailable'}}));
+  await page.route('**/api/admin/analytics/report*',route=>route.fulfill({status:503,json:{error:'Unavailable'}}));
+  await page.locator('#dashboardRefresh').click();
+  await expect(page.locator('#dashboardSyncLabel')).toContainText('Retry');
+  await expect(page.locator('#dashboardRefresh')).toBeEnabled();
+  await expect(page.locator('#dashboardHealth')).toContainText('unavailable');
+  await expect(page.locator('#dashboardReadiness progress')).toHaveCount(0);
+  await expect(page.locator('.dashboard-chart')).toHaveCount(0);
+});
+test('review drafts filters the library and readiness discloses its checks',async({page})=>{
+  await dashboard(page);
+  const skills=page.locator('#dashboardReadiness details').nth(1);
+  await skills.locator('summary').click();
+  await expect(skills).toContainText('Review');
+  await page.getByRole('button',{name:'Review drafts'}).click();
+  await expect(page.locator('#projectStatusFilter')).toHaveValue('DRAFT');
+  await expect(page.locator('#projectList .project-item')).toHaveCount(1);
+  if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/library.png',animations:'disabled'});
+});
