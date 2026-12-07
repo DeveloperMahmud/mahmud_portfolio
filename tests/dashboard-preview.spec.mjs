@@ -25,7 +25,7 @@ async function dashboard(page,role='ADMIN'){
     if(path.endsWith('/activity'))data={activity:[{action:'EDIT',label:'Example edit',createdAt:now}]};
     if(path.endsWith('/dashboard'))data={database:true,inquiries:12,previousInquiries:8,newInquiries:2,leads:[{status:'NEW',createdAt:now}],admin:role==='ADMIN'?{email:true,storage:'Local storage',whatsapp:false,backup:{completedAt:now},metrics:{projects:{trackedPublications30d:1}},diagnostics,checks}:null};
     if(path.endsWith('/report')){
-      const from=url.searchParams.get('from');
+      const from=url.searchParams.get('from')||now.slice(0,10);
       data={enabled:true,range:{from},overview:{visitors:4820,pageViews:7200},comparisons:{visitors:{previous:4000},pageViews:{previous:6500}},projects:[{title:'Example',views:50}],timeseries:Array.from({length:90},(_,i)=>({date:new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10),pageViews:100+i*6+(i%4)*23}))};
     }
     return route.fulfill({json:data});
@@ -171,4 +171,30 @@ for(const width of [1920,1586,768,390])test('workspace layout '+width,async({pag
     }
     if(tab==='inquiries')await expect(page.locator('.inquiry-status').first()).toBeVisible({timeout:1000});
   }
+});
+
+for(const width of [1586,390])test('service shortcuts '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await dashboard(page);
+  const grid=page.locator('#dashboardStatus');
+  await expect(grid.getByRole('button')).toHaveCount(6);
+  await grid.scrollIntoViewIfNeeded();
+  if(process.env.DASHBOARD_SCREENSHOTS)await grid.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/services'+width+'.png'});
+  for(const [name,selector] of Object.entries({
+    Database:'[data-ops-panel="health"] h2',Storage:'[data-ops-panel="media"] h2',
+    Email:'[data-ops-panel="leads"] h2',Backup:'[data-ops-panel="backup"] h2',
+    Analytics:'#analyticsTab h2',WhatsApp:'#settingWhatsappEnabled'
+  })){
+    const shortcut=grid.getByRole('button',{name:new RegExp(name)});
+    if(width===1586)await shortcut.press('Enter');
+    else await shortcut.click();
+    await expect(page.locator(selector).first()).toBeVisible({timeout:2000});
+    await expect(page.locator(selector).first()).toBeFocused({timeout:2000});
+    await page.locator('[data-tab="dashboard"]').first().evaluate(el=>el.click());
+  }
+});
+test('moderator health remains read-only',async({page})=>{
+  await dashboard(page,'MODERATOR');
+  await expect(page.locator('#dashboardStatus')).toContainText('Database');
+  await expect(page.locator('#dashboardStatus button')).toHaveCount(0);
 });

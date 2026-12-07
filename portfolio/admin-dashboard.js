@@ -268,8 +268,22 @@
         ['Analytics',traffic?.enabled?(traffic.partial?'Partial report':'Enabled'):traffic?'Disabled':'Unavailable','analytics',traffic?.enabled&&!traffic.partial],
         ['WhatsApp',state.whatsapp?'Configured':'Inactive','leads',state.whatsapp?null:false]);
     }
-    get('dashboardStatus').innerHTML=cards.map(([label,value,name,ok])=>
-      '<div data-check="'+(ok==null?'info':ok?'ok':'warning')+'">'+icon(name)+'<small>'+esc(label)+'</small><strong>'+esc(value)+'</strong></div>').join('')||note('System checks unavailable.');
+    const destinations={
+      Database:['operations','health','Open database diagnostics'],
+      Storage:['operations','media','Open media maintenance'],
+      Email:['operations','leads','Open email delivery and tests'],
+      Backup:['operations','backup','Open backup and recovery'],
+      Analytics:['analytics','','Open analytics report'],
+      WhatsApp:['whatsapp','','Open WhatsApp settings']
+    };
+    get('dashboardStatus').innerHTML=cards.map(([label,value,name,ok])=>{
+      const [action,pane,title]=destinations[label];
+      const status=icon(name)+'<small>'+esc(label)+'</small><strong>'+esc(value)+'</strong>';
+      const content=currentCmsRole==='ADMIN'
+        ? '<button type="button" class="service-link" data-dashboard-action="'+action+'" data-service-pane="'+pane+'" title="'+title+'">'+status+'</button>'
+        : status;
+      return '<div data-check="'+(ok==null?'info':ok?'ok':'warning')+'">'+content+'</div>';
+    }).join('')||note('System checks unavailable.');
     const info=get('diagnosticNotes');
     info.innerHTML=diagnostics?'<details><summary>Service checks and backup details</summary>'+
       note('Storage and email configuration do not confirm current availability.')+
@@ -368,12 +382,30 @@
       return;
     }
     const action = button.dataset.dashboardAction;
+    if(button.matches('.service-link') || action==='whatsapp'){
+      if(currentCmsRole!=='ADMIN')return;
+      const pane=button.dataset.servicePane;
+      openAdminTab(action==='whatsapp'?'maintenance':action);
+      if(pane)document.querySelector('[data-ops-pane="'+pane+'"]')?.click();
+      if(action==='whatsapp'){
+        switchMaintenancePanel('site');
+        ensureExperienceControls();
+      }
+      const target=pane?document.querySelector('[data-ops-panel="'+pane+'"] h2'):
+        action==='whatsapp'?get('settingWhatsappEnabled'):document.querySelector('#analyticsTab h2');
+      if(target){
+        for(let parent=target.closest('details');parent;parent=parent.parentElement?.closest('details'))parent.open=true;
+        if(target.matches('h2'))target.tabIndex=-1;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:action==='whatsapp'?'center':'start'});
+      }
+      return;
+    }
     if (action === 'homepage-studio') {
       location.href = '/homepage-studio.html';
-    } else if (action === 'skills' || action === 'whatsapp') {
+    } else if (action === 'skills') {
       openAdminTab('maintenance');
-      switchMaintenancePanel(action === 'skills' ? 'skills' : 'site');
-      if (action === 'whatsapp') get('settingWhatsappEnabled')?.focus();
+      switchMaintenancePanel('skills');
     } else if (action === 'projects' || action === 'drafts') {
       openAdminTab('projects');
       const search = get('projectSearch');
