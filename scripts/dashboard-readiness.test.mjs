@@ -55,4 +55,17 @@ test('maintenance dashboard keeps role protection, period comparison and honest 
   assert.match(route,/Credential configuration is reported separately from service availability/);
   assert.match(route,/failedUploads:uploadFailures/);
   assert.match(route,/Only recorded server upload/);
+  assert.match(route,/db\.media\.aggregate\(\{_count/);
+  assert.match(route,/mimeType:\{startsWith:'image\/'\}/);
+  assert.match(route,/db\.media\.groupBy\(\{by:\['provider'\]/);
+  assert.match(route,/projectGalleryRows/);
+  assert.match(route,/contentGalleryRows/);
+  assert.match(route,/MEDIA_STORAGE_QUOTA_BYTES/);
+  assert.match(route,/process\.memoryUsage\(\)/);
+  assert.match(route,/Host CPU, network saturation and CDN cache-hit data are not exposed/);
+  const dashboard=await import('node:fs/promises').then(fs=>fs.readFile('portfolio/admin-dashboard.js','utf8'));
+  assert.match(dashboard,/function renderCapacity\(state\)/);
+  assert.match(dashboard,/quota not configured/);
+  assert.match(dashboard,/Capacity snapshot/);
+  assert.doesNotMatch(dashboard,/Server pressure[^<]*healthy/i);
 });

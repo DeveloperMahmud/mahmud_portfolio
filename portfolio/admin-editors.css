@@ -1,0 +1,65 @@
+#maintenanceSkills .skill-library-filters {
+  display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin:14px 0;
+}
+#maintenanceSkills .skill-library-filters .admin-btn { min-height:40px }
+#maintenanceSkills .skill-library-filters .admin-btn.active {
+  color:#d1fc73; background:#242d1d; border-color:#718e46;
+}
+#maintenanceSkills .skill-library-filters span { color:inherit; opacity:.72 }
+#maintenanceSkills .skill-admin-item {
+  display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:14px;
+}
+#maintenanceSkills .skill-admin-copy { min-width:0 }
+#maintenanceSkills .skill-admin-item .item-actions {
+  grid-column:auto; align-self:center; justify-self:end; justify-content:flex-end;
+  width:auto; min-width:max-content;
+}
+#maintenanceSkills .skill-library-empty {
+  padding:26px; border:1px dashed #3d443e; color:#b5beb4; text-align:center;
+}
+#maintenanceSkills .skill-library-empty strong { display:block; color:#eff3ed; margin-bottom:7px }
+#maintenanceSkills .skill-library-empty p { margin:0 }
+.slider-admin-preview { overflow:hidden }
+.slider-preview-heading { display:flex; justify-content:space-between; gap:16px; align-items:end; margin-bottom:12px }
+.slider-preview-heading strong { display:block; margin-top:5px; font:600 16px/1.2 var(--cms-heading) }
+.slider-preview-heading .slider-preview-toolbar { margin:0; justify-content:flex-end }
+.slider-preview-shell { height:min(680px,74dvh); border-radius:10px; overflow:hidden }
+.testimonial-admin-card {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:18px; align-items:center;
+  padding:17px; border:1px solid var(--line); background:#0d100e;
+}
+.testimonial-admin-copy { min-width:0 }
+.testimonial-admin-copy > span { color:var(--lime); font-size:8px; letter-spacing:.12em }
+.testimonial-admin-copy strong,.testimonial-admin-copy small { display:block }
+.testimonial-admin-copy strong { margin-top:8px; font:600 18px/1.2 var(--cms-heading) }
+.testimonial-admin-copy small { margin-top:4px; color:var(--muted) }
+.testimonial-admin-copy p { margin:12px 0 0; color:#c6cec5; line-height:1.55 }
+.testimonial-admin-card .item-actions { justify-self:end; width:auto }
+.testimonial-preview-dialog { width:min(620px,calc(100vw - 28px)); padding:0; border:1px solid #4b554c; background:#0b0e0c; color:#f2f4ef }
+.testimonial-preview-dialog::backdrop { background:rgba(0,0,0,.76); backdrop-filter:blur(5px) }
+.testimonial-preview-dialog form { display:flex; justify-content:flex-end; padding:12px 12px 0 }
+.testimonial-preview-card { padding:12px 34px 38px }
+.testimonial-preview-card img { width:62px; height:62px; margin-bottom:20px; border-radius:50%; object-fit:cover }
+.testimonial-preview-card > span { display:block; color:var(--lime); font-size:9px; letter-spacing:.14em }
+.testimonial-preview-card blockquote { margin:20px 0 28px; font:500 clamp(24px,4vw,38px)/1.25 var(--cms-heading) }
+.testimonial-preview-card strong,.testimonial-preview-card small { display:block }
+.testimonial-preview-card small { margin-top:5px; color:var(--muted) }
+@media(max-width:720px) {
+  #maintenanceSkills .skill-admin-item { grid-template-columns:46px minmax(0,1fr) }
+  #maintenanceSkills .skill-admin-item .item-actions { grid-column:1/-1; justify-self:stretch; width:100% }
+  #maintenanceSkills .skill-admin-item .item-actions .admin-btn { flex:1 1 120px }
+  .slider-preview-heading,.testimonial-admin-card { display:grid; grid-template-columns:1fr }
+  .slider-preview-heading .slider-preview-toolbar,.testimonial-admin-card .item-actions { justify-self:stretch; justify-content:stretch; width:100% }
+  .slider-preview-heading .admin-btn,.testimonial-admin-card .admin-btn { flex:1 1 120px }
+}
+@media(prefers-reduced-motion:reduce) { .slider-preview-shell { transition:none } }
+
+#sliderSettingsForm .settings-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); align-items:start; gap:12px }
+#sliderSettingsForm .settings-grid > div { padding:0; min-width:0; border-radius:12px }
+#sliderSettingsForm details { padding:0 16px }
+#sliderSettingsForm summary { padding:16px 0; cursor:pointer; color:var(--lime); font:600 14px/1.4 var(--cms-body); letter-spacing:.04em }
+#sliderSettingsForm details[open] { padding-bottom:14px }
+#sliderSettingsForm details label { margin:0 0 10px }
+#sliderSettingsForm details .control-toggle { display:flex; align-items:center; gap:10px; min-height:44px; border-radius:8px }
+#sliderSettingsForm .control-toggle input { width:19px; height:19px; min-height:0; margin:0; flex:none }
+#sliderSettingsForm .slider-preview-toolbar .active { color:var(--lime); background:#253019; border-color:#82a641 }

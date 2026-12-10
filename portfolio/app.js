@@ -126,6 +126,7 @@ const demoSocialLinks=[{label:'LinkedIn',url:'https://www.linkedin.com/in/demo-p
 function ensureDemoPreviewBanner(){if(!DEMO_PREVIEW)return;document.querySelectorAll('main>section').forEach(section=>section.hidden=false);if(document.querySelector('.demo-preview-banner'))return;const bar=document.createElement('div');bar.className='demo-preview-banner';bar.innerHTML='<strong>ADMIN DEMO PREVIEW</strong><span>All homepage modules are visible here with safe sample content where published data is missing. Nothing is written to the database.</span><nav><a href="/?demo=1">HOME PREVIEW</a><a href="/work.html?demo=1">WORK PREVIEW</a><a href="/blog.html?demo=1">JOURNAL PREVIEW</a><a href="/">EXIT PREVIEW</a></nav>';document.body.prepend(bar);document.body.classList.add('demo-preview-active')}
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+if(new URLSearchParams(location.search).get('slider-preview')==='1')document.body.classList.add('slider-preview-only');
 const grid=$('#grid'),filters=$('#filters'),modal=$('#modal'),modalContent=$('#modal-content');
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]||m))}
 function normalizeProject(p){
@@ -161,7 +162,7 @@ function skillBadge(item) {
     ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
   return `<div class="skill-icon-wrap" data-size="${size}" data-style="${style}" aria-hidden="true">${image}<span class="skill-fallback">${escapeHtml(initials)}</span></div>`;
 }
-function renderCoreSkills(skills){const root=document.querySelector('#coreSkillsGrid');if(!root)return;const source=visibleSkillItems(skills,'CORE');const items=source.length?source:CORE_SKILLS;root.innerHTML=items.map(x=>`<article class="skill-card core-skill-card">${skillBadge(x)}<div class="skill-info"><h3>${escapeHtml(x.name)}</h3><span>${escapeHtml(x.category)} · ${escapeHtml(x.level||'Core strength')}</span><p>${escapeHtml(x.description||'')}</p></div></article>`).join('');}
+function renderCoreSkills(skills){const root=document.querySelector('#coreSkillsGrid');if(!root)return;const source=visibleSkillItems(skills,'CORE');const items=Array.isArray(skills)&&skills.some(x=>skillKind(x)==='CORE')?source:CORE_SKILLS;root.innerHTML=items.map(x=>`<article class="skill-card core-skill-card">${skillBadge(x)}<div class="skill-info"><h3>${escapeHtml(x.name)}</h3><span>${escapeHtml(x.category)} · ${escapeHtml(x.level||'Core strength')}</span><p>${escapeHtml(x.description||'')}</p></div></article>`).join('');}
 const STARTER_SKILLS=[
 {id:'photoshop',kind:'TOOL',name:'Adobe Photoshop',category:'Creative / Design',icon:'https://cdn.simpleicons.org/adobephotoshop',level:'Advanced',description:'A+ Content · Listing creatives · Retouching',sortOrder:1,visible:true,featured:true},
 {id:'illustrator',kind:'TOOL',name:'Adobe Illustrator',category:'Creative / Design',icon:'https://cdn.simpleicons.org/adobeillustrator',level:'Advanced',description:'Brand identity · Vector graphics · Packaging',sortOrder:2,visible:true,featured:true},
@@ -269,6 +270,7 @@ function renderFeatured(){
   const prev=$('#featuredPrev'),next=$('#featuredNext');
   [prev,next].forEach(b=>b?.classList.toggle('slider-control-hidden',!sliderConfig.arrows||(isMobileSlider()&&!sliderConfig.mobileArrows)));
   if(count)count.classList.toggle('slider-control-hidden',!sliderConfig.counter);
+  if(!sliderConfig.enabled&&document.body.classList.contains('slider-preview-only')){root.textContent='The saved slider is disabled. Enable it and save to preview slides.';return}
   if(!featuredItems.length||!sliderConfig.enabled){root.innerHTML=sliderConfig.enabled?'<div class="featured-empty">Publish a featured project from the CMS to populate this slider.</div>':'';if(count)count.textContent='00 / 00';restartFeaturedTimer();return}
   if(sliderConfig.randomStart&&featuredIndex===0)featuredIndex=Math.floor(Math.random()*featuredItems.length);if(featuredIndex>=featuredItems.length)featuredIndex=0;
   const nav=featuredItems.map((p,i)=>`<button type="button" class="featured-nav-item ${i===featuredIndex?'active':''}" data-slide-index="${i}" aria-label="Show ${escapeHtml(p.title)}, slide ${i+1} of ${featuredItems.length}" aria-pressed="${i===featuredIndex}"><span class="featured-nav-number">${String(i+1).padStart(2,'0')}</span>${sliderConfig.showThumbnails&&p.thumbnail?`<img src="${escapeHtml(p.thumbnail)}" alt="" loading="lazy">`:''}<span class="featured-nav-copy"><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml([p.type,(p.cat||'PROJECT').toUpperCase()].filter(Boolean).join(' · '))}</small></span><b aria-hidden="true">↗</b></button>`).join('');

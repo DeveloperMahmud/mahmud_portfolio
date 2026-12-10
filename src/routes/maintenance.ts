@@ -22,8 +22,9 @@ router.get('/dashboard', async (_req, res) => {
   const role = res.locals.currentUser?.role;
   if (role !== 'ADMIN' && role !== 'MODERATOR') return res.sendStatus(403);
   const now = new Date();
+  const dashboardQueryStarted = Date.now();
   const {nextUtc,currentSince:since,previousSince}=dashboardUtcRanges(now);
-  const [newInquiries, inquiries, previousInquiries, leads, settings, homepage, backup, seo, projects, journalTotal, journalPublished, journalPublished30d, failedEmails, unresolvedErrors, incompleteMedia, publicationEvents, uploadFailures, emailTest] = await Promise.all([
+  const [newInquiries, inquiries, previousInquiries, leads, settings, homepage, backup, seo, projects, journalTotal, journalPublished, journalPublished30d, failedEmails, unresolvedErrors, incompleteMedia, publicationEvents, uploadFailures, emailTest, mediaTotals, imageMedia, mediaProviders, contentGalleries] = await Promise.all([
     db.inquiry.count({where:{status:'NEW'}}),
     db.inquiry.count({where:{createdAt:{gte:since,lt:nextUtc}}}),
     db.inquiry.count({where:{createdAt:{gte:previousSince,lt:since}}}),
@@ -34,7 +35,7 @@ router.get('/dashboard', async (_req, res) => {
     role === 'ADMIN' ? db.homepageSection.findUnique({where:{key:HOMEPAGE_STUDIO_KEY},select:{config:true}}) : null,
     role === 'ADMIN' ? db.backupRecord.findFirst({where:{status:'COMPLETE'},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true,checksum:true}}) : null,
     role === 'ADMIN' ? db.seoSettings.findFirst({select:{defaultTitle:true,defaultDescription:true,canonicalOrigin:true}}) : null,
-    role === 'ADMIN' ? db.project.findMany({where:{deletedAt:null},select:{status:true,seoTitle:true,seoDescription:true,coverImage:true}}) : [],
+    role === 'ADMIN' ? db.project.findMany({where:{deletedAt:null},select:{status:true,seoTitle:true,seoDescription:true,coverImage:true,title:true,gallery:true}}) : [],
     role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']}}}) : 0,
     role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']},status:'PUBLISHED',publishedAt:{lte:now}}}) : 0,
     role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']},status:'PUBLISHED',publishedAt:{gte:since,lte:now}}}) : 0,
@@ -43,8 +44,13 @@ router.get('/dashboard', async (_req, res) => {
     role === 'ADMIN' ? db.media.count({where:{deletedAt:null,status:{notIn:['COMPLETE','TRASHED']}}}) : 0,
     role === 'ADMIN' ? db.activityLog.findMany({where:{action:'PROJECT_PUBLISHED',entity:'PROJECT',entityId:{not:null},createdAt:{gte:since,lte:now}},distinct:['entityId'],select:{entityId:true}}) : [],
     role === 'ADMIN' ? db.activityLog.count({where:{action:'UPLOAD_FAILED',entity:'MEDIA',createdAt:{gte:since,lte:now}}}) : 0,
-    role === 'ADMIN' ? db.activityLog.findFirst({where:{action:'TEST_EMAIL',entity:'SYSTEM'},orderBy:{createdAt:'desc'},select:{createdAt:true,label:true}}) : null
+    role === 'ADMIN' ? db.activityLog.findFirst({where:{action:'TEST_EMAIL',entity:'SYSTEM'},orderBy:{createdAt:'desc'},select:{createdAt:true,label:true}}) : null,
+    role === 'ADMIN' ? db.media.aggregate({_count:{_all:true},_sum:{size:true}}) : null,
+    role === 'ADMIN' ? db.media.count({where:{mimeType:{startsWith:'image/'}}}) : 0,
+    role === 'ADMIN' ? db.media.groupBy({by:['provider'],_count:{_all:true},_sum:{size:true}}) : [],
+    role === 'ADMIN' ? db.content.findMany({where:{deletedAt:null},select:{title:true,gallery:true}}) : []
   ]);
+  const dashboardQueryMs = Date.now()-dashboardQueryStarted;
   const footer = settings?.footerConfig as {whatsapp?:{enabled?:boolean;phoneNumber?:string}} | null;
   const whatsapp = footer?.whatsapp;
   const state = homepage ? parseHomepageStudioState(homepage.config) : null;
@@ -58,6 +64,23 @@ router.get('/dashboard', async (_req, res) => {
   const externalStorageConfigured = storageConfigured() || Boolean(process.env.GITHUB_TOKEN && process.env.GITHUB_OWNER && process.env.GITHUB_REPO);
   const backupExpired = Boolean(backup?.expiresAt && backup.expiresAt <= now);
   const backupRecent = Boolean(backup?.completedAt && now.getTime()-backup.completedAt.getTime()<=30*86400000 && !backupExpired);
+  function galleryRows(rows: Array<{title:string;gallery:unknown}>,kind:string){
+    return rows.map(row=>{
+      const images=(Array.isArray(row.gallery)?row.gallery:[]).flatMap(item=>{
+        const url=typeof item==='string'?item:item?.url;
+        return typeof url==='string'&&url.trim()?[url.trim()]:[];
+      });
+      return {title:row.title,kind,images};
+    }).filter(row=>row.images.length>0);
+  }
+  const projectGalleryRows=galleryRows(projects,'Project');
+  const contentGalleryRows=galleryRows(contentGalleries,'Content');
+  const galleries=[...projectGalleryRows,...contentGalleryRows];
+  const galleryReferences=galleries.flatMap(row=>row.images);
+  const mediaBytes=Number(mediaTotals?._sum.size||0);
+  // Match /media/quota, including records retained in trash.
+  const mediaQuotaBytes=Number(process.env.MEDIA_STORAGE_QUOTA_BYTES||1073741824)||null;
+  const runtimeMemory=process.memoryUsage();
   const checks = role === 'ADMIN' ? dashboardReadiness({
     homepage:{initialized:Boolean(state),published:Boolean(state?.live&&state.published),draftMatchesPublished:Boolean(state?.published&&isDeepStrictEqual(state.draft,state.published))},
     skills:{total:skills.length,visible:skills.filter(item=>item&&typeof item==='object'&&(!('visible' in item)||item.visible!==false)).length},
@@ -79,6 +102,12 @@ router.get('/dashboard', async (_req, res) => {
       metrics:{
         projects:{publishedCurrent:publishedProjects.length,draftsCurrent:draftProjects.length,trackedPublications30d:publicationEvents.length,published30d:null,published30dReason:'Projects do not store a publication timestamp.'},
         journal:{total:journalTotal,publishedCurrent:journalPublished,published30d:journalPublished30d}
+      },
+      capacity:{
+        media:{records:mediaTotals?._count._all||0,images:imageMedia,bytes:mediaBytes,quotaBytes:mediaQuotaBytes,quotaPercent:mediaQuotaBytes?Math.round(mediaBytes*1000/mediaQuotaBytes)/10:null,providers:mediaProviders.map(provider=>({name:provider.provider,records:provider._count._all,bytes:Number(provider._sum.size||0)}))},
+        galleries:{projects:projectGalleryRows.length,content:contentGalleryRows.length,imageReferences:galleryReferences.length,uniqueReferences:new Set(galleryReferences).size,entries:galleries.map(({title,kind,images})=>({title,kind,count:images.length})).sort((a,b)=>b.count-a.count)},
+        delivery:{externalConfigured:externalStorageConfigured,mode:externalStorageConfigured?'External object storage':'Local application storage',note:externalStorageConfigured?'External storage is configured. CDN cache status is unavailable.':'No external object-storage provider is configured.'},
+        runtime:{label:process.env.VERCEL?'Vercel function process':'Application process',uptimeSeconds:Math.round(process.uptime()),rssBytes:runtimeMemory.rss,heapUsedBytes:runtimeMemory.heapUsed,dashboardQueryMs,note:'Current process snapshot only. Host CPU, network saturation and CDN cache-hit data are not exposed to this application.'}
       },
       diagnostics:{
         storage:{mode:externalStorageConfigured?'external':'local',configured:externalStorageConfigured,available:null},

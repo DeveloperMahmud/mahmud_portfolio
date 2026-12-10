@@ -86,6 +86,50 @@
     const label = change===null ? (current?'New':'No change') : (change>0?'+':'')+format.format(Math.round(change*10)/10)+'%';
     return label+' vs prior '+days+'d ('+format.format(previous)+')';
   }
+  function bytes(value){
+    if(!Number.isFinite(value))return 'Unknown';
+    const units=['B','KB','MB','GB','TB'];let size=Math.max(0,value),unit=0;
+    while(size>=1024&&unit<units.length-1){size/=1024;unit++}
+    return new Intl.NumberFormat(undefined,{maximumFractionDigits:size<10&&unit?1:0}).format(size)+' '+units[unit];
+  }
+  function duration(seconds){
+    if(!Number.isFinite(seconds))return 'Unknown process age';
+    if(seconds<60)return format.format(seconds)+' sec process age';
+    if(seconds<3600)return format.format(Math.floor(seconds/60))+' min process age';
+    return format.format(Math.floor(seconds/3600))+' hr process age';
+  }
+
+  function renderCapacity(state){
+    let target=get('dashboardCapacity');
+    if(!state?.capacity){target?.remove();return}
+    if(!target){
+      target=document.createElement('section');target.id='dashboardCapacity';target.className='dashboard-capacity';
+      get('diagnosticNotes').before(target);
+    }
+    const {media,galleries,delivery,runtime}=state.capacity;
+    const provider=media.providers?.length?media.providers.map(item=>item.name+' · '+format.format(item.records)).join(', '):'No stored assets';
+    const quota=media.quotaBytes?bytes(media.bytes)+' / '+bytes(media.quotaBytes)+' · '+format.format(media.quotaPercent)+'%':bytes(media.bytes)+' · quota not configured';
+    const card=(label,value,detail,action,iconName)=>'<'+(action?'button':'article')+(action?' type="button" data-dashboard-action="'+action+'"':'')+' class="capacity-card">'+icon(iconName)+'<span><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><em>'+esc(detail)+'</em></span></'+(action?'button':'article')+'>';
+    target.innerHTML='<div class="capacity-heading"><div><small>Measured now</small><h3>Capacity snapshot</h3></div><p>Storage includes retained media records. Memory and query time reflect this refresh.</p></div><div class="capacity-grid">'+
+      card('Media library',format.format(media.records)+' assets',format.format(media.images)+' image files','media','media')+
+      card('Gallery images',format.format(galleries.imageReferences)+' gallery entries',format.format(galleries.uniqueReferences)+' unique · '+format.format(galleries.projects)+' project · '+format.format(galleries.content)+' content galleries',null,'projects')+
+      card('Recorded storage',quota,provider,'media','storage')+
+      card('Asset delivery',delivery.mode,delivery.note,'operations','sync')+
+      card('Runtime memory',bytes(runtime.rssBytes)+' RSS',bytes(runtime.heapUsedBytes)+' heap · '+duration(runtime.uptimeSeconds)+' · '+runtime.label,null,'database')+
+      card('Dashboard database read',format.format(runtime.dashboardQueryMs)+' ms','Query elapsed time for this dashboard refresh',null,'analytics')+
+      '</div><p class="capacity-note">'+esc(runtime.note)+'</p>';
+    if(galleries.entries?.length){
+      const details=document.createElement('details');
+      details.className='gallery-breakdown';
+      details.innerHTML='<summary>Images by gallery ('+format.format(galleries.entries.length)+')</summary><ul>'+
+        galleries.entries.map(row=>'<li><span>'+esc(row.kind)+' · '+esc(row.title)+'</span><strong>'+format.format(row.count)+'</strong></li>').join('')+'</ul>';
+      target.append(details);
+    }
+    if(media.quotaPercent!=null){
+      const bar=document.createElement('progress');bar.max=100;bar.value=Math.min(100,media.quotaPercent);bar.setAttribute('aria-label','Recorded media quota used');
+      target.querySelector('.capacity-grid').insertAdjacentElement('afterend',bar);
+    }
+  }
   function detail(id,label,count,total){
     const card=get(id).parentElement;
     let line=card.querySelector('.metric-detail');
@@ -294,6 +338,7 @@
         '. Checksum recorded: '+(diagnostics.backup.checksumRecorded?'Yes':'No')+'. Restore not tested.')+
       '<button class="admin-btn" data-dashboard-action="operations">Open operations →</button></details>':'';
     get('dashboardReadiness').innerHTML=state?.checks?.map(readiness).join('')||note('Publish readiness unavailable.');
+    renderCapacity(state);
   }
 
   function renderTraffic(data) {

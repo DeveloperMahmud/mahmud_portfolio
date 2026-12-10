@@ -1,0 +1,89 @@
+#dashboardCapacity {
+  margin-top:18px;
+  padding-top:18px;
+  border-top:1px solid #323733;
+}
+#dashboardCapacity .capacity-heading {
+  display:flex;
+  align-items:end;
+  justify-content:space-between;
+  gap:18px;
+  margin-bottom:13px;
+}
+#dashboardCapacity .capacity-heading small {
+  display:block;
+  margin-bottom:4px;
+  color:var(--accent);
+  font:700 10px/1.3 var(--cms-body);
+  letter-spacing:.12em;
+  text-transform:uppercase;
+}
+#dashboardCapacity .capacity-heading h3 { margin:0; font-size:20px }
+#dashboardCapacity .capacity-heading p {
+  max-width:520px;
+  margin:0;
+  color:#aeb7ae;
+  font-size:12px;
+  line-height:1.5;
+}
+#dashboardCapacity .capacity-grid {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  border:1px solid #343a35;
+  border-radius:12px;
+  overflow:hidden;
+}
+#dashboardCapacity .capacity-card {
+  display:grid;
+  grid-template-columns:24px minmax(0,1fr);
+  gap:11px;
+  min-width:0;
+  min-height:110px;
+  box-sizing:border-box;
+  margin:0;
+  padding:15px;
+  border:0;
+  border-right:1px solid #303631;
+  border-bottom:1px solid #303631;
+  border-radius:0;
+  background:#151916;
+  color:#edf1eb;
+  font:inherit;
+  text-align:left;
+  text-transform:none;
+}
+#dashboardCapacity button.capacity-card { cursor:pointer }
+#dashboardCapacity button.capacity-card:hover { background:#1d241d }
+#dashboardCapacity .capacity-card:focus-visible { outline:2px solid var(--accent); outline-offset:-3px }
+#dashboardCapacity .capacity-card:nth-child(3n) { border-right:0 }
+#dashboardCapacity .capacity-card:nth-last-child(-n+3) { border-bottom:0 }
+#dashboardCapacity .capacity-card .cms-line-icon { width:21px; height:21px; color:#c8d0c8 }
+#dashboardCapacity .capacity-card span { min-width:0 }
+#dashboardCapacity .capacity-card small,
+#dashboardCapacity .capacity-card strong,
+#dashboardCapacity .capacity-card em { display:block; overflow-wrap:anywhere }
+#dashboardCapacity .capacity-card small { color:#aeb7ae; font-size:12px }
+#dashboardCapacity .capacity-card strong { margin-top:5px; font-size:18px; line-height:1.15 }
+#dashboardCapacity .capacity-card em { margin-top:7px; color:#98a298; font-size:11px; font-style:normal; line-height:1.45 }
+#dashboardCapacity > progress { width:100%; height:4px; margin:13px 0 0; accent-color:var(--accent) }
+#dashboardCapacity .capacity-note { margin:10px 0 0; color:#909990; font-size:11px; line-height:1.5 }
+@media(max-width:900px) {
+  #dashboardCapacity .capacity-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #dashboardCapacity .capacity-card:nth-child(3n) { border-right:1px solid #303631 }
+  #dashboardCapacity .capacity-card:nth-child(2n) { border-right:0 }
+  #dashboardCapacity .capacity-card:nth-last-child(-n+3) { border-bottom:1px solid #303631 }
+  #dashboardCapacity .capacity-card:nth-last-child(-n+2) { border-bottom:0 }
+}
+@media(max-width:560px) {
+  #dashboardCapacity .capacity-heading { display:block }
+  #dashboardCapacity .capacity-heading p { margin-top:8px }
+  #dashboardCapacity .capacity-grid { grid-template-columns:1fr }
+  #dashboardCapacity .capacity-card { min-height:96px; border-right:0!important; border-bottom:1px solid #303631!important }
+  #dashboardCapacity .capacity-card:last-child { border-bottom:0!important }
+}
+
+#dashboardCapacity .gallery-breakdown { margin-top:14px }
+#dashboardCapacity summary { cursor:pointer; padding:10px 0 }
+#dashboardCapacity ul { max-height:320px; overflow:auto; padding:0; margin:0 }
+#dashboardCapacity li { display:flex; justify-content:space-between; gap:16px; padding:10px 0; border-top:1px solid var(--line); overflow-wrap:anywhere }
+#dashboardCapacity :is(.capacity-note,.capacity-card em,.capacity-card small) { font-size:13px; line-height:1.45 }

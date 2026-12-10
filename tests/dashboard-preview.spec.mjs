@@ -13,20 +13,22 @@ async function dashboard(page,role='ADMIN'){
     calls.push(path);
     let data={};
     if(path.endsWith('/admin-config'))data={theme:{background:'#0b0d0c',panel:'#111512',text:'#f3f5ef',muted:'#aab2a8',accent:'#c5ff38'},security:{adminPath:'/admin'}};
-    if(path.endsWith('/users'))data={users:[]};
+    if(path.endsWith('/users'))data={users:[{id:'sample',email:'editor@example.invalid',role:'EDITOR',active:true,createdAt:now}]};
+    if(path.endsWith('/control-center'))data={dependencies:{},flags:{},pageStudio:{}};
     if(path.endsWith('/maintenance/status'))data={database:true,counts:{projects:3,content:1,media:0}};
     if(path.endsWith('/maintenance/settings'))data={settings:{skillsConfig:[{name:'Adobe Photoshop',category:'Creative / Design',visible:true}]}};
-    if(path.endsWith('/maintenance/inquiries'))data={inquiries:[{id:'sample',name:'Example inquiry',email:'example@example.invalid',status:'NEW',message:'Design project',createdAt:now}]};
+    if(path.endsWith('/maintenance/inquiries'))data={inquiries:[{id:'sample',name:'Example inquiry',company:'Example studio',budget:'Discuss estimate',timeline:'Next month',email:'example@example.invalid',status:'NEW',message:'Design project',createdAt:now}]};
     if(path.endsWith('/creative-tools'))data={tools:[],total:12,pages:1,permissions:{role,canEdit:true},facets:{total:12,flagship:6,mini:6,published:0,draft:0,live:0,hidden:0}};
     if(path.endsWith('/me'))data={user:{id:'fixture',role,email:'test@example.invalid'}};
     if(path.endsWith('/projects'))data={projects:['Brand identity','Design system','Product visuals'].map((title,i)=>({id:String(i),title,updatedAt:now,status:i?'PUBLISHED':'DRAFT'}))};
     if(path.endsWith('/content'))data={content:[{type:'BLOG',publishedAt:now,status:'PUBLISHED'}]};
-    if(path.endsWith('/brands'))data={brands:[]};
+    if(path.endsWith('/brands'))data={brands:[{id:'sample',name:'Example brand',active:true,sortOrder:1}]};
     if(path.endsWith('/activity'))data={activity:[{action:'EDIT',label:'Example edit',createdAt:now}]};
-    if(path.endsWith('/dashboard'))data={database:true,inquiries:12,previousInquiries:8,newInquiries:2,leads:[{status:'NEW',createdAt:now}],admin:role==='ADMIN'?{email:true,storage:'Local storage',whatsapp:false,backup:{completedAt:now},metrics:{projects:{trackedPublications30d:1}},diagnostics,checks}:null};
+    const capacity={media:{records:12,images:10,bytes:1048576,quotaBytes:4194304,quotaPercent:25,providers:[{name:'Local',records:12}]},galleries:{projects:1,content:0,imageReferences:3,uniqueReferences:2,entries:[{title:'Example gallery',kind:'Project',count:3}]},delivery:{mode:'Local application storage',note:'No external storage configured.'},runtime:{label:'Application process',rssBytes:104857600,heapUsedBytes:52428800,uptimeSeconds:120,dashboardQueryMs:24,note:'Host CPU and CDN cache hits unavailable.'}};
+    if(path.endsWith('/dashboard'))data={database:true,inquiries:12,previousInquiries:8,newInquiries:2,leads:[{status:'NEW',createdAt:now}],admin:role==='ADMIN'?{capacity,email:true,storage:'Local storage',whatsapp:false,backup:{completedAt:now},metrics:{projects:{trackedPublications30d:1}},diagnostics,checks}:null};
     if(path.endsWith('/report')){
       const from=url.searchParams.get('from')||now.slice(0,10);
-      data={enabled:true,range:{from},overview:{visitors:4820,pageViews:7200},comparisons:{visitors:{previous:4000},pageViews:{previous:6500}},projects:[{title:'Example',views:50}],timeseries:Array.from({length:90},(_,i)=>({date:new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10),pageViews:100+i*6+(i%4)*23}))};
+      data={enabled:true,range:{from},overview:{visitors:4820,pageViews:7200,sessions:5000,projectViews:50,avgPagesPerSession:1.44,inquiries:2,conversionRate:0.04},pages:[{value:'/projects/example-long-page-title',views:52,visitors:40}],funnel:{},comparisons:{visitors:{previous:4000},pageViews:{previous:6500}},projects:[{title:'Example project with a longer title',views:50,visitors:30,avgEngagementMs:15000,inquiryAssists:2}],timeseries:Array.from({length:90},(_,i)=>({date:new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10),pageViews:100+i*6+(i%4)*23}))};
     }
     return route.fulfill({json:data});
   });
@@ -186,7 +188,7 @@ for(const width of [1920,1586,1366,768,390])test('workspace layout '+width,async
     if(tab==='account'&&width>1000)expect(new Set(await page.locator('#teamEmail,#teamPassword,#teamRole').evaluateAll(nodes=>nodes.map(n=>n.offsetTop))).size).toBe(1);
     if(tab==='maintenance'){
       await expect(page.locator('.maintenance-subtabs')).toHaveCSS('position','static');
-      if(width>=1586)await expect(page.locator('.maintenance-subtabs')).toHaveCSS('display','grid');
+      if(width>=1586)await expect(page.locator('.maintenance-subtabs')).toHaveCSS('display','flex');
     }
     if(tab==='inquiries')await expect(page.locator('.inquiry-status').first()).toBeVisible({timeout:1000});
   }
@@ -197,6 +199,10 @@ for(const width of [1586,390])test('service shortcuts '+width,async({page})=>{
   await dashboard(page);
   const grid=page.locator('#dashboardStatus');
   await expect(grid.getByRole('button')).toHaveCount(6);
+  const capacity=page.locator('#dashboardCapacity');
+  await capacity.locator('summary').click();
+  await expect(capacity.locator('li')).toContainText('Example gallery');
+  if(process.env.DASHBOARD_SCREENSHOTS)await capacity.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/capacity'+width+'.png'});
   await grid.scrollIntoViewIfNeeded();
   if(process.env.DASHBOARD_SCREENSHOTS)await grid.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/services'+width+'.png'});
   for(const [name,selector] of Object.entries({
@@ -216,4 +222,32 @@ test('moderator health remains read-only',async({page})=>{
   await dashboard(page,'MODERATOR');
   await expect(page.locator('#dashboardStatus')).toContainText('Database');
   await expect(page.locator('#dashboardStatus button')).toHaveCount(0);
+});
+
+for(const width of [1586,390])test('admin refinements '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await dashboard(page);
+  for(const [tab,selector] of Object.entries({
+    'control-center':'#featureFlags .control-card',homepage:'.studio-admin__save',
+    media:'.media-view-toggle',brands:'#brandSummary',account:'#teamUsers .team-user',
+    analytics:'#analyticsProjects table',maintenance:'.maintenance-subtabs'
+  })){
+    await page.locator('[data-tab="'+tab+'"]').first().evaluate(el=>el.click());
+    const target=page.locator(selector).first();
+    await expect(target).toBeVisible({timeout:3000});
+    await target.evaluate(el=>el.scrollIntoView({block:'center'}));
+    if(process.env.DASHBOARD_SCREENSHOTS)await page.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/new-'+tab+width+'.png'});
+    if(tab==='control-center'){
+      await expect(page.locator('#control-centerTab .system-savebar')).toHaveCSS('position','static');
+      const centers=await target.evaluate(el=>[el,el.querySelector('.control-switch')].map(n=>{const r=n.getBoundingClientRect();return r.top+r.height/2}));
+      expect(Math.abs(centers[0]-centers[1])).toBeLessThan(2);
+    }
+    if(tab==='homepage')await expect(target).toHaveCSS('position','static');
+    if(tab==='brands')await expect(target).toContainText('Total brands');
+    if(tab==='media')await expect(target.locator('.active')).not.toHaveCSS('color','rgb(9, 10, 9)');
+    if(tab==='analytics'&&width>1000){
+      const ratio=await page.evaluate(()=>document.querySelector('#analyticsProjects').clientWidth/document.querySelector('#analyticsPages').clientWidth);
+      expect(ratio).toBeGreaterThan(1.35);
+    }
+  }
 });

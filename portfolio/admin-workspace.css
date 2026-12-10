@@ -38,3 +38,82 @@
 #teamCreate .team-demo-toggle strong { font-size:13px }
 #teamCreate .team-create-actions { align-items:center }
 #teamCreate .team-create-actions .notice { margin:0; flex:1 1 300px }
+
+/* Save actions follow their forms, including short landscape screens. */
+#cms :is(.system-savebar,.studio-admin__save) {
+  position:static; inset:auto; z-index:auto; flex-wrap:wrap; align-items:center;
+  box-shadow:none; backdrop-filter:none; margin-block:18px 0; padding:18px;
+}
+#cms .studio-admin__save > div { flex:1 1 260px }
+#cms .control-grid { grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr)) }
+#cms .control-card { grid-template-columns:minmax(0,1fr) 52px; align-items:center; gap:16px; border-radius:12px }
+#cms .control-card .control-switch { display:block; position:relative; margin:0; padding:0; width:52px; height:28px; min-height:0; align-self:center }
+#cms .control-switch input { inset:0; width:100%; height:100%; min-height:0; margin:0; cursor:pointer; z-index:1 }
+#cms .control-switch span { border-radius:30px; padding:0 }
+#cms .control-switch span:after { border-radius:50%; margin:4px }
+#cms .control-switch input:disabled { cursor:not-allowed }
+#cms #mediaTab .media-view-toggle .admin-btn.active {
+  color:var(--lime); background:#242f18; border-color:#8ab742; box-shadow:inset 0 -2px #9aca44;
+}
+
+/* Give project titles more room while retaining every traffic metric. */
+#analyticsTab .analytics-columns { grid-template-columns:minmax(0,3fr) minmax(0,2fr) }
+#analyticsTab .analytics-columns .analytics-section { min-width:0 }
+#analyticsTab :is(#analyticsProjects,#analyticsPages) table { width:100%; min-width:0; table-layout:auto }
+#analyticsTab :is(#analyticsProjects,#analyticsPages) :is(th,td) {
+  white-space:normal; padding:10px 7px; letter-spacing:normal; overflow-wrap:anywhere;
+}
+#analyticsTab :is(#analyticsProjects,#analyticsPages) :is(th,td):not(:first-child) { text-align:right; font-variant-numeric:tabular-nums }
+@container (max-width:860px) {
+  #analyticsTab .analytics-columns { grid-template-columns:minmax(0,1fr) }
+}
+
+#teamUsers { container-type:inline-size }
+#teamUsers .team-user {
+  grid-template-columns:minmax(112px,1fr) minmax(112px,1fr) minmax(155px,1.5fr) auto;
+  align-items:end; gap:14px; padding:18px; border-radius:12px;
+}
+#teamUsers .team-user-email { grid-column:1/-1; min-width:0; overflow-wrap:anywhere }
+#teamUsers .team-user-email small { line-height:1.5; font-size:13px; white-space:normal }
+#teamUsers label { min-width:0; margin:0; line-height:1.4 }
+#teamUsers :is(input,select,button) { margin:0; min-width:0; height:46px; box-sizing:border-box }
+@container (max-width:590px) {
+  #teamUsers .team-user { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #teamUsers :is(label:has(input),button) { grid-column:1/-1 }
+}
+
+#brandSummary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:18px 0; border:1px solid var(--line); border-radius:12px }
+#brandSummary div { display:grid; align-content:start; gap:4px; padding:14px 10px }
+#brandSummary div+div { border-left:1px solid var(--line) }
+#brandSummary strong { font:600 28px/1.1 var(--cms-heading); font-variant-numeric:tabular-nums }
+#brandSummary span { color:#bcc5bb; font-size:13px }
+#brandList { container-type:inline-size }
+#brandList .project-item { display:grid; grid-template-columns:54px minmax(0,1fr) auto; align-items:center; gap:14px }
+#brandList .project-item img { width:54px; height:54px; object-fit:contain }
+#brandList .project-item strong { overflow-wrap:anywhere }
+#brandList .item-actions { grid-column:auto; justify-content:flex-end }
+#brandForm label:has(#brandActive) { display:flex; align-items:center; gap:10px }
+#brandForm #brandActive { width:20px; height:20px; min-height:0; margin:0 }
+@container (max-width:425px) {
+  #brandList .project-item { grid-template-columns:54px minmax(0,1fr) }
+  #brandList .item-actions { grid-column:1/-1 }
+}
+@container (max-width:890px) {
+  #brandsTab.admin-grid { grid-template-columns:minmax(0,1fr) }
+}
+
+#inquiryList .inbox-entry {
+  display:grid; gap:14px; padding:clamp(15px,2vw,24px); border:1px solid var(--line);
+  border-radius:14px; background:#101411; overflow-wrap:anywhere; min-width:0;
+}
+.inbox-entry header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap }
+.inbox-entry header strong { font:600 20px/1.3 var(--cms-heading) }
+.inbox-entry small { display:block; color:#b3bdb4; font-size:14px }
+.inbox-entry header label { display:flex; align-items:center; gap:10px; margin:0; max-width:100% }
+#inquiryList .inbox-entry select { width:auto; min-width:0; min-height:42px; margin:0; color:var(--lime) }
+.inbox-entry dl { display:flex; flex-wrap:wrap; gap:14px 32px; margin:0; padding-block:14px; border-block:1px solid var(--line) }
+.inbox-entry dt { font-size:13px; color:#aab5a9 }
+.inbox-entry dd { margin:4px 0 0 }
+.inbox-entry p { margin:0; white-space:pre-wrap; line-height:1.6 }
+.inbox-entry summary { cursor:pointer; padding-block:9px; font-weight:600 }
+.inbox-entry a { justify-self:start }

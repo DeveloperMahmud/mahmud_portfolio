@@ -1,4 +1,5 @@
 (() => {
+  if (new URLSearchParams(location.search).get('slider-preview')==='1') return;
   if (navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
   const endpoint='/api/analytics/events';
   const blocked=location.pathname.startsWith('/admin')||location.pathname.startsWith('/share/')||location.pathname.startsWith('/health');

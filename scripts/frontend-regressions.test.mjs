@@ -153,7 +153,7 @@ test('admin navigation remains discoverable and keyboard accessible on mobile',a
   assert.match(runtime,/id=\"adminMenuToggle\"/);
   assert.match(runtime,/aria-controls=\"adminSidebar\"/);
   assert.match(runtime,/admin-mobile-nav\.css/);
-  assert.match(html,/admin\.js\?v=20261207-layout-1/);
+  assert.match(html,/admin\.js\?v=20261208-tools-1/);
   assert.match(runtime,/admin-mobile-nav\.css\?v=20261102-1/);
   assert.match(css,/@media\(max-width:1050px\)/);
   assert.match(css,/body\.admin-menu-open \.admin-sidebar\{transform:translateX\(0\)/);
@@ -179,8 +179,8 @@ test('admin destinations use delegated navigation and versioned shell assets',as
   assert.match(runtime,/#admin-/);
   assert.match(runtime,/function openInitialAdminTab\(attempt=0\)/);
   assert.doesNotMatch(runtime,/\$\$\('\.tab'\)\.forEach\(t=>t\.onclick/);
-  assert.match(html,/admin\.js\?v=20261207-layout-1/);
-  assert.match(html,/admin-page-studio\.js\?v=20261204-skills-cms-1/);
+  assert.match(html,/admin\.js\?v=20261208-tools-1/);
+  assert.match(html,/admin-page-studio\.js\?v=20261208-tools-1/);
   assert.match(await read('portfolio/admin-page-studio.js'),/20261127-settings-appearance-1/);
   assert.match(html,/admin-navigation-runtime\.js\?v=20261027-4/);
   assert.match(navigation,/dataset\.adminNavBound/);
@@ -256,7 +256,7 @@ test('homepage uses the native cursor without a perpetual cursor animation loop'
   const [source,index]=await Promise.all([read('portfolio/app.js'),read('portfolio/index.html')]);
   assert.doesNotMatch(source,/classList\.add\('home-custom-cursor'\)/);
   assert.doesNotMatch(index,/<div class="cursor"/);
-  assert.match(index,/app\.js\?v=20261207-skills-1/);
+  assert.match(index,/app\.js\?v=20261208-slider-1/);
 });
 
 test('homepage proof content is manageable and reusable across both studios',async()=>{
@@ -382,7 +382,7 @@ test('homepage project thumbnails are native case-study links, not lightbox targ
   assert.doesNotMatch(app,/<article class="project-card"/);
   assert.match(viewer,/closest\?\.\('\.project-card,\.featured-slide'\)/);
   assert.match(styles,/\.project-card \.project-image\{cursor:pointer\}/);
-  assert.match(index,/app\.js\?v=20261207-skills-1/);
+  assert.match(index,/app\.js\?v=20261208-slider-1/);
   assert.match(index,/image-viewer\.js\?v=20261112-project-links-1/);
   assert.match(index,/styles\.css\?v=20261204-homepage-layout-1/);
 });
@@ -439,7 +439,7 @@ test('project and journal workspaces open on their libraries and reveal editors 
   assert.match(styles,/#projectsTab>section:first-child,#contentTab>section:first-child\{display:none\}/);
   assert.match(styles,/\.is-editor-open>section:first-child/);
   assert.match(styles,/\.is-editor-open>section:nth-child\(2\)/);
-  assert.match(html,/admin\.js\?v=20261207-layout-1/);
+  assert.match(html,/admin\.js\?v=20261208-tools-1/);
   assert.match(html,/styles\.css\?v=20261114-analytics-hero-2/);
 });
 
@@ -734,7 +734,7 @@ test('admin homepage previews stay live and long workspaces expose contextual na
   assert.match(adminUiStyles,/@container site-modules \(max-width:1240px\)/);
   assert.match(loader,/admin-context-index\.js/);
   assert.match(loader,/admin-preview-dock\.js/);
-  assert.match(html,/admin-page-studio\.js\?v=20261204-skills-cms-1/);
+  assert.match(html,/admin-page-studio\.js\?v=20261208-tools-1/);
   assert.match(capsuleStyles,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(capsuleStyles,/transition:none!important/);
   assert.match(capsuleStyles,/main:not\(#top\)\{padding-top:96px\}/);
@@ -854,7 +854,7 @@ test('Admin dashboard follows the CMS reference with truthful counts and respons
   assert.match(html,/data-quick="homepage-studio"/);
   assert.match(html,/data-quick="preview-site"/);
   assert.match(html,/admin-dashboard\.css\?v=20261208-shell-1/);
-  assert.match(html,/admin-dashboard\.js\?v=20261207-health-1/);
+  assert.match(html,/admin-dashboard\.js\?v=20261208-capacity-1/);
   assert.match(styles,/\.dashboard-v2 \.dash-grid/);
   assert.match(styles,/@media\(max-width:700px\)/);
   assert.match(runtime,/Updated /);

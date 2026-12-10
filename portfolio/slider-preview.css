@@ -1,0 +1,14 @@
+body.slider-preview-only { min-height:100dvh; overflow:auto; background:#090b09 }
+body.slider-preview-only > :not(main) { display:none!important }
+body.slider-preview-only main > :not(#special) { display:none!important }
+body.slider-preview-only main { display:block; min-height:100dvh }
+body.slider-preview-only #special {
+  display:block!important; width:100%; max-width:none; margin:0; padding:18px;
+  min-height:100dvh; box-sizing:border-box;
+}
+body.slider-preview-only #special > .special-head { display:none!important }
+body.slider-preview-only #featuredSlider { min-height:calc(100dvh - 36px); margin:0 }
+@media(max-width:600px) {
+  body.slider-preview-only #special { padding:10px }
+  body.slider-preview-only #featuredSlider { min-height:calc(100dvh - 20px) }
+}

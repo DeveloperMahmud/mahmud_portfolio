@@ -1,0 +1,85 @@
+import {test,expect} from '@playwright/test';
+
+const settings={skillsConfig:[
+  {id:'tool-1',kind:'TOOL',name:'Photoshop',category:'Creative / Design',visible:true,featured:true,sortOrder:1},
+  {id:'core-1',kind:'CORE',name:'Visual hierarchy',category:'Creative / Design',visible:true,featured:true,sortOrder:2}
+]};
+
+async function openSettings(page,width=1280,initial=settings){
+  await page.setViewportSize({width,height:900});
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    let json={};
+    if(path.endsWith('/auth/me'))json={user:{id:'admin',role:'ADMIN'}};
+    else if(path.endsWith('/admin/maintenance/status'))json={database:true,storage:'configured',counts:{projects:1,content:1,media:1}};
+    else if(path.endsWith('/admin/maintenance/settings'))json={settings:initial};
+    else if(path.endsWith('/admin/maintenance/testimonials'))json={testimonials:[{id:'t1',client:'Jane Doe',company:'Example Co',role:'Director',quote:'A clear and considered collaboration.',photo:null,published:true,featured:true,sortOrder:1}]};
+    else if(path.endsWith('/admin/maintenance/activity'))json={activity:[]};
+    else if(path.endsWith('/admin/maintenance/inquiries'))json={inquiries:[]};
+    else if(path.endsWith('/admin/maintenance/reviews'))json={reviews:[]};
+    else if(path.endsWith('/admin/projects'))json={projects:[]};
+    else if(path.endsWith('/admin/content'))json={content:[]};
+    else if(path.endsWith('/admin/brands'))json={brands:[]};
+    else if(path.endsWith('/admin/site-settings'))json={settings:{}};
+    else if(path.endsWith('/public/projects'))json={projects:[{id:'example',title:'Example slide',slug:'example',featured:true,sliderEnabled:true,coverImage:'/admin-cover-placeholder.svg'}]};
+    else if(path.endsWith('/public/settings'))json={settings:{sliderConfig:{}}};
+    return route.fulfill({json});
+  });
+  await page.goto('/admin.html#admin-maintenance',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-tab="maintenance"]').first().evaluate(el=>el.click());
+
+}
+
+for(const width of [1280,390])test(`skills, slider and testimonials ${width}`,async({page})=>{
+  await openSettings(page,width);
+  await page.locator('[data-maintenance-tab="skills"]').click();
+  await expect(page.locator('#skillLibraryFilters')).toBeVisible();
+  await expect(page.locator('[data-skill-filter="CORE"] span')).toHaveText('1');
+  await page.locator('[data-skill-filter="CORE"]').click();
+  await expect(page.locator('.skill-admin-item')).toHaveCount(1);
+  await expect(page.locator('.skill-admin-item')).toContainText('Visual hierarchy');
+  if(process.env.EDITOR_SCREENSHOTS)await page.locator('#skillsList').screenshot({path:process.env.EDITOR_SCREENSHOTS+'/skills-row'+width+'.png'});
+  await page.locator('.js-skill-edit').click();
+  await expect(page.locator('#skillKind')).toHaveValue('CORE');
+  await expect(page.locator('#skillName')).toBeFocused();
+
+  await page.locator('[data-maintenance-tab="testimonials"]').click();
+  await expect(page.locator('.testimonial-admin-card')).toHaveCount(1);
+  await page.locator('.js-test-preview').click();
+  await expect(page.locator('#testimonialPreviewDialog')).toBeVisible();
+  await expect(page.locator('#testimonialPreviewDialog')).toContainText('A clear and considered collaboration.');
+  if(process.env.EDITOR_SCREENSHOTS)await page.screenshot({path:process.env.EDITOR_SCREENSHOTS+'/testimonial'+width+'.png'});
+  await page.locator('.testimonial-preview-close').click();
+
+  await page.locator('[data-maintenance-tab="slider"]').click();
+  await expect(page.locator('#sliderAdminPreview iframe')).toHaveAttribute('src',/slider-preview=1/);
+  await page.locator('#sliderAdminPreview iframe').scrollIntoViewIfNeeded();
+  const preview=page.frameLocator('#sliderAdminPreview iframe');
+  await expect(preview.locator('#featuredSlider')).toContainText('Example slide');
+  await expect(preview.locator('.hero')).toBeHidden();
+  if(process.env.EDITOR_SCREENSHOTS)await page.screenshot({path:`${process.env.EDITOR_SCREENSHOTS}/editors-${width}.png`,fullPage:true});
+});
+
+test('public slider preview isolates the component',async({page})=>{
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/?slider-preview=1#special',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('body')).toHaveClass(/slider-preview-only/);
+  await expect(page.locator('#special')).toBeVisible();
+  await expect(page.locator('.hero')).toBeHidden();
+  await expect(page.locator('.header')).toBeHidden();
+});
+
+test('editing a public default keeps sibling skills and existing tools',async({page})=>{
+  await openSettings(page,1280,{skillsConfig:[settings.skillsConfig[0]]});
+  await page.locator('[data-maintenance-tab="skills"]').click();
+  await page.locator('[data-skill-filter="CORE"]').click();
+  await expect(page.locator('.skill-admin-item')).toHaveCount(8);
+  await page.locator('.js-skill-edit').first().click();
+  await page.locator('#skillName').fill('Updated skill');
+  const request=page.waitForRequest(r=>r.method()==='PATCH'&&r.url().endsWith('/maintenance/settings'),{timeout:5000});
+  await page.locator('#skillsForm').evaluate(form=>form.requestSubmit());
+  const items=(await request).postDataJSON().skillsConfig;
+  expect(items).toHaveLength(9);
+  expect(items.find(x=>x.id==='tool-1').name).toBe('Photoshop');
+  expect(items.find(x=>x.id==='visual-hierarchy').name).toBe('Updated skill');
+});

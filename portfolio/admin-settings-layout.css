@@ -6,10 +6,9 @@
   position: static;
   top: auto;
   z-index: auto;
-  display: grid;
-  grid-template-columns:repeat(5,minmax(0,1fr));
+  display:flex;
   gap:4px;
-  flex-wrap: nowrap;
+  flex-wrap:wrap;
   max-width: 100%;
   margin-bottom: 18px;
   overflow-x: auto;
@@ -19,7 +18,7 @@
 }
 .admin-page #maintenanceTab > .maintenance-subtabs .maintenance-subtab {
   flex: 0 0 auto;
-  min-height: 44px;
+  min-height: 38px;
   scroll-snap-align: start;
 }
 .admin-page #maintenanceTab > .maintenance-subtabs .maintenance-subtab.active {
@@ -57,16 +56,6 @@
 .admin-page #maintenanceSkills .project-admin {
   min-width: 0;
 }
-.admin-page #maintenanceSkills .skill-admin-item {
-  grid-template-columns: 48px minmax(0,1fr);
-  align-items: start;
-}
-.admin-page #maintenanceSkills .skill-admin-item .item-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
 .admin-page #maintenanceSkills .skill-admin-item :is(strong,small) {
   overflow-wrap: anywhere;
 }
@@ -78,27 +67,10 @@
 #maintenanceSkills .panel-heading-row { flex-wrap:wrap; gap:12px }
 #maintenanceSkills .panel-heading-row > * { min-width:0; max-width:100%; flex-wrap:wrap }
 #maintenanceSkills .panel-heading-row > div:first-child { flex:1 1 320px }
-#maintenanceTab #inquiryList > .project-item {
-  display:grid; grid-template-columns:minmax(0,1fr) minmax(155px,190px);
-  align-items:start; gap:12px 18px; overflow-wrap:anywhere;
-}
-#inquiryList .project-item > div > :is(small,label,.admin-actions) { grid-column:1/-1; min-width:0; margin:0 }
-#inquiryList .inquiry-status { grid-column:2; grid-row:1; width:100%; margin:0 }
-#inquiryList .inquiry-notes { width:100%; min-height:80px; margin:6px 0 0 }
-@container (max-width:520px) {
-  #maintenanceTab #inquiryList > .project-item { grid-template-columns:minmax(0,1fr) }
-  #inquiryList .inquiry-status { grid-column:1; grid-row:3 }
-}
 @container (max-width: 980px) {
   .admin-page #maintenanceOverview .admin-grid,
   .admin-page #maintenanceSkills .admin-grid {
     grid-template-columns: 1fr;
-  }
-  .admin-page #maintenanceSkills .skill-admin-item .item-actions {
-    justify-content: stretch;
-  }
-  .admin-page #maintenanceSkills .skill-admin-item .item-actions .admin-btn {
-    flex: 1 1 150px;
   }
 }
 
@@ -108,9 +80,6 @@
     padding-inline: 4px;
   }
 
-  .admin-page #maintenanceSkills .skill-admin-item {
-    grid-template-columns: 44px minmax(0,1fr);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -119,9 +88,18 @@
   }
 }
 
-#maintenanceTab .maintenance-subtab { padding:8px; min-width:0; white-space:normal; font-size:12px }
-#maintenanceTab #inquiryList .project-item > div:first-child { display:contents }
-#maintenanceTab #inquiryList .project-item .inquiry-notes { width:100%; max-width:100% }
+#cms #maintenanceTab .maintenance-subtabs {
+  gap:5px; padding:0 0 12px; border:0; border-bottom:1px solid var(--line);
+  border-radius:0; background:none; box-shadow:none; backdrop-filter:none;
+}
+#cms #maintenanceTab .maintenance-subtab {
+  min-width:0; min-height:38px; padding:8px 12px; border-radius:8px;
+  font:600 13px/1.3 var(--cms-body); letter-spacing:.01em; text-transform:none;
+  white-space:normal; color:#bdc6bc; background:#151916; border:1px solid #303630;
+}
+#cms #maintenanceTab .maintenance-subtab:is(:hover,:focus-visible,.active) {
+  color:var(--lime); border-color:#739438; background:#232e19;
+}
 #maintenanceSkills .panel-heading-row .admin-btn { flex:0 1 auto; white-space:normal }
 @container (max-width:540px) {
   .admin-page #maintenanceTab > .maintenance-subtabs { display:flex }
