@@ -1601,3 +1601,4 @@ Validation complete: build, 286 Node tests and diff check passed. Preview branch
 Deployment verified: commit `4b9f655` pushed to preview branch and Vercel reported `success`.
 
 2026-12-12 Homepage trust/journal polish. Added dark-lime trust cards and an optional published CMS journal feed, with responsive 1440/390 screenshots and no horizontal overflow. Build and 287 Node tests passed; preview push pending.
+2026-12-12 Homepage trust/journal polish — Vercel verification passed for commit `25daf89`; public journal cards remain data-driven from published CMS content.
