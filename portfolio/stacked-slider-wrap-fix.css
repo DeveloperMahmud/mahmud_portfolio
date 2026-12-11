@@ -1,2 +1,4 @@
 .stack-slider-section[data-wrapping="true"] .stack-slide-card[data-offset="2"],
-.stack-slider-section[data-wrapping="true"] .stack-slide-card[data-offset="-2"]{opacity:0!important;transition:none!important}
+.stack-slider-section[data-wrapping="true"] .stack-slide-card[data-offset="-2"],
+.stack-slider-section[data-wrapping="true"][data-wrap-direction="forward"] .stack-slide-card[data-offset="-1"],
+.stack-slider-section[data-wrapping="true"][data-wrap-direction="backward"] .stack-slide-card[data-offset="1"]{opacity:0!important;transition:none!important}

@@ -18,6 +18,10 @@ Skills, About ও Contact ন্যাভিগেশন এখন fixed header-
 
 `/services/:slug` পেজে dark-lime service ribbon, trust panel, process timeline, dynamic packages এবং matching published work যোগ হয়েছে। Content service CMS profile, process settings এবং published projects থেকে আসে; global theme runtime-এর colors, typography, spacing এবং motion controls এই পেজেও প্রযোজ্য। Desktop/mobile loopback checks passed.
 
+## 2026-12-12 — Stacked slider wrap transition correction
+
+Wrap click এখন transition শুরু হওয়ার আগেই শনাক্ত হয়। Forward ও backward direction অনুযায়ী দূরের rear cards সাময়িকভাবে hide থাকে, যাতে ৪→১ বা ১→৪ পরিবর্তনে দুইটি পিছনের ছবি একসাথে jump না করে।
+
 ## 2026-12-12 — হোমপেজে কাজ খোঁজা
 
 Selected work-এ প্রজেক্ট আছে এমন ক্যাটাগরি ও সার্ভিসের ফিল্টার, ফলের সংখ্যা এবং পুরো আর্কাইভের লিংক দেখা যায়। Featured projects ও Selected work-এর শিরোনাম আলাদা করা হয়েছে।
