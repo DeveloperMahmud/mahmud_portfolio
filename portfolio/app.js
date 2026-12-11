@@ -191,10 +191,17 @@ async function loadProductionContent(){
 }
 function render(active='all'){
   if(!filters||!grid)return;
-  filters.innerHTML=Object.entries(labels).map(([k,v])=>`<button class="filter ${k===active?'active':''}" data-k="${k}">${v}</button>`).join('');
-  $$('.filter').forEach(b=>b.onclick=()=>render(b.dataset.k));
-  const list=projects.filter(p=>p.showOnHomepage!==false&&(active==='all'||p.cat===active||p.service===active)).sort((a,b)=>(Number(a.homepageOrder)||0)-(Number(b.homepageOrder)||0));
-  grid.innerHTML=list.length?list.map(p=>`<a class="project-card" data-id="${escapeHtml(p.id)}" href="/work/${encodeURIComponent(p.slug)}${DEMO_PREVIEW?'?demo=1':''}" aria-label="View ${escapeHtml(p.title)}"><div class="project-media-wrap">${p.demo?'<span class="demo-image-badge">DEMO PROJECT</span>':''}<img class="project-image" src="${escapeHtml(p.img)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async"></div><div class="project-info"><div><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.type)} · ${escapeHtml(p.year)}</p></div><span class="tag">${p.demo?'DEMO · ':''}${escapeHtml(p.cat.toUpperCase())} ↗</span></div></a>`).join(''):'<div class="public-empty-state"><span>WORK LIBRARY</span><strong>No published projects in this category yet.</strong><p>Try another filter, or return soon for newly published work.</p></div>';
+  const available=projects.filter(project=>project.showOnHomepage!==false);
+  const matches=(project,key)=>key==='all'||project.cat===key||project.service===key;
+  const focusedKey=filters.contains(document.activeElement)?document.activeElement.dataset.k:null;
+  filters.innerHTML=Object.entries(labels)
+    .filter(([key])=>key==='all'||key===active||available.some(project=>matches(project,key)))
+    .map(([key,label])=>`<button type="button" class="filter ${key===active?'active':''}" data-k="${key}" aria-pressed="${key===active}">${label}</button>`).join('');
+  filters.querySelectorAll('button').forEach(button=>{button.onclick=()=>render(button.dataset.k);if(button.dataset.k===focusedKey)button.focus({preventScroll:true})});
+  const list=available.filter(project=>matches(project,active)).sort((a,b)=>(Number(a.homepageOrder)||0)-(Number(b.homepageOrder)||0));
+  const count=document.querySelector('#workResultCount');
+  if(count)count.textContent=list.length+' '+(list.length===1?'project':'projects')+(active!=='all'&&labels[active]?' · '+labels[active]:'');
+  grid.innerHTML=list.length?list.map(p=>`<a class="project-card" data-id="${escapeHtml(p.id)}" href="/work/${encodeURIComponent(p.slug)}${DEMO_PREVIEW?'?demo=1':''}" aria-label="View ${escapeHtml(p.title)}"><div class="project-media-wrap">${p.demo?'<span class="demo-image-badge">DEMO PROJECT</span>':''}<img class="project-image" src="${escapeHtml(p.img)}" alt="${escapeHtml(p.title)}" loading="lazy" decoding="async"></div><div class="project-info"><div><h3>${escapeHtml(p.title)}</h3><p>${[p.type,p.year].filter(Boolean).map(escapeHtml).join(' · ') }</p></div><span class="tag">${p.demo?'DEMO · ':''}${escapeHtml(p.category||labels[p.cat]||p.type)} ↗</span></div></a>`).join(''):'<div class="public-empty-state"><span>WORK LIBRARY</span><strong>No published projects in this category yet.</strong><p>Try another filter, or return soon for newly published work.</p></div>';
 }
 function updateProjectMeta(p){
   const desc=(p?.seoDescription||p?.desc||'Amazon A+, e-commerce creative, branding and digital design by Mahmudul Hassan.').slice(0,160);

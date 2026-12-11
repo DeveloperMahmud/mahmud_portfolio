@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/hero-portrait.png" fetchpriority="high">
-<link rel="stylesheet" href="styles.css?v=20261211-home-links"><link rel="stylesheet" href="/slider-preview.css?v=20261208-1"><link rel="stylesheet" href="/stacked-slider.css?v=20261211-slider-editor&rev=caption"><link rel="stylesheet" href="/typography-system.css?v=20261113-typography-1">
+<link rel="stylesheet" href="styles.css?v=20261211-home-links&rev=library"><link rel="stylesheet" href="/slider-preview.css?v=20261208-1"><link rel="stylesheet" href="/stacked-slider.css?v=20261211-slider-editor&rev=caption-library"><link rel="stylesheet" href="/typography-system.css?v=20261113-typography-1">
 <link rel="stylesheet" href="/homepage-studio-runtime.css?v=20261127-proof-mode-1">
 <link rel="stylesheet" href="editorial-upgrade.css?v=20261207-fit-1">
 <link rel="stylesheet" href="homepage-cinematic-preview.css?v=20261114-scrollbar-1">
@@ -78,7 +78,7 @@
 <section class="brand-strip"><div class="brand-strip-head"><span>SELECTED BRANDS / CLIENT WORK</span><span>SCROLL ↔</span></div><div class="marquee-mask"><div class="brand-track" id="brandTrack"></div></div></section>
 <section class="special-section featured-slider-section" id="special">
   <div class="special-head">
-    <div><span class="kicker">01 / SELECTED WORK</span><h2>Top work.<br><em>Made to move.</em></h2></div>
+    <div><span class="kicker">PROJECT SPOTLIGHT</span><h2>Featured projects.</h2></div>
     <div class="slider-tools"><span class="slider-count" id="featuredCount">01 / 01</span><button class="slider-btn" id="featuredPrev" aria-label="Previous project">←</button><button class="slider-btn" id="featuredNext" aria-label="Next project">→</button></div>
   </div>
   <div class="featured-slider" id="featuredSlider" tabindex="0" aria-label="Selected work slider"></div>
@@ -86,10 +86,10 @@
 <div id="stackedSliderModules" aria-live="off"></div>
 <section class="section work-section" id="work">
   <div class="section-head reveal">
-    <div><span class="kicker">01 / SELECTED WORK</span><h2>Selected work.<br><em>Built with intent.</em></h2></div>
-    <p>A focused mix of Amazon, e-commerce, branding, digital, motion and technical work. Each project can become a full case study.</p>
+    <div><span class="kicker">PORTFOLIO</span><h2>Selected work.</h2></div>
+    <p>Browse by discipline or open a project to see the design in detail.</p>
   </div>
-  <div id="filters" class="filters reveal"></div><p class="reveal" style="margin:22px 0 0"><a class="button" href="/work.html">VIEW FULL ARCHIVE →</a></p>
+  <div class="work-library-tools"><div id="filters" class="filters reveal" role="group" aria-label="Filter projects"></div><a href="/work.html">Full archive ↗</a></div><p id="workResultCount" class="work-result-count" role="status"></p>
   <div id="grid" class="project-grid"></div>
 </section>
 
@@ -99,7 +99,7 @@
     <p id="creativeLabTeaserSummary">Explore practical concept tools for e-commerce visuals, creative planning and production workflows.</p>
   </div>
   <div class="creative-lab-teaser-grid" id="creativeLabTeaserGrid"></div>
-  <a class="button creative-lab-teaser-cta" id="creativeLabTeaserCta" href="/creative-lab">EXPLORE ALL TOOLS <span aria-hidden="true">â†’</span></a>
+  <a class="button creative-lab-teaser-cta" id="creativeLabTeaserCta" href="/creative-lab">EXPLORE ALL TOOLS <span aria-hidden="true">→</span></a>
 </section>
 
 

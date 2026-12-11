@@ -2,6 +2,10 @@
 
 This file records production-facing changes, compatibility notes, verification results, and the Git commit that introduced each release. Newest entries stay at the top.
 
+## 2026-12-12 — হোমপেজে কাজ খোঁজা
+
+Selected work-এ প্রজেক্ট আছে এমন ক্যাটাগরি ও সার্ভিসের ফিল্টার, ফলের সংখ্যা এবং পুরো আর্কাইভের লিংক দেখা যায়। Featured projects ও Selected work-এর শিরোনাম আলাদা করা হয়েছে।
+
 ## 2026-12-12 — প্রজেক্ট কার্ডের ক্যাপশন
 
 হোমপেজের সক্রিয় স্লাইডার কার্ড এবং CMS প্রিভিউতে কাজের সংক্ষিপ্ত বিবরণ দেখা যায়। Projects-এর Slider Description থেকে ক্যাপশন সম্পাদনা করা যায়। ফিল্ড খালি থাকলে বিদ্যমান সাবটাইটেল, deliverables বা description ব্যবহার হয়।
