@@ -129,7 +129,18 @@ router.post('/assistant', async (req,res)=>{
     const contents=[...parsed.data.history.slice(-8),{role:'user',content:parsed.data.message}].map(item=>({role:item.role==='assistant'?'model':'user',parts:[{text:item.content}]}));
     const response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:.35,maxOutputTokens:320}}),signal:AbortSignal.timeout(12000)});
     const payload=await response.json().catch(()=>({}));
-    if(!response.ok){console.warn('Gemini assistant request failed',response.status);return res.status(response.status===429?429:502).json({error:response.status===429?'The assistant is busy right now. Please try again shortly.':'The assistant is temporarily unavailable.'})}
+    if(!response.ok){
+      const providerStatus=response.status;
+      console.warn('Gemini assistant request failed',providerStatus);
+      const statusMessage=providerStatus===401||providerStatus===403
+        ?'Gemini rejected the API key. Check that the Vercel Secret is a Gemini API key and that Preview was redeployed.'
+        :providerStatus===404
+          ?`Gemini model "${model}" is unavailable. Set GEMINI_MODEL to a supported model.`
+          :providerStatus===429
+            ?'The assistant is busy right now. Please try again shortly.'
+            :'The assistant is temporarily unavailable.';
+      return res.status(providerStatus===429?429:502).json({error:statusMessage,code:`AI_UPSTREAM_${providerStatus}`});
+    }
     const answer=payload?.candidates?.[0]?.content?.parts?.map((part:any)=>typeof part?.text==='string'?part.text:'').join('').trim();
     if(!answer)return res.status(502).json({error:'The assistant returned an empty answer.'});
     res.set('Cache-Control','no-store');res.json({answer,model});
