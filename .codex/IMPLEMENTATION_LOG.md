@@ -1588,3 +1588,5 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 2026-12-12 Gemini environment check. Added GET /api/public/assistant/status, which returns only configured boolean, model and provider without exposing the key. Build and 286 Node tests pass. Preview deployment remains protected by Vercel login until Deployment Protection access is allowed.
 
 2026-12-12 Gemini upstream diagnostics. Assistant now returns safe AI_UPSTREAM_401/403/404/429 codes and actionable messages for invalid keys, unavailable models and rate limits. Build and 286 Node tests pass. User-reported generic unavailable error means upstream failed after runtime configuration. Preview access still redirects to Vercel login outside authenticated protection.
+
+2026-12-12 Gemini model migration. Changed the default and .env.example GEMINI_MODEL from gemini-2.5-flash to gemini-3.5-flash-lite. Existing Vercel GEMINI_MODEL Secret or Config must be updated manually to this value, then Preview redeployed. Build and 286 Node tests pass.

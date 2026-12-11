@@ -112,3 +112,7 @@ For future releases, add a new section above the previous release containing:
 ### Gemini environment check — 2026-12-12
 
 Added /api/public/assistant/status for a safe runtime configuration check. It never returns the API key.
+
+### Gemini model migration — 2026-12-12
+
+Updated the default model to gemini-3.5-flash-lite.
