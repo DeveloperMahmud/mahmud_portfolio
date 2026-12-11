@@ -1,0 +1,78 @@
+import {test,expect} from '@playwright/test';
+
+const projects=[
+  {id:'p1',title:'Project One',slug:'project-one',category:'Branding',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'},
+  {id:'p2',title:'Project Two',slug:'project-two',category:'Commerce',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'},
+  {id:'p3',title:'Project Three',slug:'project-three',category:'Campaign',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'},
+  {id:'p4',title:'Project Four',slug:'project-four',category:'Motion',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'}
+];
+
+const modules=[
+  {id:'stack-one',enabled:true,eyebrow:'FIRST COLLECTION',headline:'First project view.',description:'First independent slider.',ctaLabel:'VIEW PROJECTS',ctaUrl:'/work.html',projectIds:['p1','p2','p3'],autoplay:false,loop:true,showDots:true,interval:6,transition:'STACK',order:0},
+  {id:'stack-two',enabled:true,eyebrow:'SECOND COLLECTION',headline:'Second project view.',description:'Second independent slider.',ctaLabel:'VIEW PROJECTS',ctaUrl:'/work.html',projectIds:['p4','p3','p2'],autoplay:false,loop:false,showDots:true,interval:6,transition:'SLIDE',order:1}
+];
+
+async function routePublic(page){
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith('/public/settings'))return route.fulfill({json:{settings:{sliderConfig:{stackedModules:modules}}}});
+    if(path.endsWith('/public/projects'))return route.fulfill({json:{projects}});
+    return route.fulfill({json:{}});
+  });
+}
+
+for(const width of [1280,390])test(`independent stacked sliders remain responsive at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:850});
+  await routePublic(page);
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  const sliders=page.locator('.stack-slider-section');
+  await expect(sliders).toHaveCount(2);
+  await expect(sliders.nth(0).locator('.stack-slider-count')).toHaveText('01 / 03');
+  await expect(sliders.nth(1).locator('.stack-slider-count')).toHaveText('01 / 03');
+  await sliders.nth(0).locator('[data-stack-next]').click();
+  await expect(sliders.nth(0).locator('.stack-slider-count')).toHaveText('02 / 03');
+  await expect(sliders.nth(1).locator('.stack-slider-count')).toHaveText('01 / 03');
+  await expect(sliders.nth(0).locator('.stack-slider-dots button').nth(1)).toHaveAttribute('aria-selected','true');
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  if(process.env.STACKED_SLIDER_SCREENSHOTS)await sliders.first().screenshot({path:`${process.env.STACKED_SLIDER_SCREENSHOTS}/stacked-slider-${width}.png`});
+});
+
+test('CMS keeps sibling slider settings while saving independent modules',async({page})=>{
+  const initial={sliderConfig:{particleConfig:{style:'NEURAL'},stackedModules:modules}};
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith('/auth/me'))return route.fulfill({json:{user:{id:'admin',role:'ADMIN'}}});
+    if(path.endsWith('/admin/maintenance/settings')){
+      if(route.request().method()==='PATCH')Object.assign(initial.sliderConfig,route.request().postDataJSON()?.sliderConfig||{});
+      return route.fulfill({json:{settings:initial}});
+    }
+    if(path.endsWith('/admin/projects'))return route.fulfill({json:{projects}});
+    if(path.endsWith('/admin/maintenance/status'))return route.fulfill({json:{database:true,storage:'configured',counts:{projects:4,content:0,media:0}}});
+    if(path.includes('/admin/maintenance/'))return route.fulfill({json:{testimonials:[],activity:[],inquiries:[],reviews:[]}});
+    return route.fulfill({json:{projects:[],content:[],brands:[],settings:{}}});
+  });
+  await page.goto('/admin.html#admin-maintenance',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-tab="maintenance"]').first().evaluate(element=>element.click());
+  await page.locator('[data-maintenance-tab="slider"]').click();
+  await expect(page.locator('.stack-module-editor')).toHaveCount(2);
+  await page.locator('.stack-module-editor').first().locator('[data-field="ctaUrl"]').fill('/\\external.example');
+  await page.locator('.stack-slider-admin [data-save]').click();
+  await expect(page.locator('.stack-slider-admin-message')).toContainText('same-site path');
+  await page.locator('.stack-module-editor').first().locator('[data-field="ctaUrl"]').fill('/work.html');
+  await page.locator('.stack-module-editor').first().locator('[data-field="headline"]').fill('Updated first project view.');
+  await page.locator('.stack-module-editor').first().locator('[data-project][value="p2"]').locator('..').locator('[data-project-down]').click();
+  const saved=page.waitForRequest(request=>request.method()==='PATCH'&&request.url().endsWith('/admin/maintenance/settings')&&Boolean(request.postDataJSON()?.sliderConfig?.stackedModules));
+  await page.locator('.stack-slider-admin [data-save]').click();
+  const payload=(await saved).postDataJSON();
+  expect(payload.sliderConfig.particleConfig).toEqual({style:'NEURAL'});
+  expect(payload.sliderConfig.stackedModules).toHaveLength(2);
+  expect(payload.sliderConfig.stackedModules[0].headline).toBe('Updated first project view.');
+  expect(payload.sliderConfig.stackedModules[0].projectIds).toEqual(['p1','p3','p2']);
+  expect(payload.sliderConfig.stackedModules[1].headline).toBe('Second project view.');
+  await page.locator('#sliderHeadlineGlobal').evaluate(element=>{element.value='Updated main slider';element.dispatchEvent(new Event('input',{bubbles:true}))});
+  const mainSave=page.waitForRequest(request=>request.method()==='PATCH'&&request.url().endsWith('/admin/maintenance/settings')&&request.postDataJSON()?.sliderConfig?.headline==='Updated main slider');
+  await page.locator('#sliderSettingsForm').evaluate(form=>form.requestSubmit());
+  const mainPayload=(await mainSave).postDataJSON();
+  expect(mainPayload.sliderConfig.stackedModules[0].projectIds).toEqual(['p1','p3','p2']);
+});

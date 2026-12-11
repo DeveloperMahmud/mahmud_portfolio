@@ -65,7 +65,7 @@ test('public motion respects data-saving visitors and admin previews stay live',
   assert.match(adminMotion,/runtime\.refresh\(config,card\)/);
   assert.match(adminMotion,/motion-icons\.js\?v=20261126-live-preview-1/);
   assert.match(adminSeo,/admin-motion\.js\?v=20261126-live-preview-1/);
-  assert.match(adminHtml,/admin-seo\.js\?v=20261126-motion-preview-1/);
+  assert.match(adminHtml,/admin-seo\.js\?v=20261211-health/);
 });
 
 test('admin background remains branded without running the public particle render loop',async()=>{
@@ -76,7 +76,7 @@ test('admin background remains branded without running the public particle rende
   assert.match(background,/classList\.contains\('admin-page'\)/);
   assert.match(background,/host\.dataset\.ambientStatic='true'/);
   assert.match(admin,/Admin ambient background: intentionally static/);
-  assert.match(admin,/neural-bg\.js\?v=20261103-1/);
+  assert.match(admin,/neural-bg\.js\?v=20261211-live/);
   assert.match(admin,/\.admin-page>\.admin-ambient \.ambient-grid\{[^}]*animation:none!important/);
   assert.match(admin,/\.admin-page>\.admin-ambient \.ambient-orb\{[^}]*animation:none!important/);
 });
@@ -153,7 +153,7 @@ test('admin navigation remains discoverable and keyboard accessible on mobile',a
   assert.match(runtime,/id=\"adminMenuToggle\"/);
   assert.match(runtime,/aria-controls=\"adminSidebar\"/);
   assert.match(runtime,/admin-mobile-nav\.css/);
-  assert.match(html,/admin\.js\?v=20261208-tools-1/);
+  assert.match(html,/admin\.js\?v=20261211-workspace-1/);
   assert.match(runtime,/admin-mobile-nav\.css\?v=20261102-1/);
   assert.match(css,/@media\(max-width:1050px\)/);
   assert.match(css,/body\.admin-menu-open \.admin-sidebar\{transform:translateX\(0\)/);
@@ -179,8 +179,8 @@ test('admin destinations use delegated navigation and versioned shell assets',as
   assert.match(runtime,/#admin-/);
   assert.match(runtime,/function openInitialAdminTab\(attempt=0\)/);
   assert.doesNotMatch(runtime,/\$\$\('\.tab'\)\.forEach\(t=>t\.onclick/);
-  assert.match(html,/admin\.js\?v=20261208-tools-1/);
-  assert.match(html,/admin-page-studio\.js\?v=20261208-tools-1/);
+  assert.match(html,/admin\.js\?v=20261211-workspace-1/);
+  assert.match(html,/admin-page-studio\.js\?v=20261211-workspace-1/);
   assert.match(await read('portfolio/admin-page-studio.js'),/20261127-settings-appearance-1/);
   assert.match(html,/admin-navigation-runtime\.js\?v=20261027-4/);
   assert.match(navigation,/dataset\.adminNavBound/);
@@ -439,7 +439,7 @@ test('project and journal workspaces open on their libraries and reveal editors 
   assert.match(styles,/#projectsTab>section:first-child,#contentTab>section:first-child\{display:none\}/);
   assert.match(styles,/\.is-editor-open>section:first-child/);
   assert.match(styles,/\.is-editor-open>section:nth-child\(2\)/);
-  assert.match(html,/admin\.js\?v=20261208-tools-1/);
+  assert.match(html,/admin\.js\?v=20261211-workspace-1/);
   assert.match(html,/styles\.css\?v=20261114-analytics-hero-2/);
 });
 
@@ -734,7 +734,7 @@ test('admin homepage previews stay live and long workspaces expose contextual na
   assert.match(adminUiStyles,/@container site-modules \(max-width:1240px\)/);
   assert.match(loader,/admin-context-index\.js/);
   assert.match(loader,/admin-preview-dock\.js/);
-  assert.match(html,/admin-page-studio\.js\?v=20261208-tools-1/);
+  assert.match(html,/admin-page-studio\.js\?v=20261211-workspace-1/);
   assert.match(capsuleStyles,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(capsuleStyles,/transition:none!important/);
   assert.match(capsuleStyles,/main:not\(#top\)\{padding-top:96px\}/);

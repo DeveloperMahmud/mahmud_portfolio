@@ -6,6 +6,14 @@ import { Prisma } from '@prisma/client';
 import { updateAdminSecurityCache } from '../lib/admin-security.js';
 
 const router = Router();
+const workspaceSchema=z.object({
+  name:z.string().trim().min(1).max(42),
+  subtitle:z.string().trim().max(64)
+}).strict();
+function workspaceIdentity(value:unknown){
+  const result=workspaceSchema.safeParse((value as {workspace?:unknown}|null)?.workspace);
+  return result.success?result.data:{name:'MAHMUDUL',subtitle:'CREATIVE CMS'};
+}
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(8) });
 
 router.post('/login', async (req, res) => {
@@ -20,7 +28,8 @@ router.post('/logout', (_req, res) => { clearSession(res); res.status(204).end()
 router.get('/me', requireAuth, async (_req, res) => {
   const user = await db.user.findUnique({ where: { id: res.locals.user.sub }, select: { id: true, email: true, role: true, active:true, createdAt: true, updatedAt: true } });
   if (!user?.active) return res.status(401).json({ error: 'Session user is unavailable' });
-  res.json({ user });
+  const settings=await db.siteSettings.findFirst({select:{securityConfig:true}});
+  res.set('Cache-Control','no-store').json({user,workspace:workspaceIdentity(settings?.securityConfig)});
 });
 
 router.post('/password', requireAuth, async (req, res) => {
@@ -44,8 +53,49 @@ router.patch('/users/:id',requireAuth,async(req,res)=>{const admin=await require
 const themeSchema=z.object({preset:z.enum(['MIDNIGHT_LIME','GRAPHITE_BLUE','WARM_EDITORIAL','CUSTOM']).default('MIDNIGHT_LIME'),background:z.string().regex(/^#[0-9a-f]{6}$/i).default('#090a09'),panel:z.string().regex(/^#[0-9a-f]{6}$/i).default('#0d0f0e'),text:z.string().regex(/^#[0-9a-f]{6}$/i).default('#f3f4ef'),muted:z.string().regex(/^#[0-9a-f]{6}$/i).default('#8e948d'),accent:z.string().regex(/^#[0-9a-f]{6}$/i).default('#c6ff4c'),grainStyle:z.enum(['FINE','FILM','PAPER','OFF']).default('FINE'),grainOpacity:z.number().min(0).max(.18).default(.045),grainScale:z.number().min(.5).max(3).default(1),headingFont:z.enum(['SPACE_GROTESK','DM_SANS','SYSTEM','EDITORIAL_SERIF']).default('SPACE_GROTESK'),bodyFont:z.enum(['DM_SANS','SPACE_GROTESK','SYSTEM','EDITORIAL_SERIF']).default('DM_SANS'),containerWidth:z.number().int().min(960).max(1600).default(1320),sectionSpacing:z.number().int().min(48).max(180).default(96),radiusBase:z.number().int().min(0).max(40).default(0),motionScale:z.number().min(0).max(2).default(1)}).strict();
 const securitySchema=z.object({adminPath:z.string().regex(/^\/[a-z0-9][a-z0-9-]{5,60}$/).default('/manage-portfolio'),hideCanonicalAdmin:z.boolean().default(false)}).strict();
 const themeDefaults=themeSchema.parse({}),securityDefaults=securitySchema.parse({});
-router.get('/admin-config',requireAuth,async(_req,res)=>{if(!await requireAdminUser(res))return res.status(403).json({error:'Administrator access is required.'});let settings=await db.siteSettings.findFirst();if(!settings)settings=await db.siteSettings.create({data:{}});res.json({theme:{...themeDefaults,...(settings.themeConfig as object||{})},security:{...securityDefaults,...(settings.securityConfig as object||{})}})});
-router.patch('/admin-config',requireAuth,async(req,res)=>{if(!await requireAdminUser(res))return res.status(403).json({error:'Administrator access is required.'});const parsed=z.object({theme:themeSchema.optional(),security:securitySchema.optional()}).refine(value=>value.theme||value.security).safeParse(req.body);if(!parsed.success)return res.status(400).json({error:parsed.error.flatten()});const reserved=new Set(['/admin','/admin.html','/api','/work','/journal','/pages','/health','/page-studio','/homepage-studio']);if(parsed.data.security&&reserved.has(parsed.data.security.adminPath))return res.status(400).json({error:'Choose a different private admin path.'});let settings=await db.siteSettings.findFirst();if(!settings)settings=await db.siteSettings.create({data:{}});const existingTheme=settings.themeConfig&&typeof settings.themeConfig==='object'&&!Array.isArray(settings.themeConfig)?settings.themeConfig as Record<string,unknown>:{};settings=await db.siteSettings.update({where:{id:settings.id},data:{...(parsed.data.theme?{themeConfig:{...existingTheme,...parsed.data.theme} as Prisma.InputJsonValue}:{}),...(parsed.data.security?{securityConfig:parsed.data.security as Prisma.InputJsonValue}:{})}});const security={...securityDefaults,...(settings.securityConfig as object||{})};if(parsed.data.security)updateAdminSecurityCache(security);res.json({theme:{...themeDefaults,...(settings.themeConfig as object||{})},security})});
+type ConfigRow={themeConfig:Prisma.JsonValue;securityConfig:Prisma.JsonValue};
+function adminConfig(settings:ConfigRow){
+  const storedSecurity=settings.securityConfig as Partial<typeof securityDefaults>|null;
+  return {
+    workspace:workspaceIdentity(settings.securityConfig),
+    theme:{...themeDefaults,...(settings.themeConfig as object||{})},
+    security:{
+      adminPath:storedSecurity?.adminPath??securityDefaults.adminPath,
+      hideCanonicalAdmin:storedSecurity?.hideCanonicalAdmin??securityDefaults.hideCanonicalAdmin
+    }
+  };
+}
+
+router.get('/admin-config',requireAuth,async(_req,res)=>{
+  if(!await requireAdminUser(res))return res.status(403).json({error:'Administrator access is required.'});
+  const settings=await db.siteSettings.findFirst()??await db.siteSettings.create({data:{}});
+  res.json(adminConfig(settings));
+});
+
+router.patch('/admin-config',requireAuth,async(req,res)=>{
+  if(!await requireAdminUser(res))return res.status(403).json({error:'Administrator access is required.'});
+  const parsed=z.object({
+    theme:themeSchema.optional(),security:securitySchema.optional(),workspace:workspaceSchema.optional()
+  }).strict().refine(value=>value.theme||value.security||value.workspace).safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:parsed.error.flatten()});
+  const {theme,security,workspace}=parsed.data;
+  const reserved=new Set(['/admin','/admin.html','/api','/work','/journal','/pages','/health','/page-studio','/homepage-studio']);
+  if(security&&reserved.has(security.adminPath))return res.status(400).json({error:'Choose a different private admin path.'});
+  const settings=await db.$transaction(async tx=>{
+    const record=await tx.siteSettings.findFirst({select:{id:true}})??await tx.siteSettings.create({data:{},select:{id:true}});
+    // Read the latest JSON under a row lock so simultaneous identity and security edits both survive.
+    const [current]=await tx.$queryRaw<ConfigRow[]>`SELECT "themeConfig","securityConfig" FROM "SiteSettings" WHERE id=${record.id} FOR UPDATE`;
+    const existingTheme=current.themeConfig as object||{};
+    const privateSettings=current.securityConfig as object||{};
+    return tx.siteSettings.update({where:{id:record.id},data:{
+      ...(theme?{themeConfig:{...existingTheme,...theme} as Prisma.InputJsonValue}:{}),
+      ...(security||workspace?{securityConfig:{...privateSettings,...security,...(workspace?{workspace}:{})} as Prisma.InputJsonValue}:{})
+    }});
+  });
+  const config=adminConfig(settings);
+  if(security)updateAdminSecurityCache(config.security);
+  res.json(config);
+});
 export default router;
 
 export { hashPassword };

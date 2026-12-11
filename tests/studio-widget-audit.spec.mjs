@@ -1,0 +1,178 @@
+import {expect,test} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+
+const pageStudioSource=await readFile(new URL('../src/lib/page-studio.ts',import.meta.url),'utf8');
+const homepageStudioSource=await readFile(new URL('../portfolio/homepage-studio.js',import.meta.url),'utf8');
+const registeredWidgets=[...pageStudioSource.match(/PAGE_STUDIO_WIDGETS=\[([^\]]+)]/s)?.[1].matchAll(/'([A-Z_]+)'/g)||[]].map(match=>match[1]);
+const homepageLibrary=[...homepageStudioSource.match(/const library=\[([\s\S]*?)\n];/)?.[1].matchAll(/\['([A-Z_]+)'/g)||[]].map(match=>match[1]);
+
+const sizes={desktop:{width:1440,height:900},tablet:{width:820,height:980},mobile:{width:390,height:844}};
+const baseStyle={theme:'DEFAULT',align:'LEFT',padding:'MEDIUM',marginTop:0,marginBottom:0,paddingX:0,paddingY:0,borderWidth:0,borderRadius:0,borderColor:'',backgroundColor:'',textColor:'',customClass:'',customCss:''};
+const baseBlock=(type,index)=>({id:`fixture-${index}-${type.toLowerCase()}`,type,widgetVersion:1,enabled:true,data:{},style:{...baseStyle},responsive:{hideDesktop:false,hideTablet:false,hideMobile:false},motion:{enabled:false},children:[]});
+
+function captureRuntimeFailures(page){
+  const failures=[];
+  page.on('pageerror',error=>failures.push(`pageerror: ${error.message}`));
+  page.on('console',message=>{if(message.type()==='error'&&!/Failed to load resource|ERR_BLOCKED_BY_CLIENT/.test(message.text()))failures.push(`console: ${message.text()}`)});
+  return failures;
+}
+
+async function expectNoPageOverflow(page,context='page'){
+  const dimensions=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
+  expect(dimensions.document,`${context} document overflow: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport+1);
+  expect(dimensions.body,`${context} body overflow: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport+1);
+}
+
+function pageStudioBootstrap(){
+  const updatedAt='2026-12-11T10:00:00.000Z';
+  return {
+    systemEnabled:true,schemaVersion:3,
+    widgetRegistry:registeredWidgets.map(type=>({type,version:1,group:'AUDIT',label:type.replaceAll('_',' '),description:`${type} audit widget`})),
+    config:{cmsEnabled:true,publicEnabled:false,customPathsEnabled:false,maxRevisions:25,maxBlocks:120,freeTierMode:true,maxUploadBytes:4_000_000,remoteCacheMinutes:30},
+    permissions:{editContent:true,manageGlobalControls:true},
+    pages:[{id:'audit-page',title:'All widget audit',slug:'all-widget-audit',path:'/pages/all-widget-audit',status:'DRAFT',visibility:'PUBLIC',templateKey:'blank',blocks:[],hideNavigation:false,seoTitle:'',seoDescription:'',ogImage:'',noIndex:true,noFollow:true,includeSitemap:false,scheduledAt:null,updatedAt,taxonomy:[]}],
+    templates:[],reusableBlocks:[],taxonomy:[],navigationPresets:[],embedSources:[],media:[],
+    dynamic:{projects:[],content:[],brands:[],testimonials:[],creativeTools:{catalog:[],references:[]},settings:{siteName:'Studio audit',socialLinks:[]}},
+    usage:{mediaAssets:0,mediaBytes:0,configuredMediaQuota:1_073_741_824},limits:{blobWritesOnPageSave:0,mediaCopiedOnDuplicate:false}
+  };
+}
+
+function homepageStudioBootstrap(){
+  const layout={version:1,blocks:[{id:'home-hero',type:'HOME_SECTION',widgetVersion:1,enabled:true,data:{sectionKey:'hero',label:'Hero'},children:[]}]};
+  return {
+    state:{live:false,draft:layout,published:null,updatedAt:null,publishedAt:null},permissions:{editContent:true},embedSources:[],
+    resolvedSections:{hero:{source:'AUDIT FIXTURE',managerLabel:'OPEN',managerUrl:'#',fields:{eyebrow:'AUDIT',leadText:'I DESIGN',phrases:'RESPONSIVE SYSTEMS.',description:'A safe loopback fixture.',primaryLabel:'EXPLORE',primaryUrl:'#work',secondaryLabel:'CONTACT',secondaryUrl:'#contact',image:'/assets/home-hero-default.png'}}},
+    projects:[{id:'project-1',title:'Responsive project',slug:'responsive-project',category:'Web / Digital',coverImage:'/assets/demo-web.svg',homepageImage:'/assets/demo-web.svg',projectSubtitle:'A representative published project.',resultMetrics:[]}],
+    brands:[{id:'brand-1',name:'Audit brand',logoAsset:'/assets/demo-brand.svg',logoDark:'/assets/demo-brand.svg',url:'#',industry:'DIGITAL'}],
+    settings:{siteName:'Studio audit',socialLinks:[{label:'LinkedIn',url:'https://www.linkedin.com/',visible:true}],aboutConfig:{},email:'hello@example.com',availability:'AVAILABLE',availabilityLabel:'AVAILABLE FOR SELECT PROJECTS'}
+  };
+}
+
+test.describe('Page Studio production renderer',()=>{
+  for(const [name,viewport] of Object.entries(sizes))test(`renders every registered widget without ${name} overflow`,async({page})=>{
+    await page.setViewportSize(viewport);
+    const failures=captureRuntimeFailures(page);
+    await page.goto('/widget-qa.html',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('#qaStatus')).toContainText(`${registeredWidgets.length} widget types`);
+    await expect(page.locator('#qaIndex span')).toHaveCount(registeredWidgets.length);
+    const indexed=await page.locator('#qaIndex span').allTextContents();
+    expect(indexed).toEqual(registeredWidgets);
+    const rendered=await page.locator('#pageStudioRoot [data-widget]').evaluateAll(nodes=>[...new Set(nodes.map(node=>node.getAttribute('data-widget')))]);
+    expect(rendered.sort()).toEqual([...registeredWidgets].sort());
+    await expectNoPageOverflow(page,`widget QA ${name}`);
+    expect(failures).toEqual([]);
+  });
+
+  test('keeps interactive widgets operable',async({page})=>{
+    await page.setViewportSize(sizes.desktop);
+    const failures=captureRuntimeFailures(page);
+    await page.goto('/widget-qa.html',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('#qaStatus')).toContainText(`${registeredWidgets.length} widget types`);
+
+    const category=page.locator('[data-project-filter] [data-filter]').nth(1);
+    await category.click();
+    await expect(category).toHaveClass(/active/);
+    const hiddenProjects=await page.locator('[data-project-filter] [data-project-category][hidden]').count();
+    expect(hiddenProjects).toBeGreaterThan(0);
+
+    const explorer=page.locator('[data-project-explorer]').first();
+    const secondTab=explorer.locator('[data-explorer-tab]').nth(1);
+    await secondTab.click();
+    await expect(secondTab).toHaveAttribute('aria-selected','true');
+    await secondTab.press('ArrowRight');
+    await expect(explorer.locator('[data-explorer-tab]').nth(2)).toHaveAttribute('aria-selected','true');
+
+    const comparison=page.locator('[data-before-after]').first();
+    await comparison.locator('input[type="range"]').fill('72');
+    await expect(comparison.locator('[data-compare-value]')).toHaveText('72%');
+
+    const carousel=page.locator('[data-ps-testimonials]').first();
+    await carousel.locator('[data-ps-next]').click();
+    await expect(carousel.locator('[data-ps-counter]')).toHaveText(/02 \/ 03/);
+    await carousel.locator('[data-ps-pause]').click();
+    await expect(carousel.locator('[data-ps-pause]')).toHaveAttribute('aria-pressed','true');
+    expect(failures).toEqual([]);
+  });
+});
+
+test('Page Studio editor can add and preview every registered widget',async({page})=>{
+  await page.setViewportSize(sizes.desktop);
+  const failures=captureRuntimeFailures(page),bootstrap=pageStudioBootstrap();
+  await page.route('**/api/admin/page-studio/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(route.request().url().endsWith('/bootstrap')?bootstrap:{})}));
+  await page.goto('/page-studio.html',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#widgetLibrary .widget-card')).toHaveCount(registeredWidgets.length);
+  const exposed=await page.locator('#widgetLibrary .widget-card').evaluateAll(nodes=>nodes.map(node=>node.dataset.widgetType));
+  expect(exposed).toEqual(registeredWidgets);
+
+  for(const type of registeredWidgets){
+    await page.locator(`#widgetLibrary [data-widget-type="${type}"]`).click();
+    await page.locator('#deselectBlock').click();
+  }
+
+  await page.locator('#toggleStudioNavigator').click();
+  expect(await page.locator('#studioNavigatorList [data-navigate-block]').count()).toBeGreaterThanOrEqual(registeredWidgets.length);
+  const frame=page.frameLocator('#studioCanvas');
+  expect(await frame.locator('#pageStudioRoot [data-widget]').count()).toBeGreaterThanOrEqual(registeredWidgets.length);
+  const previewed=await frame.locator('#pageStudioRoot [data-widget]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-widget')));
+  expect([...new Set(previewed)].sort()).toEqual([...registeredWidgets].sort());
+
+  for(const device of ['tablet','mobile','desktop']){
+    await page.locator(`[data-device="${device}"]`).click();
+    await expect(page.locator('#canvasViewport')).toHaveAttribute('data-device',device);
+    await expect(frame.locator('#pageStudioRoot')).toHaveAttribute('data-device',device);
+  }
+  await expectNoPageOverflow(page,'Page Studio editor desktop');
+  expect(failures).toEqual([]);
+});
+
+test('Homepage Studio adds every library module and previews each device',async({page})=>{
+  await page.setViewportSize(sizes.desktop);
+  const failures=captureRuntimeFailures(page),bootstrap=homepageStudioBootstrap();
+  await page.route('**/api/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(route.request().url().endsWith('/api/admin/page-studio/homepage-studio')?bootstrap:{})}));
+  await page.goto('/homepage-studio.html',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#blockLibrary [data-add]')).toHaveCount(homepageLibrary.length);
+  expect(await page.locator('#blockLibrary [data-add]').evaluateAll(nodes=>nodes.map(node=>node.dataset.add))).toEqual(homepageLibrary);
+
+  for(const type of homepageLibrary)await page.locator(`#blockLibrary [data-add="${type}"]`).click();
+  await expect(page.locator('#structureTree [data-block]')).toHaveCount(homepageLibrary.length+1);
+  const editorBlockIds=await page.locator('#structureTree [data-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.block));
+  expect(new Set(editorBlockIds).size).toBe(homepageLibrary.length+1);
+
+  const frame=page.frameLocator('#homepagePreview');
+  await expect(frame.locator('body')).toHaveClass(/homepage-studio-preview/);
+  await expect(frame.locator('[data-home-studio-block]')).toHaveCount(homepageLibrary.length+1);
+  const previewBlockIds=await frame.locator('[data-home-studio-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.homeStudioBlock));
+  expect(previewBlockIds.sort()).toEqual([...editorBlockIds].sort());
+  for(const device of ['tablet','mobile','desktop']){
+    await page.locator(`[data-device="${device}"]`).click();
+    await expect(page.locator('#previewViewport')).toHaveAttribute('data-device',device);
+    await expect(page.locator('#previewLabel')).toContainText(device.toUpperCase());
+  }
+  await expectNoPageOverflow(page,'Homepage Studio editor desktop');
+  expect(failures).toEqual([]);
+});
+
+for(const [name,viewport] of Object.entries(sizes))test(`homepage remains responsive at ${name} viewport`,async({page})=>{
+  await page.setViewportSize(viewport);
+  const failures=captureRuntimeFailures(page);
+  await page.route('**/api/**',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
+  await page.goto('/?homepage-studio-preview=1',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('body')).toHaveClass(/homepage-studio-preview/);
+  await expectNoPageOverflow(page,`homepage ${name}`);
+  expect(failures).toEqual([]);
+});
+
+for(const [name,viewport] of Object.entries(sizes))test(`public homepage renders real content at ${name} viewport`,async({page})=>{
+  await page.setViewportSize(viewport);
+  const failures=captureRuntimeFailures(page);
+  await page.route('**/api/**',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#header')).toBeVisible();
+  await expect(page.locator('#header .brand')).toHaveAccessibleName(/Mahmudul Hassan home/i);
+  await expect(page.locator('.hero-title')).toContainText('I DESIGN');
+  await expect(page.locator('#work h2')).toContainText('Selected work');
+  await expect(page.locator('#services h2')).toContainText('One creative');
+  await expect(page.locator('#contact h2')).toContainText('Have a question');
+  await expectNoPageOverflow(page,`public homepage ${name}`);
+  expect(failures).toEqual([]);
+});

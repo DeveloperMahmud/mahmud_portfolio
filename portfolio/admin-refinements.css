@@ -1,0 +1,71 @@
+#cms .admin-brand { overflow-wrap:anywhere }
+#workspaceIdentity { margin:18px 0 }
+#workspaceIdentity form,.font-pair {
+  display:flex; flex-wrap:wrap; align-items:end; gap:14px;
+}
+#workspaceIdentity label,.font-pair label {
+  display:grid; gap:7px; flex:1 1 210px; min-width:0; margin:0;
+  color:#c9d0c9; font-size:14px; letter-spacing:normal;
+}
+#workspaceIdentity :is(input,button),.font-pair select {
+  box-sizing:border-box; min-height:46px; margin:0; max-width:100%;
+}
+#workspaceIdentity [role=status] { color:var(--lime); margin:12px 0 }
+#cms .email-setup { grid-template-columns:minmax(0,1fr); align-content:center }
+#cms .email-setup button { justify-self:start }
+#cms .control-switch input {
+  appearance:none; opacity:0!important; background:none!important; border:0!important;
+}
+#siteTypography { margin:24px 0 16px; scroll-margin:24px }
+#siteTypography .font-pair { margin:16px 0 }
+#siteTypography #themeSwatch { border-radius:12px; padding:clamp(18px,3vw,36px); overflow-wrap:anywhere }
+#siteTypography #themeSwatch strong { font-family:var(--font-heading); line-height:1.12 }
+#siteTypography #themeSwatch p {
+  font:400 17px/1.6 var(--font-body); max-width:48ch; color:var(--theme-preview-text); margin:12px 0 0;
+}
+#siteTypography #themeSwatch span { font-size:12px }
+#maintenanceBackground .background-preview {
+  height:clamp(230px,35vh,410px); isolation:isolate; border-radius:12px;
+  background:#0b100c; margin-bottom:10px;
+}
+#maintenanceBackground .background-preview canvas {
+  display:block; position:absolute; inset:0; opacity:1; z-index:0; pointer-events:none;
+}
+#maintenanceBackground .background-preview span {
+  position:absolute; inset:auto auto 10px 10px; transform:none; pointer-events:none;
+  background:#090c09db; color:#eef2ed; padding:7px 10px; border-radius:6px;
+  font:500 13px/1.4 var(--cms-body); letter-spacing:normal;
+}
+#maintenanceTestimonials .admin-grid { align-items:start; grid-template-columns:minmax(0,2fr) minmax(0,3fr) }
+#maintenanceTestimonials .panel { min-width:0; align-self:start }
+#maintenanceTestimonials #testimonialList {
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:start; margin-top:14px;
+}
+#testimonialList > .notice:only-child {
+  margin:0; padding:20px; border:1px dashed #454f45; border-radius:10px; color:#c6cec5;
+}
+#testimonialList .testimonial-admin-card { overflow-wrap:anywhere }
+#activityList { display:grid; grid-template-columns:minmax(0,1fr); gap:12px }
+#activityList ol { list-style:none; padding:0; margin:0 }
+#activityList li {
+  display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;
+  border-bottom:1px solid var(--line); padding:16px 0; overflow-wrap:anywhere;
+}
+#activityList small,#activityList time { display:block; color:#aeb8ad; font-size:14px; line-height:1.5 }
+#activityList strong { font-size:16px; text-transform:capitalize }
+#inquiryList .inbox-entry header { padding-bottom:12px; border-bottom:1px solid var(--line) }
+#inquiryList .inbox-entry header small { margin-top:4px }
+#inquiryList .inbox-entry dl { background:#171c18; border:0; border-radius:10px; padding:14px 16px }
+#inquiryList .inbox-entry details { border-top:1px solid var(--line); padding-top:6px }
+#inquiryList .inbox-entry a { color:var(--lime); border-color:#647d3a }
+@container (max-width:960px) {
+  #maintenanceTestimonials .admin-grid { grid-template-columns:minmax(0,1fr) }
+  #maintenanceTestimonials .admin-grid > .panel:has(#testimonialList) { order:-1 }
+}
+
+#maintenanceBackground .background-preview::after { content:none }
+#inquiryList .inbox-entry[hidden] { display:none }
+#inquiryList .inbox-filters { display:flex; align-items:end; gap:16px; flex-wrap:wrap }
+#inquiryList .inbox-filters label { display:grid; gap:6px; margin:0 }
+#inquiryList .inbox-filters small { padding-bottom:12px; color:#bbc7b9 }
+#testimonialList [data-new-testimonial] { justify-self:start; margin-top:8px }

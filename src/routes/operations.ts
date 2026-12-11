@@ -62,7 +62,18 @@ router.get('/health',async(_req,res)=>{
   res.json({checks,checkedAt,release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||null,deployment:process.env.VERCEL_ENV||null});
 });
 
-router.get('/backups',async(_req,res)=>res.json({backups:await db.backupRecord.findMany({orderBy:{createdAt:'desc'},take:25,select:{id:true,formatVersion:true,status:true,checksum:true,includedData:true,recordCounts:true,requestedById:true,includesPrivateData:true,createdAt:true,completedAt:true,expiresAt:true,payload:true}}).then(rows=>rows.map(({payload,...row})=>({...row,downloadable:Boolean(payload)})))}));
+router.get('/backups',async(_req,res)=>{
+  // The history view only needs metadata, even for large recovery snapshots.
+  const backups=await db.$queryRaw`
+    SELECT "id", "formatVersion", "status", "checksum", "includedData", "recordCounts",
+           "requestedById", "includesPrivateData", "createdAt", "completedAt", "expiresAt",
+           COALESCE("expiresAt" <= NOW(), FALSE) AS "expired",
+           ("payload" IS NOT NULL AND "payload" <> 'null'::jsonb
+             AND ("expiresAt" IS NULL OR "expiresAt" > NOW())) AS "downloadable"
+    FROM "BackupRecord" ORDER BY "createdAt" DESC LIMIT 25
+  `;
+  res.json({backups});
+});
 router.get('/backups/:id/download',async(req,res)=>{const row=await db.backupRecord.findUnique({where:{id:req.params.id}});if(!row?.payload)return res.status(404).json({error:'Stored recovery payload is unavailable.'});if(row.expiresAt&&row.expiresAt<new Date())return res.status(410).json({error:'Stored recovery payload has expired.'});res.setHeader('Content-Type','application/json');res.setHeader('Content-Disposition',`attachment; filename="pre-restore-${row.createdAt.toISOString().replace(/[:.]/g,'-')}.json"`);res.send(JSON.stringify(row.payload,null,2));});
 router.post('/backups/export',async(req,res)=>{
   if(!await featureEnabled('backupExport'))return res.status(503).json({error:'Backup export is disabled in Control Center.'});

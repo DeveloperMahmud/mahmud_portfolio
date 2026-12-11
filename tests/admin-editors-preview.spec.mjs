@@ -1,5 +1,16 @@
 import {test,expect} from '@playwright/test';
 
+test('global typography reaches public content',async({page})=>{
+  await page.route('**/api/**',route=>route.fulfill({json:{
+    settings:{themeConfig:{headingFont:'EDITORIAL_SERIF',bodyFont:'SYSTEM'}},projects:[],brands:[],testimonials:[]
+  }}));
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('html')).toHaveAttribute('data-theme-tokens','ready');
+  await expect(page.locator('main h1').first()).toHaveCSS('font-family',/Georgia/);
+  await expect(page.locator('#work h2').first()).toHaveCSS('font-family',/Georgia/);
+  await expect(page.locator('body')).toHaveCSS('font-family',/system-ui/);
+});
+
 const settings={skillsConfig:[
   {id:'tool-1',kind:'TOOL',name:'Photoshop',category:'Creative / Design',visible:true,featured:true,sortOrder:1},
   {id:'core-1',kind:'CORE',name:'Visual hierarchy',category:'Creative / Design',visible:true,featured:true,sortOrder:2}
@@ -34,6 +45,8 @@ for(const width of [1280,390])test(`skills, slider and testimonials ${width}`,as
   await openSettings(page,width);
   await page.locator('[data-maintenance-tab="skills"]').click();
   await expect(page.locator('#skillLibraryFilters')).toBeVisible();
+  await expect(page.locator('.skill-admin-item')).toHaveCount(1);
+  await expect(page.locator('.skill-admin-item')).toContainText('Photoshop');
   await expect(page.locator('[data-skill-filter="CORE"] span')).toHaveText('1');
   await page.locator('[data-skill-filter="CORE"]').click();
   await expect(page.locator('.skill-admin-item')).toHaveCount(1);

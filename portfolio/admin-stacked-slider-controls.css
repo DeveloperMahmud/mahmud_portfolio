@@ -1,0 +1,32 @@
+.stack-project-option > span:first-of-type {
+  flex: 1;
+}
+
+.stack-project-order {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.stack-project-order button {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #465047;
+  border-radius: 5px;
+  background: #151a16;
+  color: #f2f5f1;
+  cursor: pointer;
+}
+
+.stack-project-order button:is(:hover, :focus-visible) {
+  border-color: var(--lime);
+  color: var(--lime);
+  outline: none;
+}
+
+.stack-project-option:has([data-project]:not(:checked)) .stack-project-order {
+  visibility: hidden;
+}

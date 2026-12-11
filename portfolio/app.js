@@ -126,6 +126,7 @@ const demoSocialLinks=[{label:'LinkedIn',url:'https://www.linkedin.com/in/demo-p
 function ensureDemoPreviewBanner(){if(!DEMO_PREVIEW)return;document.querySelectorAll('main>section').forEach(section=>section.hidden=false);if(document.querySelector('.demo-preview-banner'))return;const bar=document.createElement('div');bar.className='demo-preview-banner';bar.innerHTML='<strong>ADMIN DEMO PREVIEW</strong><span>All homepage modules are visible here with safe sample content where published data is missing. Nothing is written to the database.</span><nav><a href="/?demo=1">HOME PREVIEW</a><a href="/work.html?demo=1">WORK PREVIEW</a><a href="/blog.html?demo=1">JOURNAL PREVIEW</a><a href="/">EXIT PREVIEW</a></nav>';document.body.prepend(bar);document.body.classList.add('demo-preview-active')}
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+(function loadStackedSliders(){if(document.querySelector('#stackedSliderModules')&&!document.querySelector('script[data-stacked-sliders]')){const script=document.createElement('script');script.src='/stacked-slider.js?v=20261211-1';script.defer=true;script.dataset.stackedSliders='';document.head.appendChild(script)}})();
 if(new URLSearchParams(location.search).get('slider-preview')==='1')document.body.classList.add('slider-preview-only');
 const grid=$('#grid'),filters=$('#filters'),modal=$('#modal'),modalContent=$('#modal-content');
 function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]||m))}

@@ -224,6 +224,72 @@ test('moderator health remains read-only',async({page})=>{
   await expect(page.locator('#dashboardStatus button')).toHaveCount(0);
 });
 
+for(const width of [1586,390])test('live settings and recovery '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await dashboard(page);
+  const open=selector=>page.locator(selector).first().evaluate(el=>el.click());
+  const capture=async(name,selector)=>{
+    if(process.env.DASHBOARD_SCREENSHOTS)await page.locator(selector).first().screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/'+name+width+'.png'});
+  };
+  await open('[data-tab="control-center"]');
+  await expect(page.locator('[data-open-email]')).toBeVisible();
+  await expect(page.locator('.email-setup input')).toHaveCount(0);
+  await page.route('**/auth/admin-config',route=>route.request().method()==='PATCH'
+    ?route.fulfill({json:route.request().postDataJSON()}):route.fallback());
+  await page.fill('#workspaceName','Example team');
+  await page.fill('#workspaceSubtitle','Studio');
+  await page.locator('#workspaceIdentity form button').click();
+  await expect(page.locator('.admin-brand').first()).toContainText('Example team');
+  await capture('identity','#workspaceIdentity');
+  await page.locator('[data-open-type]').click();
+  await expect(page.locator('#siteTypography')).toBeVisible();
+  await page.selectOption('#themeHeadingFont','EDITORIAL_SERIF');
+  await expect(page.locator('#themeSwatch strong')).toHaveCSS('font-family',/Georgia|serif/i);
+  await capture('fonts','#siteTypography');
+  await open('[data-maintenance-tab="background"]');
+  const canvas=page.locator('.background-preview canvas');
+  await canvas.scrollIntoViewIfNeeded();
+  const pixels=()=>canvas.evaluate(c=>c.toDataURL());
+  const initial=await pixels();
+  await expect.poll(async()=>await pixels()!==initial).toBe(true);
+  await page.getByRole('button',{name:'Pause preview'}).click();
+  const paused=await pixels();
+  await page.locator('#particleLineOpacity').evaluate(el=>{el.value='.45';el.dispatchEvent(new Event('input',{bubbles:true}))});
+  expect(await pixels()!==paused).toBe(true);
+  await page.locator('.background-preview').hover({position:{x:20,y:30}});
+  await expect(canvas).not.toHaveCSS('transform','none');
+  await capture('particles','.background-preview');
+  await open('[data-maintenance-tab="activity"]');
+  await expect(page.locator('#activityList li')).not.toHaveCount(0);
+  await page.locator('#activityList input').fill('unmatched-filter');
+  await expect(page.locator('#activityList li')).toHaveCount(0);
+  await page.locator('#activityList input').fill('');
+  await capture('activity','#activityList');
+  await open('[data-maintenance-tab="testimonials"]');
+  await expect(page.locator('#testimonialList')).toContainText('No testimonials yet');
+  await capture('emptyTestimonials','#testimonialList');
+  await page.route('**/operations/health',route=>route.fulfill({status:503,json:{error:'Unavailable'}}));
+  await open('[data-tab="operations"]');
+  await expect(page.locator('#opsHealth')).toContainText('unavailable');
+  await page.route('**/operations/health',route=>route.fulfill({json:{checks:[{service:'Database',status:'OK',message:'Connected'}],checkedAt:new Date().toISOString()}}));
+  await page.route('**/operations/errors',route=>route.fulfill({json:{incidents:[]}}));
+  await page.locator('#opsRefresh').click();
+  await expect(page.locator('#opsHealth')).toContainText('Connected');
+  await page.route('**/operations/backups',route=>route.fulfill({json:{backups:[{
+    id:'expired',status:'COMPLETE',createdAt:new Date().toISOString(),expired:true,downloadable:false
+  }]}}));
+  await page.locator('#opsRefresh').click();
+  await open('[data-ops-pane="backup"]');
+  await expect(page.locator('#backupHistory')).toContainText('Recovery copy expired');
+  await expect(page.locator('#backupHistory a')).toHaveCount(0);
+  await page.route('**/operations/backups/validate',route=>route.fulfill({json:{counts:{projects:1},conflicts:{}}}));
+  await page.locator('#operationsBackupFile').setInputFiles({name:'example.json',mimeType:'application/json',buffer:Buffer.from('{"example":true}')});
+  await expect(page.locator('#operationsRestoreBackup')).toBeEnabled();
+  await page.locator('#operationsBackupFile').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('invalid')});
+  await expect(page.locator('#backupValidation')).toContainText('Validation failed');
+  await expect(page.locator('#operationsRestoreBackup')).toBeDisabled();
+});
+
 for(const width of [1586,390])test('admin refinements '+width,async({page})=>{
   await page.setViewportSize({width,height:900});
   await dashboard(page);
