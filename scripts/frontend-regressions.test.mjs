@@ -833,6 +833,7 @@ test('Gemini portfolio assistant stays server-keyed and context-limited',async()
   assert.match(route,/GEMINI_API_KEY/);
   assert.match(route,/GEMINI_MODEL/);
   assert.match(route,/AI_NOT_CONFIGURED/);
+  assert.match(route,/x-goog-api-key/);
   assert.match(route,/status===429\?429:502/);
   assert.match(route,/Never invent clients/);
   assert.match(route,/siteSettings\.findFirst/);
