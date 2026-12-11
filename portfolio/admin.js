@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-(function loadStackedSliderEditor(){if(!document.querySelector('link[data-stacked-slider-admin]')){for(const href of ['/admin-stacked-slider.css?v=20261211-1','/admin-stacked-slider-controls.css?v=20261211-1']){const link=document.createElement('link');link.rel='stylesheet';link.href=href;link.dataset.stackedSliderAdmin='';document.head.appendChild(link)}}if(!document.querySelector('script[data-stacked-slider-admin]')){const script=document.createElement('script');script.src='/admin-stacked-slider.js?v=20261211-content';script.defer=true;script.dataset.stackedSliderAdmin='';document.head.appendChild(script)}})();
+(function loadStackedSliderEditor(){if(!document.querySelector('link[data-stacked-slider-admin]')){for(const href of ['/admin-stacked-slider.css?v=20261211-slider-editor','/admin-stacked-slider-controls.css?v=20261211-slider-editor']){const link=document.createElement('link');link.rel='stylesheet';link.href=href;link.dataset.stackedSliderAdmin='';document.head.appendChild(link)}}if(!document.querySelector('script[data-stacked-slider-admin]')){const script=document.createElement('script');script.src='/admin-stacked-slider.js?v=20261211-slider-editor';script.defer=true;script.dataset.stackedSliderAdmin='';document.head.appendChild(script)}})();
 
 // Subtle admin background motion — pointer + scroll responsive, independent of public-site JS.
 (function initAdminAmbientMotion(){
@@ -27,7 +27,29 @@ async function api(path,opt={}){const headers={...(opt.body instanceof FormData?
 async function uploadImage(file){if(!file)return null;const max=25*1024*1024;if(file.size>max)throw new Error('Image is larger than 25 MB.');const r=await fetch('/api/admin/media/upload',{method:'POST',credentials:'include',headers:{'Content-Type':file.type,'X-Filename':file.name},body:file});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Image upload failed');return d}
 async function uploadSheet(file,kind){if(!file)throw new Error('Choose a CSV/XLS/XLSX file first.');const max=20*1024*1024;if(file.size>max)throw new Error('Sheet is larger than 20 MB.');const r=await fetch('/api/admin/import/'+kind,{method:'POST',credentials:'include',headers:{'Content-Type':file.type||'application/octet-stream','X-Filename':file.name},body:file});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Sheet import failed');return d}
 async function importGoogleSheet(url,kind){const d=await api('/admin/import/'+kind,{method:'POST',body:JSON.stringify({googleSheetUrl:url})});return d}
-async function boot(){try{const session=await api('/auth/me');window.applyCmsIdentity?.(session.workspace);document.body.dataset.panelOwner=session.user?.id||'';currentCmsRole=String(session.user?.role||'VIEWER').toUpperCase();$('#loginPanel').classList.add('hidden');$('#cms').classList.remove('hidden');document.body.classList.add('cms-workspace-active');applyRoleAccess();if(!window.__roleAccessObserver&&$('#cms')){window.__roleAccessObserver=new MutationObserver(applyRoleAccess);window.__roleAccessObserver.observe($('#cms'),{childList:true,subtree:true})}await load();applyRoleAccess();return true}catch(e){document.body.classList.remove('cms-workspace-active');return false}}
+function openLinkedSlider(){
+  const key=new URLSearchParams(location.search).get('editSlider');
+  if(!key||currentCmsRole!=='ADMIN')return;
+  document.querySelector('[data-tab="maintenance"]')?.click();
+  switchMaintenancePanel('slider');
+  const form=document.querySelector('#sliderSettingsForm');
+  if(!form)return;
+  const reveal=()=>{
+    const editors=[...form.querySelectorAll('.stack-module-editor')];
+    const target=editors.find(editor=>editor.dataset.id===key)||(key==='selected-work'?editors[0]:null);
+    if(!target)return false;
+    editors.forEach(editor=>editor.open=editor===target);
+    target.querySelector('summary')?.focus();
+    target.scrollIntoView({block:'start'});
+    return true;
+  };
+  if(!reveal()){
+    const observer=new MutationObserver(()=>{if(reveal())observer.disconnect()});
+    observer.observe(form,{subtree:true,childList:true});
+    setTimeout(()=>observer.disconnect(),30000);
+  }
+}
+async function boot(){try{const session=await api('/auth/me');window.applyCmsIdentity?.(session.workspace);document.body.dataset.panelOwner=session.user?.id||'';currentCmsRole=String(session.user?.role||'VIEWER').toUpperCase();$('#loginPanel').classList.add('hidden');$('#cms').classList.remove('hidden');document.body.classList.add('cms-workspace-active');applyRoleAccess();if(!window.__roleAccessObserver&&$('#cms')){window.__roleAccessObserver=new MutationObserver(applyRoleAccess);window.__roleAccessObserver.observe($('#cms'),{childList:true,subtree:true})}await load();applyRoleAccess();openLinkedSlider();return true}catch(e){document.body.classList.remove('cms-workspace-active');return false}}
 async function load(){try{const [p,b,c]=await Promise.all([api('/admin/projects'),api('/admin/brands'),api('/admin/content')]);projects=p.projects;brands=b.brands;contentItems=c.content;renderProjects();renderBrands();renderContent();renderImportStats();applyRoleAccess();loadDashboard().catch(()=>{})}catch(e){$('#cms').insertAdjacentHTML('afterbegin',`<div class="panel error" style="margin-bottom:20px">CMS data could not be loaded: ${esc(e.message)}</div>`);throw e}}
 async function refreshAdminCollection(kind){
   const config=kind==='projects'

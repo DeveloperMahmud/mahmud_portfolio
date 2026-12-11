@@ -7,3 +7,17 @@
 @media(max-width:600px){.stack-slider-section{padding:92px 5vw 64px}.stack-slider-shell{gap:28px;padding:20px;border-radius:16px}.stack-slider-copy{display:block}.stack-slider-copy h2{font-size:clamp(37px,12vw,54px)}.stack-slider-copy>a{margin-top:20px}.stack-slider-stage{height:min(115vw,470px)}.stack-slide-card{width:76%;height:84%;border-radius:16px;transform:translate(-50%,-50%) translateX(calc(var(--offset)*32%)) rotate(calc(var(--offset)*5deg)) scale(calc(1 - var(--offset-abs)*.08))}.stack-slide-card[data-offset="-2"],.stack-slide-card[data-offset="2"]{opacity:0}.stack-slider-controls{right:0}.stack-slider-dots{left:0}}
 .stack-slider-controls button:disabled{cursor:not-allowed;opacity:.35}
 @media(prefers-reduced-motion:reduce){.stack-slide-card{transition:none!important}.stack-slider-dots button{transition:none!important}}
+
+.stack-slider-copy > a[data-edit-slider] {
+  display: block;
+  width: fit-content;
+  grid-column: 1 / -1;
+  grid-row: auto;
+  margin: 12px 0 0;
+  padding: 6px 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

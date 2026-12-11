@@ -43,6 +43,8 @@ test('CMS keeps sibling slider settings while saving independent modules',async(
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
     if(path.endsWith('/auth/me'))return route.fulfill({json:{user:{id:'admin',role:'ADMIN'}}});
+    if(path.endsWith('/public/settings'))return route.fulfill({json:{settings:initial}});
+    if(path.endsWith('/public/projects'))return route.fulfill({json:{projects}});
     if(path.endsWith('/admin/maintenance/settings')){
       if(route.request().method()==='PATCH')Object.assign(initial.sliderConfig,route.request().postDataJSON()?.sliderConfig||{});
       return route.fulfill({json:{settings:initial}});
@@ -52,9 +54,10 @@ test('CMS keeps sibling slider settings while saving independent modules',async(
     if(path.includes('/admin/maintenance/'))return route.fulfill({json:{testimonials:[],activity:[],inquiries:[],reviews:[]}});
     return route.fulfill({json:{projects:[],content:[],brands:[],settings:{}}});
   });
-  await page.goto('/admin.html#admin-maintenance',{waitUntil:'domcontentloaded'});
-  await page.locator('[data-tab="maintenance"]').first().evaluate(element=>element.click());
-  await page.locator('[data-maintenance-tab="slider"]').click();
+  await page.goto('/');
+  await page.locator('[data-stack-slider="stack-two"] [data-edit-slider]').click();
+  await expect(page.locator('.stack-module-editor[open]')).toHaveAttribute('data-id','stack-two');
+  await page.locator('.stack-module-editor').first().locator('summary').click();
   await expect(page.locator('.stack-module-editor')).toHaveCount(2);
   await page.locator('.stack-module-editor').first().locator('[data-field="ctaUrl"]').fill('/\\external.example');
   await page.locator('.stack-slider-admin [data-save]').click();
@@ -82,4 +85,57 @@ test('unconfigured slider uses existing project images',async({page})=>{
   await page.goto('/');
   await expect(page.locator('.stack-slide-card')).toHaveCount(4);
   await expect(page.locator('.stack-slide-card').first()).toContainText('Project One');
+});
+
+test('CMS project picker searches thumbnails and previews device animation',async({page})=>{
+  const initial={sliderConfig:{stackedModules:modules}};
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith('/auth/me'))return route.fulfill({json:{user:{id:'admin',role:'ADMIN'}}});
+    if(path.endsWith('/admin/maintenance/settings'))return route.fulfill({json:{settings:initial}});
+    if(path.endsWith('/admin/projects'))return route.fulfill({json:{projects}});
+    if(path.endsWith('/admin/maintenance/status'))return route.fulfill({json:{database:true,storage:'configured',counts:{projects:4,content:0,media:0}}});
+    if(path.includes('/admin/maintenance/'))return route.fulfill({json:{testimonials:[],activity:[],inquiries:[],reviews:[]}});
+    return route.fulfill({json:{}});
+  });
+  await page.goto('/admin.html#admin-maintenance',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-tab="maintenance"]').first().evaluate(element=>element.click());
+  await page.locator('[data-maintenance-tab="slider"]').click();
+  const editor=page.locator('.stack-module-editor').first();
+  await expect(editor.locator('.stack-project-thumb img')).toHaveCount(4);
+  await editor.locator('[data-project-search]').fill('Campaign');
+  await expect(editor.locator('.stack-project-option:visible')).toHaveCount(1);
+  await expect(editor.locator('.stack-project-option:visible')).toContainText('Project Three');
+  await editor.locator('[data-field="headline"]').fill('Unsaved draft headline');
+  await editor.locator('[data-field="transition"]').selectOption('FADE');
+  await expect(editor.locator('.stack-module-preview .stack-slider-section')).toHaveAttribute('data-transition','FADE');
+  await expect(editor.locator('.stack-module-preview .stack-slider-copy h2')).toHaveText('Unsaved draft headline');
+  await expect(editor.locator('.stack-module-preview .stack-slide-card')).toHaveCount(3);
+  await editor.locator('[data-preview-device="mobile"]').click();
+  await expect(editor.locator('.stack-module-preview')).toHaveClass(/preview-mobile/);
+  await expect(editor.locator('[data-preview-device="mobile"]')).toHaveAttribute('aria-pressed','true');
+  await expect(editor.locator('[data-preview-count]')).toHaveText('01 / 03');
+  await editor.locator('[data-preview-next]').click();
+  await expect(editor.locator('[data-preview-count]')).toHaveText('02 / 03');
+});
+
+test('slider editor waits for a verified login session',async({page})=>{
+  let signedIn=false;
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith('/auth/login')){signedIn=true;return route.fulfill({json:{ok:true}})}
+    if(path.endsWith('/auth/me'))return signedIn?route.fulfill({json:{user:{id:'admin',role:'ADMIN'}}}):route.fulfill({status:401,json:{error:'Unauthorized'}});
+    if(path.endsWith('/admin/maintenance/settings'))return route.fulfill({json:{settings:{sliderConfig:{stackedModules:modules}}}});
+    if(path.endsWith('/admin/projects'))return route.fulfill({json:{projects}});
+    if(path.endsWith('/admin/maintenance/status'))return route.fulfill({json:{database:true,storage:'configured',counts:{projects:4,content:0,media:0}}});
+    if(path.startsWith('/api/admin/'))return route.fulfill({json:{projects:[],content:[],brands:[],settings:{},testimonials:[],activity:[],inquiries:[],reviews:[]}});
+    return route.fulfill({json:{}});
+  });
+  await page.goto('/admin.html#admin-maintenance',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('.stack-slider-admin')).toHaveCount(0);
+  await page.locator('#loginEmail').fill('admin@example.com');
+  await page.locator('#loginPassword').fill('password123');
+  await page.locator('#loginForm button[type="submit"]').click();
+  await expect(page.locator('.stack-slider-admin')).toHaveCount(1);
+  await expect(page.locator('.stack-project-option')).toHaveCount(8);
 });
