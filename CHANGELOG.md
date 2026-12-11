@@ -2,6 +2,10 @@
 
 This file records production-facing changes, compatibility notes, verification results, and the Git commit that introduced each release. Newest entries stay at the top.
 
+## 2026-12-12 — প্রজেক্ট কার্ডের ক্যাপশন
+
+হোমপেজের সক্রিয় স্লাইডার কার্ড এবং CMS প্রিভিউতে কাজের সংক্ষিপ্ত বিবরণ দেখা যায়। Projects-এর Slider Description থেকে ক্যাপশন সম্পাদনা করা যায়। ফিল্ড খালি থাকলে বিদ্যমান সাবটাইটেল, deliverables বা description ব্যবহার হয়।
+
 ## 2026-12-11 — CMS, Studio ও প্রজেক্ট স্লাইডার
 
 প্রিভিউ ব্রাঞ্চ `codex/preview-2026-12-04`। [পরিবর্তনের কমিট](https://github.com/DeveloperMahmud/mahmud_portfolio/commit/476b9aa94fc7a69df05b869112cbb60c857e6e31)

@@ -21,3 +21,14 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.stack-slide-caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-top: 6px;
+  font: 400 14px/1.4 var(--font-body, sans-serif);
+  color: #f3f3ef;
+}
+.stack-slide-card:not([data-offset="0"]) .stack-slide-caption { display: none; }

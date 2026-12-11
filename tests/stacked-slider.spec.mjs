@@ -1,8 +1,8 @@
 import {test,expect} from '@playwright/test';
 
 const projects=[
-  {id:'p1',title:'Project One',slug:'project-one',category:'Branding',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'},
-  {id:'p2',title:'Project Two',slug:'project-two',category:'Commerce',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'},
+  {id:'p1',title:'Project One',sliderDescription:'Identity and packaging for a coffee brand.',slug:'project-one',category:'Branding',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'},
+  {id:'p2',title:'Project Two',deliverables:['Storefront design','Product imagery'],slug:'project-two',category:'Commerce',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'},
   {id:'p3',title:'Project Three',slug:'project-three',category:'Campaign',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'},
   {id:'p4',title:'Project Four',slug:'project-four',category:'Motion',status:'PUBLISHED',visibility:'PUBLIC',coverImage:'/admin-cover-placeholder.svg'}
 ];
@@ -27,6 +27,7 @@ for(const width of [1280,390])test(`independent stacked sliders remain responsiv
   await page.goto('/',{waitUntil:'domcontentloaded'});
   const sliders=page.locator('.stack-slider-section');
   await expect(sliders).toHaveCount(2);
+  await expect(sliders.first().locator('[data-offset="0"] .stack-slide-caption')).toHaveText('Identity and packaging for a coffee brand.');
   await expect(sliders.nth(0).locator('.stack-slider-count')).toHaveText('01 / 03');
   await expect(sliders.nth(1).locator('.stack-slider-count')).toHaveText('01 / 03');
   await sliders.nth(0).locator('[data-stack-next]').click();
@@ -35,6 +36,7 @@ for(const width of [1280,390])test(`independent stacked sliders remain responsiv
   await expect(sliders.nth(0).locator('.stack-slider-dots button').nth(1)).toHaveAttribute('aria-selected','true');
   const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
+  await expect(sliders.first().locator('[data-offset="0"] .stack-slide-caption')).toHaveText('Storefront design, Product imagery');
   if(process.env.STACKED_SLIDER_SCREENSHOTS)await sliders.first().screenshot({path:`${process.env.STACKED_SLIDER_SCREENSHOTS}/stacked-slider-${width}.png`});
 });
 
