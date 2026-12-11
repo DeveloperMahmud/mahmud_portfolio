@@ -672,9 +672,9 @@ body.feature-contact-off #contact,body.feature-socials-off .public-socials,body.
 @media(max-width:767px){.inquiry-optional-fields>div{grid-template-columns:minmax(0,1fr)!important}.inquiry-optional-fields input,.inquiry-optional-fields select,.inquiry-optional-fields textarea{width:100%;min-width:0}.public-empty-state{margin:18px 0;padding:19px}.archive-controls #archiveMode{background:#0d100e;color:var(--text)}}
 
 /* Mobile interaction stability and navigation polish. */
-:where(section[id],main[id],div[id]){scroll-margin-top:96px}
+:where(section[id],main[id],div[id]){scroll-margin-top:78px}
 @media(max-width:800px){
-  html{scroll-padding-top:82px}
+  html{scroll-padding-top:68px}
   body.menu-open{overflow:hidden;overscroll-behavior:none;touch-action:none}
   body.menu-open .header{transform:none!important}
   .header{z-index:1000}

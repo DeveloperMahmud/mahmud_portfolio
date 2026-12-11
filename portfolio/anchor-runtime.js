@@ -5,7 +5,7 @@
   function align(behavior='auto'){
     const node=target();if(!node||node.hidden)return;
     const header=document.querySelector('.header'),banner=document.querySelector('.demo-preview-banner');
-    const offset=(header?.getBoundingClientRect().height||0)+(banner?.getBoundingClientRect().height||0)+16;
+    const offset=(header?.getBoundingClientRect().height||0)+(banner?.getBoundingClientRect().height||0);
     const top=Math.max(0,node.getBoundingClientRect().top+scrollY-offset);
     if(Math.abs(scrollY-top)>3)scrollTo({top,behavior});
   }

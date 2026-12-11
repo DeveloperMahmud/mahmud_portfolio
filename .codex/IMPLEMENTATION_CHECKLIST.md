@@ -580,3 +580,7 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 2026-12-12 Gemini key failover. Added GEMINI_API_KEY_PRIMARY and GEMINI_API_KEY_SECONDARY. The assistant uses primary first and retries secondary once for 401, 403 or 429 provider responses. Status reports primaryConfigured and secondaryConfigured without exposing values. Existing GEMINI_API_KEY remains compatible. Build and 286 Node tests pass. App IP rate limit remains shared across both keys.
 
 2026-12-12 AI chat input UX. Enter submits the assistant form, Shift+Enter inserts a newline, IME composition is respected, and the textarea scrollbar uses the dark/lime theme. Build and 286 Node tests pass.
+
+2026-12-12 Anchor scroll precision — IN_PROGRESS pending final build/push. Removed anchor runtime's extra 16px offset; loopback Chrome checks passed at 1440px and 390px with Skills, About and Contact aligned to the live header height.
+
+Validation complete: `npm.cmd run build`, 286 Node tests and `git diff --check` passed. Ready for preview-branch commit and deployment verification.

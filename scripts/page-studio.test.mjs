@@ -330,6 +330,7 @@ test('public theme and anchor runtimes are loaded without replacing existing pag
   assert.match(responsive,/anchor-runtime\.js/);
   assert.match(theme,/--grain-size/);
   assert.match(anchor,/getBoundingClientRect/);
+  assert.match(anchor,/const offset=\(header\?\.getBoundingClientRect\(\)\.height\|\|0\)\+\(banner\?\.getBoundingClientRect\(\)\.height\|\|0\)/);
   assert.match(anchor,/MutationObserver/);
 });
 
