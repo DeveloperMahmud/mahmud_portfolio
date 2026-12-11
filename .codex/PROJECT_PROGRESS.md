@@ -981,3 +981,5 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 2026-12-12 Gemini model migration. Changed the default and .env.example GEMINI_MODEL from gemini-2.5-flash to gemini-3.5-flash-lite. Existing Vercel GEMINI_MODEL Secret or Config must be updated manually to this value, then Preview redeployed. Build and 286 Node tests pass.
 
 2026-12-12 Gemini key failover. Added GEMINI_API_KEY_PRIMARY and GEMINI_API_KEY_SECONDARY. The assistant uses primary first and retries secondary once for 401, 403 or 429 provider responses. Status reports primaryConfigured and secondaryConfigured without exposing values. Existing GEMINI_API_KEY remains compatible. Build and 286 Node tests pass. App IP rate limit remains shared across both keys.
+
+2026-12-12 AI chat input UX. Enter submits the assistant form, Shift+Enter inserts a newline, IME composition is respected, and the textarea scrollbar uses the dark/lime theme. Build and 286 Node tests pass.

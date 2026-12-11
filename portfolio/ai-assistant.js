@@ -15,6 +15,7 @@
   launcher.addEventListener('click',()=>setOpen(panel.hidden));
   close.addEventListener('click',()=>setOpen(false));
   root.querySelectorAll('[data-ai-prompt]').forEach(button=>button.addEventListener('click',()=>submitPrompt(button.dataset.aiPrompt||'')));
+  input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit()}});
   form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history})}),data=await response.json().catch(()=>({}));pending.remove();if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;input.focus()}});
   window.setTimeout(syncWhatsApp,0);
 })();

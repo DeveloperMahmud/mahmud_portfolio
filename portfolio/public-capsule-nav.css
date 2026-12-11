@@ -82,3 +82,8 @@ body.feature-motion-off .nav-cv::after {
 @media(min-width:480px) and (max-width:600px) and (max-height:650px) {
   body.nav-always-visible .mobile-menu nav { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:12px }
 }
+.ai-assistant-form textarea{scrollbar-width:thin;scrollbar-color:rgba(198,255,76,.72) rgba(255,255,255,.08)}
+.ai-assistant-form textarea::-webkit-scrollbar{width:8px}
+.ai-assistant-form textarea::-webkit-scrollbar-track{border-radius:999px;background:rgba(255,255,255,.06)}
+.ai-assistant-form textarea::-webkit-scrollbar-thumb{border:2px solid transparent;border-radius:999px;background:rgba(198,255,76,.72);background-clip:padding-box}
+.ai-assistant-form textarea::-webkit-scrollbar-thumb:hover{background:var(--lime,#c6ff4c);background-clip:padding-box}

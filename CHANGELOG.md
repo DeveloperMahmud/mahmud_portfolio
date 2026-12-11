@@ -120,3 +120,7 @@ Updated the default model to gemini-3.5-flash-lite.
 ### Gemini primary and secondary key failover — 2026-12-12
 
 Added primary and secondary server-side secrets with safe failover for provider key and quota errors.
+
+### AI chat input — 2026-12-12
+
+Enter sends a message, Shift+Enter creates a new line, and the input scrollbar follows the site theme.
