@@ -832,6 +832,9 @@ test('Gemini portfolio assistant stays server-keyed and context-limited',async()
   assert.match(route,/router\.post\('\/assistant'/);
   assert.match(route,/router\.get\('\/assistant\/status'/);
   assert.match(route,/GEMINI_API_KEY/);
+  assert.match(route,/GEMINI_API_KEY_PRIMARY/);
+  assert.match(route,/GEMINI_API_KEY_SECONDARY/);
+  assert.match(route,/trying secondary key/);
   assert.match(route,/GEMINI_MODEL/);
   assert.match(route,/AI_NOT_CONFIGURED/);
   assert.match(route,/x-goog-api-key/);
@@ -843,6 +846,8 @@ test('Gemini portfolio assistant stays server-keyed and context-limited',async()
   assert.match(assistant,/history=.*slice\(-8\)/);
   assert.match(runtime,/ai-assistant\.js\?v=20261204-assistant-2/);
   assert.match(env,/GEMINI_API_KEY=/);
+  assert.match(env,/GEMINI_API_KEY_PRIMARY=/);
+  assert.match(env,/GEMINI_API_KEY_SECONDARY=/);
 });
 
 test('Admin dashboard follows the CMS reference with truthful counts and responsive actions',async()=>{

@@ -979,3 +979,5 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 2026-12-12 Gemini upstream diagnostics. Assistant now returns safe AI_UPSTREAM_401/403/404/429 codes and actionable messages for invalid keys, unavailable models and rate limits. Build and 286 Node tests pass. User-reported generic unavailable error means upstream failed after runtime configuration. Preview access still redirects to Vercel login outside authenticated protection.
 
 2026-12-12 Gemini model migration. Changed the default and .env.example GEMINI_MODEL from gemini-2.5-flash to gemini-3.5-flash-lite. Existing Vercel GEMINI_MODEL Secret or Config must be updated manually to this value, then Preview redeployed. Build and 286 Node tests pass.
+
+2026-12-12 Gemini key failover. Added GEMINI_API_KEY_PRIMARY and GEMINI_API_KEY_SECONDARY. The assistant uses primary first and retries secondary once for 401, 403 or 429 provider responses. Status reports primaryConfigured and secondaryConfigured without exposing values. Existing GEMINI_API_KEY remains compatible. Build and 286 Node tests pass. App IP rate limit remains shared across both keys.
