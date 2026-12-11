@@ -28,6 +28,18 @@ test('homepage adds honest trust and CMS-backed journal modules',async()=>{
   assert.match(admin,/SELECTED SLUGS/);
 });
 
+test('service page exposes dynamic trust, ribbon and package modules',async()=>{
+  const [html,script,styles]=await Promise.all([read('portfolio/service.html'),read('portfolio/service-enhancements.js'),read('portfolio/service-enhancements.css')]);
+  assert.match(html,/id="serviceRibbonTrack"/);
+  assert.match(html,/id="serviceTrustPoints"/);
+  assert.match(html,/id="servicePackages"/);
+  assert.match(html,/service-enhancements\.js/);
+  assert.match(script,/api\/public\/services/);
+  assert.match(script,/service\.deliverables/);
+  assert.match(styles,/\.service-trust-section/);
+  assert.match(styles,/\.service-ribbon/);
+});
+
 test('public pages install the durable missing-image fallback',async()=>{
   const [fallback,index,custom,work,project,blog,share]=await Promise.all([
     read('portfolio/public-media.js'),

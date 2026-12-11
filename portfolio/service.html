@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/typography-system.css?v=20261113-typography-1">
   <link rel="stylesheet" href="/experience-pages.css">
+  <link rel="stylesheet" href="/service-enhancements.css?v=20261212-1">
 <link rel="stylesheet" href="/public-capsule-nav.css?v=20261207-fit-1" data-public-capsule-nav>
 </head>
 <body class="experience-page service-page nav-always-visible" data-nav-pending>
@@ -26,9 +27,21 @@
       <aside class="experience-note"><strong>What this can include</strong><ul class="service-deliverables" id="serviceDeliverables"></ul></aside>
     </section>
 
+    <section class="service-ribbon" aria-label="Service capabilities"><div id="serviceRibbonTrack"></div></section>
+
+    <section class="service-trust-section" aria-labelledby="serviceTrustHeading">
+      <div class="service-trust-media"><div class="service-trust-media__glow"></div><span>WHY THIS WORKS</span><strong>Useful creative<br><em>without the noise.</em></strong></div>
+      <div class="service-trust-copy"><span class="kicker">WHY WORK TOGETHER</span><h2 id="serviceTrustHeading">A clear partner for the next important piece.</h2><p id="serviceTrustIntro">Good service is more than a list of outputs. It is a shared direction, useful decisions and a handoff you can actually use.</p><div class="service-trust-points" id="serviceTrustPoints"></div></div>
+    </section>
+
     <section class="experience-section" id="serviceProjectsSection" hidden aria-labelledby="serviceProjectsHeading">
       <div class="experience-section__head"><div><span class="kicker">RELEVANT WORK</span><h2 id="serviceProjectsHeading">Published evidence in context.</h2></div><p>Only public case studies that match this service are included.</p></div>
       <div class="recruiter-project-grid" id="serviceProjects"></div>
+    </section>
+
+    <section class="experience-section service-packages-section" aria-labelledby="servicePackagesHeading">
+      <div class="experience-section__head"><div><span class="kicker">WAYS TO START</span><h2 id="servicePackagesHeading">Choose the right<br><em>starting point.</em></h2></div><p>Keep the scope focused, then expand only when the work proves it needs more.</p></div>
+      <div class="service-packages" id="servicePackages"></div>
     </section>
 
     <section class="experience-section" id="serviceProcessSection" hidden aria-labelledby="serviceProcessHeading">
@@ -40,6 +53,7 @@
   </main>
   <script src="/analytics.js"></script>
   <script src="/service.js" defer></script>
+  <script src="/service-enhancements.js?v=20261212-1" defer></script>
   <script src="/responsive.js?v=20261207-nav-1" defer onerror="document.documentElement.dataset.navFallback='true'"></script>
 </body>
 </html>

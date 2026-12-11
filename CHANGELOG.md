@@ -14,6 +14,10 @@ Skills, About ও Contact ন্যাভিগেশন এখন fixed header-
 
 চারটি stacked project card-এ শেষ slide থেকে প্রথম slide-এ ফেরার সময় দূরের rear card jump করার সমস্যা ঠিক হয়েছে। Wrap guard এক ধাপের visual transition বজায় রাখে। Journal module এখন CMS থেকে Recent Published বা Selected Slugs mode-এ ৩–৭টি note নিয়ে auto/manual carousel চালায়। Homepage settings-এর নতুন Journal Module panel থেকে count, interval, pause-on-hover এবং selected slug order বদলানো যায়।
 
+## 2026-12-12 — Dynamic service page system
+
+`/services/:slug` পেজে dark-lime service ribbon, trust panel, process timeline, dynamic packages এবং matching published work যোগ হয়েছে। Content service CMS profile, process settings এবং published projects থেকে আসে; global theme runtime-এর colors, typography, spacing এবং motion controls এই পেজেও প্রযোজ্য। Desktop/mobile loopback checks passed.
+
 ## 2026-12-12 — হোমপেজে কাজ খোঁজা
 
 Selected work-এ প্রজেক্ট আছে এমন ক্যাটাগরি ও সার্ভিসের ফিল্টার, ফলের সংখ্যা এবং পুরো আর্কাইভের লিংক দেখা যায়। Featured projects ও Selected work-এর শিরোনাম আলাদা করা হয়েছে।

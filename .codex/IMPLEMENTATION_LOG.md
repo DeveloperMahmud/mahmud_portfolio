@@ -1604,3 +1604,4 @@ Deployment verified: commit `4b9f655` pushed to preview branch and Vercel report
 2026-12-12 Homepage trust/journal polish — Vercel verification passed for commit `25daf89`; public journal cards remain data-driven from published CMS content.
 2026-12-12 Slider wrap and Journal carousel implemented. Rear-card wrap guard hides distant cards during 4→1 normalization; Journal CMS supports Recent/Selected, 3–7 notes, auto/manual controls and responsive layout. Direct Chrome smoke tests and 287 Node tests passed.
 2026-12-12 Slider wrap and Journal carousel — Vercel verification passed for commit `49af345`.
+2026-12-12 Dynamic service page. Added CMS-fed capability ribbon, trust panel, packages and responsive theme styling to the existing service route. Desktop/mobile smoke checks and 288 Node tests passed.
