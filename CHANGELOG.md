@@ -6,6 +6,10 @@ This file records production-facing changes, compatibility notes, verification r
 
 Skills, About ও Contact ন্যাভিগেশন এখন fixed header-এর ঠিক নিচে থামে। Anchor runtime-এর অতিরিক্ত ১৬px offset সরানো হয়েছে এবং desktop/mobile viewport-এ loopback Playwright দিয়ে যাচাই করা হয়েছে।
 
+## 2026-12-12 — Homepage trust ও journal polish
+
+হোমপেজে বর্তমান ডার্ক lime থিমের সাথে মিলিয়ে একটি trust section যোগ হয়েছে—clear direction, structured review, practical handoff এবং privacy-first inquiry। এগুলো factual workflow language, কোনো বানানো client সংখ্যা বা award নয়। Published CMS journal article থাকলে নতুন responsive journal cards নিজে থেকে দেখাবে; content না থাকলে section লুকানো থাকবে। Desktop ও mobile loopback preview-তে horizontal overflow ছাড়া যাচাই করা হয়েছে।
+
 ## 2026-12-12 — হোমপেজে কাজ খোঁজা
 
 Selected work-এ প্রজেক্ট আছে এমন ক্যাটাগরি ও সার্ভিসের ফিল্টার, ফলের সংখ্যা এবং পুরো আর্কাইভের লিংক দেখা যায়। Featured projects ও Selected work-এর শিরোনাম আলাদা করা হয়েছে।

@@ -12,6 +12,18 @@ test('Open Graph selectors remain valid CSS selectors',async()=>{
   assert.match(source,/meta\[property="og:description"\]/);
 });
 
+test('homepage adds honest trust and CMS-backed journal modules',async()=>{
+  const [html,app,styles]=await Promise.all([
+    read('portfolio/index.html'),read('portfolio/app.js'),read('portfolio/homepage-trust-journal.css')
+  ]);
+  assert.match(html,/id="trust"/);
+  assert.match(html,/id="journal-preview"/);
+  assert.match(app,/api\/public\/content/);
+  assert.match(app,/item\.status==='PUBLISHED'/);
+  assert.match(styles,/\.trust-grid/);
+  assert.match(styles,/\.journal-preview-grid/);
+});
+
 test('public pages install the durable missing-image fallback',async()=>{
   const [fallback,index,custom,work,project,blog,share]=await Promise.all([
     read('portfolio/public-media.js'),

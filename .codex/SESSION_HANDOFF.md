@@ -1239,3 +1239,5 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 
 Validation complete: `npm.cmd run build`, 286 Node tests and `git diff --check` passed. Commit and push the current anchor fix to `codex/preview-2026-12-04`, then poll Vercel status.
 Deployment verified: commit `4b9f655` is live in the preview deployment with Vercel status `success`. Authenticated browser review remains subject to preview access protection.
+
+2026-12-12 Homepage trust/journal polish — IN_PROGRESS pending push. Added `#trust` workflow proof cards and optional `#journal-preview` cards sourced only from `/api/public/content` published records. Added `portfolio/homepage-trust-journal.css`; updated `index.html`, `app.js`, frontend regression test and changelog. Build, 287 Node tests, diff check and Chrome loopback screenshots passed at 1440/390. Next commit and push preview branch, then poll Vercel.

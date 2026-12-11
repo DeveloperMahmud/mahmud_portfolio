@@ -1599,3 +1599,5 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 
 Validation complete: build, 286 Node tests and diff check passed. Preview branch push is the next action.
 Deployment verified: commit `4b9f655` pushed to preview branch and Vercel reported `success`.
+
+2026-12-12 Homepage trust/journal polish. Added dark-lime trust cards and an optional published CMS journal feed, with responsive 1440/390 screenshots and no horizontal overflow. Build and 287 Node tests passed; preview push pending.

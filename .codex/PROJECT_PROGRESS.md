@@ -988,3 +988,5 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 
 Validation complete: `npm.cmd run build`, 286 Node tests and `git diff --check` passed. Ready for preview-branch commit and deployment verification.
 Deployment verified: commit `4b9f655` pushed to `codex/preview-2026-12-04`; GitHub Vercel status is `success`.
+
+2026-12-12 Homepage trust/journal polish — IN_PROGRESS pending push. Added an honest trust grid and an optional published-CMS journal feed, with responsive styling and no fabricated proof claims. Loopback Chrome passed at 1440px and 390px without horizontal overflow; 287 Node tests pass.
