@@ -107,6 +107,12 @@ router.get('/presentation/:mode',async(req,res)=>{
   if(config.noIndex)res.set('X-Robots-Tag','noindex,follow');
   res.json({mode:mode.data,config,profile,projects:projects.map(project=>publicProjectDto(project as unknown as Record<string,unknown>)),tools,proof,readiness:{projectCount:projects.length,complete:projects.length>=2}});
 });
+router.get('/assistant/status', (_req,res) => {
+  const configured = Boolean(String(process.env.GEMINI_API_KEY || '').trim());
+  const model = String(process.env.GEMINI_MODEL || 'gemini-2.5-flash').trim().replace(/[^a-zA-Z0-9._-]/g,'') || 'gemini-2.5-flash';
+  res.set('Cache-Control','no-store').json({configured, model, provider:'Gemini'});
+});
+
 router.post('/assistant', async (req,res)=>{
   const parsed=assistantRequestSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Please send a valid question.'});

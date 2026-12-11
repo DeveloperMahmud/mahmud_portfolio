@@ -108,3 +108,7 @@ For future releases, add a new section above the previous release containing:
 4. Database, environment-variable, storage, and cost impact.
 5. Tests completed.
 6. Rollback reference.
+
+### Gemini environment check — 2026-12-12
+
+Added /api/public/assistant/status for a safe runtime configuration check. It never returns the API key.

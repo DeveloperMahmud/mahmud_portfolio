@@ -830,6 +830,7 @@ test('homepage conversion paths guide client and recruiter visitors without repl
 test('Gemini portfolio assistant stays server-keyed and context-limited',async()=>{
   const [route,assistant,runtime,env]=await Promise.all([read('src/routes/public.ts'),read('portfolio/ai-assistant.js'),read('portfolio/production-navigation.js'),read('.env.example')]);
   assert.match(route,/router\.post\('\/assistant'/);
+  assert.match(route,/router\.get\('\/assistant\/status'/);
   assert.match(route,/GEMINI_API_KEY/);
   assert.match(route,/GEMINI_MODEL/);
   assert.match(route,/AI_NOT_CONFIGURED/);
