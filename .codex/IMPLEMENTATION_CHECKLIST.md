@@ -588,3 +588,4 @@ Deployment verified: commit `4b9f655` pushed to `codex/preview-2026-12-04`; GitH
 
 2026-12-12 Homepage trust/journal polish — IN_PROGRESS pending push. Added an honest trust grid and an optional published-CMS journal feed, with responsive styling and no fabricated proof claims. Loopback Chrome passed at 1440px and 390px without horizontal overflow; 287 Node tests pass.
 2026-12-12 Homepage trust/journal polish — VERIFIED. Commit `25daf89` pushed to `codex/preview-2026-12-04`; Vercel reported `success`.
+2026-12-12 Slider wrap and Journal carousel — IN_PROGRESS pending push. Added wrap guard for 4→1 stacked transitions, CMS Journal carousel controls (Recent/Selected, 3–7 items), and responsive auto/manual playback. Direct Chrome smoke tests passed; 287 Node tests pass.

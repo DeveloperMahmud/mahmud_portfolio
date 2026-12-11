@@ -10,6 +10,10 @@ Skills, About ও Contact ন্যাভিগেশন এখন fixed header-
 
 হোমপেজে বর্তমান ডার্ক lime থিমের সাথে মিলিয়ে একটি trust section যোগ হয়েছে—clear direction, structured review, practical handoff এবং privacy-first inquiry। এগুলো factual workflow language, কোনো বানানো client সংখ্যা বা award নয়। Published CMS journal article থাকলে নতুন responsive journal cards নিজে থেকে দেখাবে; content না থাকলে section লুকানো থাকবে। Desktop ও mobile loopback preview-তে horizontal overflow ছাড়া যাচাই করা হয়েছে।
 
+## 2026-12-12 — Stacked slider wrap ও Journal carousel
+
+চারটি stacked project card-এ শেষ slide থেকে প্রথম slide-এ ফেরার সময় দূরের rear card jump করার সমস্যা ঠিক হয়েছে। Wrap guard এক ধাপের visual transition বজায় রাখে। Journal module এখন CMS থেকে Recent Published বা Selected Slugs mode-এ ৩–৭টি note নিয়ে auto/manual carousel চালায়। Homepage settings-এর নতুন Journal Module panel থেকে count, interval, pause-on-hover এবং selected slug order বদলানো যায়।
+
 ## 2026-12-12 — হোমপেজে কাজ খোঁজা
 
 Selected work-এ প্রজেক্ট আছে এমন ক্যাটাগরি ও সার্ভিসের ফিল্টার, ফলের সংখ্যা এবং পুরো আর্কাইভের লিংক দেখা যায়। Featured projects ও Selected work-এর শিরোনাম আলাদা করা হয়েছে।

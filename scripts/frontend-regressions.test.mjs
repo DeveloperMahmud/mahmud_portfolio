@@ -13,8 +13,8 @@ test('Open Graph selectors remain valid CSS selectors',async()=>{
 });
 
 test('homepage adds honest trust and CMS-backed journal modules',async()=>{
-  const [html,app,styles]=await Promise.all([
-    read('portfolio/index.html'),read('portfolio/app.js'),read('portfolio/homepage-trust-journal.css')
+  const [html,app,styles,carousel,wrap,admin]=await Promise.all([
+    read('portfolio/index.html'),read('portfolio/app.js'),read('portfolio/homepage-trust-journal.css'),read('portfolio/homepage-journal-carousel.js'),read('portfolio/stacked-slider-wrap-fix.js'),read('portfolio/admin-journal-carousel.js')
   ]);
   assert.match(html,/id="trust"/);
   assert.match(html,/id="journal-preview"/);
@@ -22,6 +22,10 @@ test('homepage adds honest trust and CMS-backed journal modules',async()=>{
   assert.match(app,/item\.status==='PUBLISHED'/);
   assert.match(styles,/\.trust-grid/);
   assert.match(styles,/\.journal-preview-grid/);
+  assert.match(html,/homepage-journal-carousel\.js/);
+  assert.match(carousel,/journalCarousel/);
+  assert.match(wrap,/wrapping/);
+  assert.match(admin,/SELECTED SLUGS/);
 });
 
 test('public pages install the durable missing-image fallback',async()=>{

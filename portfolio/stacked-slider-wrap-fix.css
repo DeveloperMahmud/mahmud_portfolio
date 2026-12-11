@@ -1,0 +1,2 @@
+.stack-slider-section[data-wrapping="true"] .stack-slide-card[data-offset="2"],
+.stack-slider-section[data-wrapping="true"] .stack-slide-card[data-offset="-2"]{opacity:0!important;transition:none!important}
