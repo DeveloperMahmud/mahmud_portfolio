@@ -76,3 +76,10 @@ test('CMS keeps sibling slider settings while saving independent modules',async(
   const mainPayload=(await mainSave).postDataJSON();
   expect(mainPayload.sliderConfig.stackedModules[0].projectIds).toEqual(['p1','p3','p2']);
 });
+
+test('unconfigured slider uses existing project images',async({page})=>{
+  await page.route('**/api/**',route=>route.fulfill({json:route.request().url().includes('/public/projects')?{projects}:{settings:{sliderConfig:{}}}}));
+  await page.goto('/');
+  await expect(page.locator('.stack-slide-card')).toHaveCount(4);
+  await expect(page.locator('.stack-slide-card').first()).toContainText('Project One');
+});
