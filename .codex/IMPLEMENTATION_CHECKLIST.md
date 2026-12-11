@@ -584,3 +584,4 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 2026-12-12 Anchor scroll precision — IN_PROGRESS pending final build/push. Removed anchor runtime's extra 16px offset; loopback Chrome checks passed at 1440px and 390px with Skills, About and Contact aligned to the live header height.
 
 Validation complete: `npm.cmd run build`, 286 Node tests and `git diff --check` passed. Ready for preview-branch commit and deployment verification.
+Deployment verified: commit `4b9f655` pushed to `codex/preview-2026-12-04`; GitHub Vercel status is `success`.

@@ -1238,3 +1238,4 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 2026-12-12 Anchor scroll precision — IN_PROGRESS pending final build/push. `portfolio/anchor-runtime.js` no longer adds an arbitrary 16px gap. Loopback Chrome check passed at 1440px and 390px for Skills, About and Contact. Next run full validation, update log, commit and push preview branch.
 
 Validation complete: `npm.cmd run build`, 286 Node tests and `git diff --check` passed. Commit and push the current anchor fix to `codex/preview-2026-12-04`, then poll Vercel status.
+Deployment verified: commit `4b9f655` is live in the preview deployment with Vercel status `success`. Authenticated browser review remains subject to preview access protection.

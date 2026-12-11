@@ -1598,3 +1598,4 @@ Studio and slider acceptance (2026-12-11). Implemented 2–4 optional stacked pr
 2026-12-12 Anchor scroll precision — removed the anchor runtime's extra 16px offset and added a regression assertion. Loopback Chrome verified Skills, About and Contact at 1440px and 390px; final build and preview push remain.
 
 Validation complete: build, 286 Node tests and diff check passed. Preview branch push is the next action.
+Deployment verified: commit `4b9f655` pushed to preview branch and Vercel reported `success`.
