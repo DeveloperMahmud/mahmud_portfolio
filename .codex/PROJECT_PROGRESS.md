@@ -996,3 +996,4 @@ Deployment verified: commit `4b9f655` pushed to `codex/preview-2026-12-04`; GitH
 2026-12-12 Dynamic service page — IN_PROGRESS pending push. Enhanced existing `/services/:slug` with CMS-fed trust panel, capability ribbon, packages, process and matching projects. Global theme runtime remains active; desktop/mobile service smoke checks and 288 Node tests pass.
 2026-12-12 Dynamic service page — VERIFIED. Commit `857d78b` pushed to `codex/preview-2026-12-04`; Vercel reported `success`.
 2026-12-12 Stacked slider wrap correction — IN_PROGRESS pending push. Capture-phase wrap detection now runs before native slider updates; direction-aware rear-card hiding prevents multi-card jumps. Staged Chrome check passed with no more than two cards visible during 4→1; build and 288 Node tests pass.
+2026-12-12 Stacked slider wrap correction — VERIFIED. Commit `c903092` pushed to `codex/preview-2026-12-04`; Vercel reported `success`.
