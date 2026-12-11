@@ -1,5 +1,12 @@
 # V2 Implementation Checklist
 
+## Journal carousel default — 2026-12-12
+
+- Status: `IN_PROGRESS` pending Preview push.
+- Homepage and Admin → Homepage Journal defaults now use six visible real published notes; the editable 3–7 range and Recent/Selected controls remain intact.
+- Validation: syntax checks, production build, 288 Node tests, loopback Chrome smoke with six mocked published notes (`01 / 06`, next control present), and `git diff --check` passed.
+- Authenticated CMS persistence and protected remote review remain `NOT VERIFIED`; next action is commit, push `codex/preview-2026-12-04`, and poll Vercel.
+
 ## Preview branch workspace checkpoint — 2026-12-04
 
 ## CMS-controlled WhatsApp floating contact — 2026-12-04

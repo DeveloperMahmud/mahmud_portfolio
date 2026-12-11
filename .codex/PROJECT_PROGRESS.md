@@ -1,5 +1,12 @@
 # Project Progress
 
+## Journal carousel default checkpoint — 2026-12-12
+
+1. Homepage Journal defaults to six published recent posts when no saved `itemLimit` exists; Admin uses the same default while preserving the editable 3–7 range.
+2. The feed remains CMS-backed with no fake entries; four-or-fewer published notes stay static instead of rendering an incomplete carousel.
+3. Syntax, production build, 288 Node tests, loopback Chrome default-six smoke (`01 / 06` and next control), and diff check passed.
+4. Status is `IN_PROGRESS` until the authorized Preview push and Vercel status check complete. Authenticated CMS save/reload remains not verified behind Preview protection.
+
 ## 2026-12-04 — Preview branch workspace checkpoint
 
 - Current branch: `codex/preview-2026-12-04`, based on `main` commit `f3683ad`.

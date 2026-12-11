@@ -6,7 +6,7 @@
   const date=value=>{try{return new Date(value).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}catch{return''}};
   const card=item=>`<article class="journal-preview-card"><a href="/journal/${encodeURIComponent(item.slug)}"><div class="journal-preview-media">${item.coverImage?`<img src="${esc(item.coverImage)}" alt="${esc(item.title||'Journal note')}" loading="lazy" decoding="async">`:'<span aria-hidden="true">MH</span>'}</div><div class="journal-preview-copy"><span>${esc(item.type||'NOTE')} · ${esc(item.category||'JOURNAL')}</span><h3>${esc(item.title||'Untitled note')}</h3><p>${esc(item.excerpt||String(item.body||'').replace(/\s+/g,' ').slice(0,150))}</p><small>${date(item.publishedAt)} <b aria-hidden="true">↗</b></small></div></a></article>`;
   function mount(items,config){
-    const limit=Math.max(3,Math.min(7,Number(config.itemLimit)||3)),mode=String(config.mode||'RECENT').toUpperCase(),selected=Array.isArray(config.selectedSlugs)?config.selectedSlugs.map(String):[];
+    const limit=Math.max(3,Math.min(7,Number(config.itemLimit)||6)),mode=String(config.mode||'RECENT').toUpperCase(),selected=Array.isArray(config.selectedSlugs)?config.selectedSlugs.map(String):[];
     let list=items;if(mode==='SELECTED'&&selected.length){const order=new Map(selected.map((slug,index)=>[slug,index]));list=items.filter(item=>order.has(String(item.slug))).sort((a,b)=>order.get(String(a.slug))-order.get(String(b.slug)))}list=list.slice(0,limit);if(!list.length)return;
     grid.innerHTML=list.map(card).join('');section.hidden=false;if(list.length<=3)return;
     grid.classList.add('is-carousel');grid.setAttribute('role','region');grid.setAttribute('aria-roledescription','carousel');grid.setAttribute('aria-label','Journal notes');

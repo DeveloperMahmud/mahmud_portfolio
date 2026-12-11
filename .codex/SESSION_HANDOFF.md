@@ -1,5 +1,11 @@
 # Session Handoff
 
+## 2026-12-12 — Journal carousel default
+
+Source edits are complete in `portfolio/homepage-journal-carousel.js` and `portfolio/admin-journal-carousel.js`; the Journal module defaults to six real published notes while preserving the CMS 3–7 setting range. Validation passed: both syntax checks, `npm.cmd run build`, 288 Node tests, `git diff --check`, and loopback Chrome at `http://127.0.0.1:8878/` with six mocked notes (`01 / 06`, next control, six cards). No server remains running.
+
+Next exact action: stage/commit, push `codex/preview-2026-12-04`, poll GitHub/Vercel, then mark this and the other recovery files `VERIFIED` with the resulting SHA. Authenticated CMS persistence and protected remote visual review remain `NOT VERIFIED`.
+
 ## 2026-12-04 preview branch handoff
 
 1. Working branch is `codex/preview-2026-12-04`, created from clean `main` at `f3683ad`.

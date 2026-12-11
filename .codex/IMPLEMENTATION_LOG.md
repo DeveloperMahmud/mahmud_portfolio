@@ -1608,3 +1608,5 @@ Deployment verified: commit `4b9f655` pushed to preview branch and Vercel report
 2026-12-12 Dynamic service page — Vercel verification passed for commit `857d78b`.
 2026-12-12 Stacked slider wrap correction. Capture-phase direction-aware guard prevents rear-card jumps on loop wrap; staged Chrome visual state check and 288 Node tests passed.
 2026-12-12 Stacked slider wrap correction — Vercel verification passed for commit `c903092`.
+
+2026-12-12 Journal carousel default — IN_PROGRESS pending push. Homepage and Admin → Homepage now default to six real published recent notes when no saved limit exists; the editable range remains 3–7 and feeds with four-or-fewer notes stay static. Syntax, build, 288 Node tests, diff check, and loopback Chrome default-six smoke passed. Next commit/push preview branch and poll Vercel.

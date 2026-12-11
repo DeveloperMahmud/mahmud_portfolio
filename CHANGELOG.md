@@ -144,3 +144,7 @@ Added primary and secondary server-side secrets with safe failover for provider 
 ### AI chat input — 2026-12-12
 
 Enter sends a message, Shift+Enter creates a new line, and the input scrollbar follows the site theme.
+
+### Journal carousel defaults — 2026-12-12
+
+The homepage Journal module now defaults to six real published recent posts, while CMS controls retain Recent/Selected mode, 3–7 visible notes, auto-slide, pause-on-hover and interval settings. No placeholder entries are created; with fewer than four published notes the module remains static.
