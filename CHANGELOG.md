@@ -153,3 +153,8 @@ The homepage Journal module now defaults to six real published recent posts, whi
 
 The Journal carousel now keeps a bounded viewport and renders the next visible cards before each movement, including the final-to-first wrap. The old homepage Journal renderer no longer overwrites the CMS carousel. The stacked project slider keeps its adjacent cards visible when wrapping to slide 01.
 
+### Journal width alignment — 2026-12-13
+
+The Journal heading and carousel now share the site's 1320px content width cap on wide screens while keeping the existing responsive gutters.
+
+

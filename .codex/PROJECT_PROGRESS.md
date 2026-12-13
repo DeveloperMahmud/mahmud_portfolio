@@ -1,5 +1,9 @@
 # Project Progress
 
+## Journal width alignment — 2026-12-13
+
+Constrained the Journal heading, carousel viewport and static grid to the shared 1320px content width token. Chrome measurements pass at 390/820/1440/1920px. Build, 288 Node tests and diff check pass. Next action is Preview push and deployment verification.
+
 ## Slider correction checkpoint — 2026-12-13
 
 Journal ownership and carousel geometry were corrected in app.js, homepage-journal-carousel.js, homepage-trust-journal.css and index.html. Stacked wrap visibility was corrected in stacked-slider-wrap-fix.css. Local Chrome checks passed at 390 and 1440 widths across six Journal notes and final-to-first wrap. Build, 288 Node tests and diff check passed. Commit `fc35e88` is on Preview and Vercel reports `success`. CMS save/reload and live data remain unverified.

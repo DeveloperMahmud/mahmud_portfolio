@@ -1,5 +1,9 @@
 # Session Handoff
 
+## 2026-12-13 — Journal width alignment
+
+Journal heading, carousel viewport and static grid now share the site's 1320px content width cap. Browser measurements at 390/820/1440/1920px confirm aligned edges without document overflow. Build and 288 Node tests pass. Next exact action is push to `codex/preview-2026-12-04` and Vercel status check. Live authenticated Preview remains unverified.
+
 ## 2026-12-13 — Slider correction
 
 The Journal carousel no longer competes with the old three-post renderer. Its track renders enough real published entries for each step inside a clipped viewport, then resets after animation. Stacked wrap keeps adjacent cards visible at slide 01. Chrome checked Journal steps 01–06–01 at 390 and 1440 pixels, with no blank view or horizontal overflow. Chrome also checked adjacent stacked card opacity. Build and 288 Node tests passed. Preview commit `fc35e88` reached Vercel `success`. Authenticated CMS save/reload and live data remain unverified. Next exact action is signed-in Preview acceptance against real published Journal entries.

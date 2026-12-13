@@ -1,5 +1,7 @@
 # Implementation Log
 
+2026-12-13 Journal width alignment. Capped Journal heading and carousel to the shared 1320px content width while preserving responsive gutters. Chrome geometry checks pass at 390, 820, 1440 and 1920px with no overflow. Build, 288 Node tests and diff check pass. Preview push pending.
+
 2026-12-13 Slider correction — Verified local code and Preview deployment. Disabled the competing legacy Journal renderer, added a viewport with per-step card rendering, retained adjacent stacked cards during 4→1 wrap, and advanced asset versions. Chrome checked six Journal steps and 01 wrap on 390/1440 widths without blank content or overflow. Chrome computed-style check confirmed adjacent stacked cards visible. Build, 288 Node tests and diff check passed. Commit `fc35e88` pushed to Preview and Vercel reported `success`. Authenticated CMS save/reload remains unverified.
 
 ## 2026-12-04 — Created isolated preview branch
