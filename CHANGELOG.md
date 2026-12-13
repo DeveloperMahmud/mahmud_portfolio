@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## 2026-12-14 — Browsing work and writing
+
+Added homepage grid/list switching, refreshed homepage sections, corrected archive sorting, and added Journal search, topic filtering, estimated reading time and next-story navigation. Project and article pages now offer a copy link action and progress indicator.
+
 ## 2026-12-14 — Homepage hero
 
 The cinematic introduction now previews up to two homepage projects. Theme and Studio phrase updates preserve the animated headline and its caret.

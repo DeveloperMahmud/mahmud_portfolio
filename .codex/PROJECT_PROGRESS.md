@@ -1,5 +1,9 @@
 # Project Progress
 
+## Portfolio browsing — 2026-12-14
+
+IMPLEMENTED and TESTED locally. portfolio/folio.css and folio.js plus index.html, work/blog/project HTML and JS update home chapters and list toggle, Work order, Journal search, categories, reading time, next story, detail page copy and progress. node --check, git diff --check and node --test scripts/*.test.mjs (288 passes). Intercepted Chrome http://127.0.0.1:8878/ plus /work.html, /blog.html, /work/eyeshadow-pink and /journal/eyeshadow-pink using fixtures. Desktop 1440 and mobile 390 verified grid/list, oldest (2022), title, search, copy and next story. Screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/{home,work,journal,detail,read,about,services,contact}{390,1440}.png. No server running. Next verify deployed CMS, tablet, clipboard fallback and progress with real long-form content.
+
 ## Homepage hero — 2026-12-14
 
 IMPLEMENTED and TESTED locally. portfolio/index.html, app.js, homepage-theme-modules.js, homepage-studio-runtime.js and hero-prints.css preserve typewriter nodes on CMS updates and show two homepage project prints. node --check on three scripts, git diff --check and node --test scripts/frontend-regressions.test.mjs scripts/commercial-case-study.test.mjs passed (57). Chrome intercepted http://127.0.0.1:8878/ with local fixtures. Checked changing text, project modal and viewport widths 390,820,1440. Screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/hero{390,820,1440}.png. No server running. Next check deployed CMS settings, project selection and motion preferences. Live data NOT VERIFIED.
