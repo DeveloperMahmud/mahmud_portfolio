@@ -23,7 +23,7 @@
       document.body.appendChild(mobileMenu);
     }
     const runtime = document.createElement('script');
-    runtime.src = '/production-navigation.js?v=20261207-nav-1';
+    runtime.src = '/production-navigation.js?v=20261214-services';
     runtime.defer = true;
     runtime.onerror = () => document.body.removeAttribute('data-nav-pending');
     document.head.appendChild(runtime);

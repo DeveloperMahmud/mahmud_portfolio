@@ -1,5 +1,9 @@
 # Project Progress
 
+## Services navigation — 2026-12-14
+
+TESTED locally. portfolio/index.html fallback, production-navigation.js default and legacy Service(s) links now open /services. responsive.js requests the updated script. Separate Studio links preserved. node --check passed for both JS files. Chrome intercepted http://127.0.0.1:8878/ menu fixture at 390 and 1440, default and simulated legacy CMS settings, four clicks reached /services and loaded Creative Services. No listener or screenshots. Next check deployed menus with real settings, NOT VERIFIED.
+
 ## Services reference redesign — 2026-12-14
 
 Status: IMPLEMENTED and TESTED locally. portfolio/services.html, services-landing.js/css, admin-addendum.js, admin-services-landing.js and src/routes/maintenance.ts now support a centered hero, three editable mockup images, floating cards and service icons. npm.cmd run build passed, Node suite 288/288, git diff --check clean. Chrome with intercepted http://127.0.0.1:8878/admin.html and /services tested picker, simulated save/reload and public rendering without horizontal overflow at 390/820/1440. Screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/design{390,820,1440}.png. No server left running. Next verify Preview deployment and authenticated database persistence, both NOT VERIFIED.

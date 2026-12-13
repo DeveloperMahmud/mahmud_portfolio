@@ -2,6 +2,8 @@
 
 ## 2026-12-14 — Services page
 
+Desktop and mobile Services links now open /services, including older Services entries pointing to /studio. The standalone Studio page remains accessible.
+
 The dark and lime hero now supports three Media Library images, editable floating cards and service icons under Homepage → Services landing page. Existing published work remains available as fallback content.
 
 This file records production-facing changes, compatibility notes, verification results, and the Git commit that introduced each release. Newest entries stay at the top.
