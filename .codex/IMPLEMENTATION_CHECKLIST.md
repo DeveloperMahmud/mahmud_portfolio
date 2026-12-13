@@ -1,5 +1,9 @@
 # V2 Implementation Checklist
 
+## Homepage hero — 2026-12-14
+
+IMPLEMENTED and TESTED locally. portfolio/index.html, app.js, homepage-theme-modules.js, homepage-studio-runtime.js and hero-prints.css preserve typewriter nodes on CMS updates and show two homepage project prints. node --check on three scripts, git diff --check and node --test scripts/frontend-regressions.test.mjs scripts/commercial-case-study.test.mjs passed (57). Chrome intercepted http://127.0.0.1:8878/ with local fixtures. Checked changing text, project modal and viewport widths 390,820,1440. Screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/hero{390,820,1440}.png. No server running. Next check deployed CMS settings, project selection and motion preferences. Live data NOT VERIFIED.
+
 ## Services navigation — 2026-12-14
 
 TESTED locally. portfolio/index.html fallback, production-navigation.js default and legacy Service(s) links now open /services. responsive.js requests the updated script. Separate Studio links preserved. node --check passed for both JS files. Chrome intercepted http://127.0.0.1:8878/ menu fixture at 390 and 1440, default and simulated legacy CMS settings, four clicks reached /services and loaded Creative Services. No listener or screenshots. Next check deployed menus with real settings, NOT VERIFIED.

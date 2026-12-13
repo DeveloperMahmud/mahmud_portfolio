@@ -20,7 +20,7 @@
   };
   const presetFor=(incoming={})=>Object.entries(PRESETS).find(([,value])=>Object.entries(value).every(([key,setting])=>incoming[key]===setting))?.[0]||'EDITORIAL';
   let config={enabled:true,phrases:[],preset:'EDITORIAL',...PRESETS.EDITORIAL};
-  let timer=null,active=false,cycle=0,observer=null;
+  let timer=null,active=false,visibleNow=false,cycle=0,observer=null;
   const fallback=()=>{
     const raw=el.getAttribute('data-texts') || el.getAttribute('data-text') || el.textContent.trim();
     return raw.split(/\|\||\n/).map(x=>x.trim()).filter(Boolean);
@@ -60,11 +60,14 @@
     clear(); runPhrase();
   };
   window.setHeroTypewriterConfig=(incoming={})=>{
-    const preset=typeof incoming.preset==='string'&&PRESETS[incoming.preset]?incoming.preset:presetFor(incoming);
-    config={...config,...PRESETS[preset],...incoming,preset,phrases:Array.isArray(incoming.phrases)?incoming.phrases.map(x=>String(x).trim()).filter(Boolean):config.phrases};
+    const phrasesOnly=Object.keys(incoming).length===1 && Array.isArray(incoming.phrases);
+    const preset=phrasesOnly?config.preset:typeof incoming.preset==='string'&&PRESETS[incoming.preset]?incoming.preset:presetFor(incoming);
+    config={...config,...(phrasesOnly?{}:PRESETS[preset]),...incoming,preset,phrases:Array.isArray(incoming.phrases)?incoming.phrases.map(x=>String(x).trim()).filter(Boolean):config.phrases};
     el.closest('.hero-title')?.setAttribute('data-typewriter-preset',preset);
+    el.setAttribute('aria-label',phrases().join(' '));
+    if(caret)caret.hidden=reduce||!config.enabled;
     if(reduce||!config.enabled){active=false;cycle++;clear();renderStatic();return;}
-    if(observer){restart();}
+    if(observer){active=visibleNow;restart();}
   };
   if(reduce){renderStatic();return;}
   // Observe the stable hero container, not the changing text node.
@@ -73,7 +76,7 @@
   const visibilityTarget=el.closest('.hero-copy') || el.parentElement || el;
   observer=new IntersectionObserver(entries=>{
     const visible=entries.some(e=>e.isIntersecting);
-    if(visible&&!active){active=true;typeLoop();}
+    visibleNow=visible; if(visible&&config.enabled&&!active){active=true;typeLoop();}
     if(!visible&&active){
       active=false;
       cycle++;
@@ -187,7 +190,7 @@ async function loadProductionContent(){
     projects=(Array.isArray(pd.projects)?pd.projects.map(normalizeProject):[]);
     if(!projects.length&&(pd.demoEnabled||DEMO_PREVIEW))projects=demoProjects.map(normalizeProject);
     brands=Array.isArray(bd.brands)&&bd.brands.length?bd.brands:(DEMO_PREVIEW?demoBrands:[]);
-    render();renderFeatured();renderBrands();openRouteProject();
+    render();renderFeatured();renderBrands();renderHeroPrints();openRouteProject();
   }catch(e){
     console.warn('Production content unavailable.',e);projects=[];brands=[];render();renderFeatured();renderBrands();
   }
@@ -272,6 +275,31 @@ function restartFeaturedTimer(){if(featuredTimer){clearInterval(featuredTimer);f
 function nextMotion(list){let i=Math.floor(Math.random()*list.length);if(list.length>1&&i===lastMotion)i=(i+1)%list.length;lastMotion=i;return list[i]}
 function featuredPool(){return projects.filter(p=>p.sliderEnabled!==false&&(p.featured||p.sliderTitle||p.sliderImage)).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)).slice(0,Math.max(1,Math.min(12,Number(sliderConfig.maxSlides)||8)))}
 function transitionClass(project){const motionMap={MASK:'t-mask',DIAGONAL:'t-diagonal',SPLIT:'t-split',CURTAIN:'t-curtain',ZOOM:'t-zoom',SLIDE:'t-slide'};if(sliderConfig.transitionMode==='FIXED')return motionMap[sliderConfig.fixedTransition]||'t-mask';if(sliderConfig.transitionMode==='PROJECT'){const v=project?.sliderTransition||'AUTO';return v==='AUTO'?nextMotion(motionNames):(motionMap[v]||nextMotion(motionNames))}return nextMotion(motionNames)}
+function renderHeroPrints(){
+  const hero=document.querySelector('.hero');
+  if(!hero)return;
+  const items=projects.filter(p=>p.showOnHomepage!==false && p.thumbnail && p.title)
+    .sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0,2);
+  if(!items.length)return;
+  const prints=document.createElement('div');
+  prints.className='hero-prints';
+  for(const project of items){
+    const card=document.createElement('button');
+    card.type='button';
+    card.setAttribute('aria-label','Open project: '+project.title);
+    const image=new Image();
+    image.alt='';
+    image.onerror=()=>card.remove();
+    image.src=project.thumbnail;
+    const caption=document.createElement('span');
+    caption.textContent=project.title;
+    card.append(image,caption);
+    card.onclick=()=>openProject(project.id);
+    prints.append(card);
+  }
+  hero.insertBefore(prints,hero.querySelector(':scope > .hero-footer'));
+}
+
 function renderFeatured(){
   const root=$('#featuredSlider'); if(!root)return;
   featuredItems=featuredPool();

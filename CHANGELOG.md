@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## 2026-12-14 — Homepage hero
+
+The cinematic introduction now previews up to two homepage projects. Theme and Studio phrase updates preserve the animated headline and its caret.
+
 ## 2026-12-14 — Services page
 
 Desktop and mobile Services links now open /services, including older Services entries pointing to /studio. The standalone Studio page remains accessible.
