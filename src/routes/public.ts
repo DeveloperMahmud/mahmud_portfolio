@@ -114,6 +114,11 @@ router.get('/assistant/status', (_req,res) => {
   res.set('Cache-Control','no-store').json({configured:primaryConfigured || secondaryConfigured, primaryConfigured, secondaryConfigured, model, provider:'Gemini'});
 });
 
+// Provider outcome only. Never persist prompts, responses, identity or credentials.
+async function assistantOutcome(status:'ANSWERED'|'LIMITED'|'FAILED',fallback=false){
+  await db.systemCheck.create({data:{service:'Assistant request',status,metadata:{fallback}}})
+    .catch(()=>console.warn('Assistant usage metric unavailable'));
+}
 router.post('/assistant', async (req,res)=>{
   const parsed=assistantRequestSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Please send a valid question.'});
@@ -146,12 +151,14 @@ router.post('/assistant', async (req,res)=>{
           :providerStatus===429
             ?'The assistant is busy right now. Please try again shortly.'
             :'The assistant is temporarily unavailable.';
+      await assistantOutcome(providerStatus===429?'LIMITED':'FAILED');
       return res.status(providerStatus===429?429:502).json({error:statusMessage,code:`AI_UPSTREAM_${providerStatus}`});
     }
     const answer=payload?.candidates?.[0]?.content?.parts?.map((part:any)=>typeof part?.text==='string'?part.text:'').join('').trim();
-    if(!answer)return res.status(502).json({error:'The assistant returned an empty answer.'});
+    if(!answer){await assistantOutcome('FAILED');return res.status(502).json({error:'The assistant returned an empty answer.'})}
+    await assistantOutcome('ANSWERED',providerStatus!==0);
     res.set('Cache-Control','no-store');res.json({answer,model});
-  }catch(error){console.warn('Gemini assistant unavailable',error instanceof Error?error.message:'unknown error');res.status(502).json({error:'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.'});}
+  }catch(error){await assistantOutcome('FAILED');console.warn('Gemini assistant unavailable',error instanceof Error?error.message:'unknown error');res.status(502).json({error:'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.'});}
 });
 
 router.post('/inquiries', async (req,res)=>{

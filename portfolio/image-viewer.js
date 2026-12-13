@@ -5,6 +5,7 @@
     '.gallery-slide img',
     '.project-detail-hero',
     '.project-detail-gallery img',
+    '.case-blocks img',
     '.blog-media img',
     '.article-cover',
     '.article-inline-image img'
@@ -25,14 +26,18 @@
     overlay.querySelector('[data-viewer-close]').addEventListener('click',close);
     overlay.querySelector('.image-viewer-prev').addEventListener('click',()=>move(-1));
     overlay.querySelector('.image-viewer-next').addEventListener('click',()=>move(1));
-    image.addEventListener('click',e=>e.stopPropagation());
+    image.addEventListener('click',e=>{
+      e.stopPropagation();
+      image.classList.toggle('magnified');
+    });
   }
   function sourceItems(img){
-    const group=img.closest('.gallery-slider,.project-detail-gallery,.article-body');
+    const group=img.closest('.gallery-slider,.project-detail,.article-body');
     const imgs=group?[...group.querySelectorAll('img')].filter(x=>x.src):[img];
     return imgs.map(x=>({src:x.currentSrc||x.src,alt:x.alt||'',title:x.closest('figure')?.querySelector('figcaption')?.textContent||x.alt||''}));
   }
   function render(){
+    image.classList.remove('magnified');
     const item=items[current]; if(!item)return;
     image.src=item.src; image.alt=item.alt;
     const caption=overlay.querySelector('figcaption'); caption.textContent=item.title||''; caption.hidden=!item.title;
@@ -59,6 +64,7 @@
     // Homepage project cards and featured slides navigate to case studies.
     // Image zoom remains available inside the destination project's gallery.
     if(e.target.closest?.('.project-card,.featured-slide'))return;
+    if(e.target.closest?.('.blog-card a'))return;
     const img=e.target.closest?.(imageSelector);
     if(!img)return;
     e.preventDefault(); e.stopPropagation();

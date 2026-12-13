@@ -59,6 +59,19 @@ router.get('/health',async(_req,res)=>{
   const [lastBackup,failedEmails,unresolvedErrors,events,seo]=await Promise.all([db.backupRecord.findFirst({where:{status:'COMPLETE'},orderBy:{completedAt:'desc'}}),db.emailDelivery.count({where:{status:{in:['FAILED_TEMPORARY','FAILED_PERMANENT']}}}),db.errorIncident.count({where:{resolved:false}}),db.analyticsEvent.count().catch(()=>0),db.seoSettings.count().catch(()=>0)]);
   const checks=[{service:'Application/API',status:'HEALTHY',message:'Authenticated operations API is responding.'},database,{service:'Media storage',status:storageConfigured?'HEALTHY':'NOT CONFIGURED',message:storageConfigured?'External storage credentials are configured.':'Using local development storage; configure durable storage for production.'},{service:'Email provider',status:emailConfigured?'HEALTHY':'NOT CONFIGURED',message:emailConfigured?'Resend is configured; delivery status remains provider-reported.':'Inquiry storage continues without email.'},{service:'Analytics',status:'HEALTHY',message:`Collector/reporting data is reachable (${events} stored events).`},{service:'SEO / sitemap',status:seo?'HEALTHY':'DEGRADED',message:seo?'SEO settings and dynamic sitemap are available.':'SEO tables are not initialized.'},{service:'Error monitoring',status:monitoringConfigured?'HEALTHY':'NOT CONFIGURED',message:monitoringConfigured?'External monitoring adapter is enabled.':'No external provider is enabled.'},{service:'Latest backup',status:lastBackup?'HEALTHY':'UNKNOWN',message:lastBackup?.completedAt?`Last export ${lastBackup.completedAt.toISOString()}.`:'No successful application export recorded.'},{service:'Email retries',status:failedEmails?'DEGRADED':'HEALTHY',message:failedEmails?`${failedEmails} delivery attempt(s) need review.`:'No failed delivery attempts.'},{service:'Error incidents',status:unresolvedErrors?'DEGRADED':'HEALTHY',message:unresolvedErrors?`${unresolvedErrors} unresolved incident(s).`:'No unresolved stored incidents.'}];
   await db.systemCheck.createMany({data:checks.map(c=>({service:c.service,status:c.status,message:c.message,checkedAt}))}).catch(()=>{});
+  const [usage,heavy,missing]=await Promise.all([
+    db.systemCheck.groupBy({by:['status'],where:{service:'Assistant request',checkedAt:{gte:new Date(checkedAt.getTime()-86400000)}},_count:{_all:true}}).catch(()=>null),
+    db.media.count({where:{deletedAt:null,mimeType:{startsWith:'image/'},size:{gt:2*1024*1024}}}).catch(()=>null),
+    db.project.count({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',OR:[{seoDescription:null},{seoDescription:''}]}}).catch(()=>null)
+  ]);
+  const configured=[process.env.GEMINI_API_KEY_PRIMARY,process.env.GEMINI_API_KEY,process.env.GEMINI_API_KEY_SECONDARY].some(key=>key?.trim());
+  const count=(status:string)=>usage?.find(row=>row.status===status)?._count._all??0;
+  checks.push(
+    {service:'Ask MH · last 24 hours',status:!configured?'NOT CONFIGURED':!usage?'UNKNOWN':count('LIMITED')+count('FAILED')?'DEGRADED':count('ANSWERED')?'HEALTHY':'UNKNOWN',
+      message:usage?`${count('ANSWERED')} answered · ${count('LIMITED')} rate limited · ${count('FAILED')} failed. Recorded requests only. Provider quota is not reported.`:'Usage unavailable.'},
+    {service:'Image weight',status:heavy===null?'UNKNOWN':heavy?'DEGRADED':'HEALTHY',message:heavy===null?'Media counts unavailable.':`${heavy} library images above 2 MiB. Review originals and delivery sizes in Media.`},
+    {service:'Project SEO',status:missing===null?'UNKNOWN':missing?'DEGRADED':'HEALTHY',message:missing===null?'Project counts unavailable.':`${missing} public projects without a custom search description.`}
+  );
   res.json({checks,checkedAt,release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||null,deployment:process.env.VERCEL_ENV||null});
 });
 

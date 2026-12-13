@@ -1,5 +1,45 @@
 # V2 Implementation Checklist
 
+## 09 COMPLETED locally — 2026-12-14
+
+Latest checkpoint supersedes the initial roadmap queue. Local pass 01–09 finished. src/app.ts sitemap includes Services. portfolio/project.js, blog.js and work.js prioritize above-fold imagery. folio.css includes motion-aware transitions and centered footer. npm.cmd run build passed, node --test scripts/*.test.mjs 288/288. Playwright site 60/60 including last CSS rerun, dashboard/admin 32/32, Studio 12/12, slider 6/6. Chrome 390/820/1440, test-results/site/*/{page,brief,compare,reader,bench,estimate}.png. Run node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs to repeat http://127.0.0.1:8832/ fixture checks. All servers stopped. No migrations. Next verify preview deployment, actual authenticated save/reload, real provider and live performance. NOT VERIFIED on external services. Optional gaps include mailing provider, automatic delivery, AI settings UI and device performance measurement. No prices configured.
+
+## 01 COMPLETED locally — 2026-12-14
+
+Build and 288 Node tests passed. Playwright configs site 57, admin-editors 32, studio-audit 12, stacked-slider 6 passed. Added playwright.site.config.mjs and tests/site-audit.spec.mjs for 1440, 820 and 390. Screenshots test-results/site/*/page.png. node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs serves http://127.0.0.1:8832/ during tests then closes automatically. Fixtures only. Live DB and deployment NOT VERIFIED. No blocking regressions in tested flows. 02 IN_PROGRESS connect theme controls and homepage interactions.
+
+## 02 COMPLETED locally — 2026-12-14
+
+portfolio/app.js, index.html, theme-runtime.js and folio.css connect CMS availability, brand-to-client project discovery, radius, reduced motion, logo animation and asymmetric strengths panel to existing controls. Tests/site-audit.spec.mjs home 3/3 passed via playwright.site.config.mjs -g "public layout /$" on 390/820/1440, http://127.0.0.1:8832/ fixtures, screenshots test-results/site/site-audit-public-layout--*/page.png. Existing portrait interaction, process motion and hero project prints retained. Next 03 gallery and case studies, including existing BEFORE_AFTER block. Live CMS not tested.
+
+## 03 COMPLETED locally — 2026-12-14
+
+Updated portfolio/folio.js/css, image-viewer.js, work.js, project.js and inquiry-routing.js. BEFORE_AFTER slider, viewer zoom and gallery, local favourites, category-related work and inquiry source. Existing storytelling, design system and results blocks preserved. Playwright site -g public layout /work passed 6/6 with 390,820,1440 at http://127.0.0.1:8832/work.html and /work/eyeshadow-pink. Keyboard comparison, save, viewer and layout checked. Screenshots test-results/site/*/compare.png and page.png. No live inquiry sent. Next 04 CMS service estimator.
+
+## 04 COMPLETED locally — 2026-12-14
+
+portfolio/admin-services-landing.js, services-landing.js/css, inquiry-routing.js, src/routes/maintenance.ts. Optional 12 packages, five currencies, bounded server validation, delivery and quantity, prefilled inquiry. Build and syntax passed. tests/site-audit.spec.mjs 3 public and 3 mocked editor tests passed at http://127.0.0.1:8832/services and /fixture (390,820,1440). First editor attempt missed collapsed details, fixed test. Screenshot test-results/site/*/estimate.png on public run. No real prices or live messages. Next 05 Journal.
+
+## 05 COMPLETED locally — 2026-12-14
+
+portfolio/blog.js, folio.css, inquiry-routing.js. Added manual featured rotation, bookmarks, resume, chapter navigation, quote copy and opt-in inquiry. Email updates use a manual request, no external mailing service or automated subscription. Existing reading progress and image viewer retained. Chrome 6/6 site spec /blog.html and /journal/eyeshadow-pink at 390/820/1440 incl filter, rotation, save and contents, test-results/site/*/reader.png. Storage resume and clipboard not verified on actual devices. Next 06 Creative Lab.
+
+## 06 COMPLETED locally — 2026-12-14
+
+portfolio/creative-lab.html and image-bench.js/css reuse existing Lab registry and add a standalone device-local palette, compression, resize, social and phone mockup workbench. Existing contrast, sizing and brand tools preserved. No uploaded image sent to server. Playwright site 3/3 at http://127.0.0.1:8832/creative-lab (390,820,1440). Verified local WebP→JPEG blob, palette and device dimensions. Screenshots test-results/site/*/bench.png. Next 07 assistant lead handoff.
+
+## 07 COMPLETED locally — 2026-12-14
+
+portfolio/ai-assistant.js, public-capsule-nav.css and inquiry-routing.js. Opt-in draft, budget and date, same-page contact or temporary same-tab handoff. Fixed detached pending message on provider error. Existing multilingual portfolio context and server limits preserved. Site spec home 3/3 http://127.0.0.1:8832/ (390,820,1440) screenshots test-results/site/*/brief.png. No auto-send. Real Gemini and DB submission NOT VERIFIED. Next 08 CMS analytics and diagnostics.
+
+## 08 COMPLETED locally — 2026-12-14
+
+src/routes/public.ts and operations.ts add non-content assistant outcomes to SystemCheck, authenticated 24h totals, image weight and SEO gaps. tests/dashboard-preview.spec.mjs health 2/2 at 1586 and 390 http://127.0.0.1:8811/admin.html with mock responses. Existing revisions, role restrictions, backups, analytics and scheduling preserved. No live telemetry verified. Build passed. First Node run exposed selector regression, split Journal lightbox exclusion and all 288 passed. Next 09 performance and regression.
+
+## Site roadmap — 2026-12-14
+
+Phase 01 IN_PROGRESS at 6445d0b. Audit public desktop/tablet/mobile, CMS, studios and regressions locally with fixtures only. No .env present. Next resolve failing tests and record evidence. Sequential queue NOT_STARTED: 02 global design and homepage, 03 gallery and case studies, 04 services estimator, 05 journal, 06 Creative Lab, 07 assistant and lead automation, 08 CMS and analytics, 09 performance, SEO and final regression. Preserve V2 records. Resume first unfinished phase. Preview branch only.
+
 ## Portfolio browsing — 2026-12-14
 
 IMPLEMENTED and TESTED locally. portfolio/folio.css and folio.js plus index.html, work/blog/project HTML and JS update home chapters and list toggle, Work order, Journal search, categories, reading time, next story, detail page copy and progress. node --check, git diff --check and node --test scripts/*.test.mjs (288 passes). Intercepted Chrome http://127.0.0.1:8878/ plus /work.html, /blog.html, /work/eyeshadow-pink and /journal/eyeshadow-pink using fixtures. Desktop 1440 and mobile 390 verified grid/list, oldest (2022), title, search, copy and next story. Screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/{home,work,journal,detail,read,about,services,contact}{390,1440}.png. No server running. Next verify deployed CMS, tablet, clipboard fallback and progress with real long-form content.

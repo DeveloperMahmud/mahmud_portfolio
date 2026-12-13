@@ -271,10 +271,13 @@ for(const width of [1586,390])test('live settings and recovery '+width,async({pa
   await page.route('**/operations/health',route=>route.fulfill({status:503,json:{error:'Unavailable'}}));
   await open('[data-tab="operations"]');
   await expect(page.locator('#opsHealth')).toContainText('unavailable');
-  await page.route('**/operations/health',route=>route.fulfill({json:{checks:[{service:'Database',status:'OK',message:'Connected'}],checkedAt:new Date().toISOString()}}));
+  await page.route('**/operations/health',route=>route.fulfill({json:{checks:[{service:'Database',status:'OK',message:'Connected'},{service:'Ask MH · last 24 hours',status:'UNKNOWN',message:'0 answered · 0 rate limited · 0 failed'},{service:'Image weight',status:'DEGRADED',message:'2 library images above 2 MiB.'},{service:'Project SEO',status:'UNKNOWN',message:'Project counts unavailable.'}],checkedAt:new Date().toISOString()}}));
   await page.route('**/operations/errors',route=>route.fulfill({json:{incidents:[]}}));
   await page.locator('#opsRefresh').click();
   await expect(page.locator('#opsHealth')).toContainText('Connected');
+  await expect(page.locator('#opsHealth')).toContainText('0 rate limited');
+  await expect(page.locator('#opsHealth')).toContainText('2 library images');
+  await expect(page.locator('#opsHealth')).toContainText('Project counts unavailable');
   await page.route('**/operations/backups',route=>route.fulfill({json:{backups:[{
     id:'expired',status:'COMPLETE',createdAt:new Date().toISOString(),expired:true,downloadable:false
   }]}}));

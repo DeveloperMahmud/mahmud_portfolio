@@ -1,0 +1,115 @@
+import {test,expect} from '@playwright/test';
+const rows=['eyeshadow-pink','premium-a-plus','eyelash','makeup-brushes'].map((slug,i)=>({
+  slug,client:"Fixture",id:i+1,title:['Colour in motion','A+ editorial','Eyelash collection','Makeup brushes'][i],
+  category:i?'Amazon':'Identity',type:'Design',year:2025-i,body:'## Designing for clarity\n\nA clear hierarchy guides the eye.\n\n'.repeat(10),
+  excerpt:'Finding the right balance between product, colour and type.',
+  coverImage:'/assets/case-studies/behance/'+slug+'/cover.webp'
+}));
+const routes={'/':'index','/work.html':'work','/blog.html':'blog','/services':'services','/work/eyeshadow-pink':'project','/journal/eyeshadow-pink':'blog','/hire':'hire','/studio':'studio','/creative-lab':'creative-lab','/404.html':'404'};
+for(const [path,file] of Object.entries(routes)) test('public layout '+path, async({page,baseURL},info)=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects:rows,project:{...rows[0],projectBlocks:[{type:'BEFORE_AFTER',data:{beforeUrl:rows[0].coverImage,afterUrl:rows[1].coverImage}}]},nextProject:rows[1],content:rows,settings:{aboutConfig:{servicesLanding:{estimator:{enabled:true,currency:'USD',packages:[{name:'Sample',unitPrice:15,description:'Test',days:5}]}}},availability:false,availabilityLabel:'Available',themeConfig:{motionScale:0,radiusBase:14}},brands:[{name:'Fixture'}],testimonials:[]}});
+    if(url.pathname===path)return route.fulfill({path:'portfolio/'+file+'.html'});
+    return route.continue();
+  });
+  await page.goto(path);
+  if(file==='services'){
+    await page.fill('#estimate input[name=quantity]','3');
+    await expect(page.locator('#estimate output')).toContainText('45.00');
+    await page.fill('#estimate input[name=days]','2');
+    await expect(page.locator('#estimate output')).toContainText('Rush request');
+    await page.locator('#estimate').screenshot({path:info.outputPath('estimate.png')});
+  }
+  if(file==='work'){
+    await page.selectOption('#archiveSort','oldest');
+    await expect(page.locator('.archive-year-label span').first()).toHaveText('2022');
+    await page.selectOption('#archiveSort','title');
+    await expect(page.locator('.archive-card h2').first()).toHaveText('A+ editorial');
+  }
+  if(path==='/blog.html'){
+    await page.getByRole('button',{name:'Next story →'}).click();
+    await expect(page.locator('.blog-card h2').first()).toHaveText('A+ editorial');
+    await page.fill('.journal-tools input','brushes');
+    await expect(page.locator('.blog-card')).toHaveCount(1);
+    await page.fill('.journal-tools input','');
+  }
+  if(path.startsWith('/journal/')||file==='project')await expect(page.locator('.folio-actions')).toBeVisible();
+  if(file==='index'){
+    await expect(page.locator('.hero-availability')).toHaveText('Currently booked');
+    await expect(page.locator('.brand-logo a').first()).toHaveAttribute('href','/work/eyeshadow-pink');
+    await expect(page.locator('html')).toHaveAttribute('data-motion','off');
+  }
+  if(file==='index')await expect(page.locator('.hero-prints button')).toHaveCount(2);
+  await page.evaluate(()=>document.fonts.ready);
+  await page.screenshot({path:info.outputPath('page.png'),animations:'disabled'});
+  if(path.startsWith('/journal/')){
+    await page.getByRole('button',{name:'Bookmark'}).click();
+    await expect(page.getByRole('button',{name:'Bookmarked ✓'})).toBeVisible();
+    await page.locator('.reading-tools summary').click();
+    await expect(page.locator('.reading-tools a')).toHaveCount(10);
+    await page.locator('.reading-tools').screenshot({path:info.outputPath('reader.png')});
+  }
+  if(file==='index'){
+    await page.locator('.ai-assistant-launcher').click();
+    await page.getByText('BUILD BRIEF ↗').click();
+    await page.fill('.mh-brief textarea','A sample project');
+    await page.fill('.mh-brief [name=amount]','Example budget');
+    await page.locator('.mh-brief').screenshot({path:info.outputPath('brief.png')});
+    await page.getByText('Review in Contact ↗').click();
+    await expect(page.locator('#inquiryForm [name=message]')).toHaveValue(/A sample project.*Example budget/s);
+  }
+  if(file==='creative-lab'){
+    await page.locator('.image-bench summary').click();
+    await page.locator('.image-bench input[type=file]').setInputFiles('portfolio'+rows[0].coverImage);
+    await expect(page.locator('.bench-palette button')).toHaveCount(5);
+    await page.selectOption('.image-bench select','device');
+    await expect(page.locator('.image-bench output')).toContainText('1080 × 1350');
+    await expect(page.locator('.bench-preview a')).toHaveAttribute('href',/^blob:/);
+    await page.locator('.image-bench').screenshot({path:info.outputPath('bench.png')});
+  }
+  if(file==='project'){
+    await page.getByRole('button',{name:'Save project'}).click();
+    await expect(page.getByRole('button',{name:'Saved ✓'})).toBeVisible();
+    const slider=page.locator('.compare input');
+    await slider.focus();
+    await slider.press('ArrowRight');
+    await expect(slider).toHaveValue('51');
+    await page.locator('.compare').screenshot({path:info.outputPath('compare.png')});
+    await page.locator('.project-detail-hero').click();
+    await expect(page.locator('.image-viewer.open')).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+  }
+  if(file==='services'){
+    await page.locator('#estimate button[type=submit]').click();
+    await expect(page.locator('#inquiryForm textarea[name=message]')).toHaveValue(/Sample × 3.*45.00.*2 days/);
+  }
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(2);
+});
+
+test('services editor round trips a package without changing sibling settings',async({page})=>{
+  let settings={aboutConfig:{sibling:'preserved'}};
+  await page.route('**/api/**',async route=>{
+    if(route.request().method()==='PATCH')settings=route.request().postDataJSON();
+    await route.fulfill({json:{settings}});
+  });
+  await page.route('**/fixture',route=>route.fulfill({contentType:'text/html',body:'<div id="studioProfileWorkspace"></div><script src="/admin-services-landing.js"></script>'}));
+  await page.goto('/fixture');
+  await page.getByText('PROJECT ESTIMATOR',{exact:true}).click();
+  await page.check('#servicesEstimatorEnabled');
+  await page.selectOption('#servicesEstimatorCurrency','BDT');
+  await page.click('#addServicesEstimatorPackage');
+  for(const [key,value] of Object.entries({name:'Test package',description:'Example',unitPrice:'240',days:'7'}))
+    await page.locator('[data-estimator-field="'+key+'"]').fill(value);
+  await page.click('#saveServicesLanding');
+  await expect.poll(()=>settings.aboutConfig.servicesLanding?.estimator?.packages[0]?.unitPrice).toBe(240);
+  expect(settings.aboutConfig.sibling).toBe('preserved');
+  await page.reload();
+  await expect(page.locator('#servicesEstimatorCurrency')).toHaveValue('BDT');
+  await expect(page.locator('[data-estimator-field="days"]')).toHaveValue('7');
+});

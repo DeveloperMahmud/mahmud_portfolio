@@ -1,0 +1,8 @@
+.image-bench{margin-block:22px;padding:clamp(16px,3vw,36px);background:var(--panel,#101410);border:1px solid var(--line,#343834);border-radius:20px}
+.image-bench summary{cursor:pointer;color:var(--lime,#c7ff3d);font-size:clamp(18px,2vw,28px);font-weight:650}
+.bench-controls,.bench-preview:not([hidden]){display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));margin-block:24px}
+.bench-controls :is(input,select){width:100%;display:block;font:inherit;color:inherit;padding:10px;background:var(--bg,#111);border:1px solid var(--line,#555);border-radius:10px;accent-color:var(--lime);box-sizing:border-box}
+.bench-preview canvas{width:100%;max-height:430px;object-fit:contain}
+.bench-palette{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.bench-palette button{background:#191c19;color:white;padding:14px;cursor:pointer;border:0;border-radius:8px}
+.bench-preview a:not([href]){visibility:hidden}

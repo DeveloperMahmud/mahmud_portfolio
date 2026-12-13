@@ -196,12 +196,21 @@ router.put('/homepage',async(req,res)=>{const p=z.object({sections:z.array(homep
 const siteConfigSchema=z.object({heroConfig:z.record(z.string(),z.unknown()).optional(),capabilitiesConfig:z.array(z.unknown()).optional(),amazonConfig:z.record(z.string(),z.unknown()).optional(),statementConfig:z.record(z.string(),z.unknown()).optional(),aboutConfig:z.record(z.string(),z.unknown()).optional(),socialLinks:z.array(z.unknown()).optional(),navigationConfig:z.array(z.unknown()).optional(),footerConfig:z.record(z.string(),z.unknown()).optional(),seoConfig:z.record(z.string(),z.unknown()).optional(),inquiryConfig:z.record(z.string(),z.unknown()).optional()});
 const servicesLandingImageUrl=z.string().max(2000).refine(value=>!value||isSafeSliderUrl(value),'Image URL must be a same-site path or HTTPS URL.');
 const servicesLandingIcon=z.enum(['spark','commerce','brand','screen','motion','layers','target','pen','grid','arrow','check','image']);
+const servicesEstimatorSchema=z.object({
+  enabled:z.boolean().optional(),
+  currency:z.enum(['USD','BDT','EUR','GBP','AED']).optional(),
+  packages:z.array(z.object({
+    name:z.string().trim().min(1).max(80),description:z.string().trim().max(240),
+    unitPrice:z.number().finite().min(0).max(10_000_000),days:z.number().int().min(1).max(365)
+  }).strict()).max(12).optional()
+}).strict();
 const servicesLandingSchema=z.object({
   heroBadge:z.string().max(180).optional(),heroTitle:z.string().max(180).optional(),heroDescription:z.string().max(500).optional(),deviceCaption:z.string().max(180).optional(),
   servicesTitle:z.string().max(180).optional(),processTitle:z.string().max(180).optional(),workTitle:z.string().max(180).optional(),faqTitle:z.string().max(180).optional(),closingTitle:z.string().max(180).optional(),visualLabel:z.string().max(180).optional(),
   deviceImageUrl:servicesLandingImageUrl.optional(),deviceImageAlt:z.string().max(180).optional(),secondaryImageUrl:servicesLandingImageUrl.optional(),secondaryImageAlt:z.string().max(180).optional(),tertiaryImageUrl:servicesLandingImageUrl.optional(),tertiaryImageAlt:z.string().max(180).optional(),trustImageUrl:servicesLandingImageUrl.optional(),trustImageAlt:z.string().max(180).optional(),
   floatingCards:z.array(z.object({id:z.string().max(80),title:z.string().max(70),body:z.string().max(100),icon:servicesLandingIcon,position:z.enum(['top-left','top-right','middle-left','middle-right','bottom-left','bottom-right']),imageUrl:servicesLandingImageUrl.optional(),imageAlt:z.string().max(180).optional(),visible:z.boolean()}).strict()).max(6).optional(),
-  serviceIcons:z.array(z.object({serviceId:z.string().max(180),icon:servicesLandingIcon}).strict()).max(30).optional()
+  serviceIcons:z.array(z.object({serviceId:z.string().max(180),icon:servicesLandingIcon}).strict()).max(30).optional(),
+  estimator:servicesEstimatorSchema.optional()
 }).passthrough();
 router.patch('/site-config',async(req,res)=>{const p=siteConfigSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:p.error.flatten()});if(p.data.aboutConfig?.servicesLanding!==undefined){const parsed=servicesLandingSchema.safeParse(p.data.aboutConfig.servicesLanding);if(!parsed.success)return res.status(400).json({error:parsed.error.flatten()});p.data.aboutConfig={...p.data.aboutConfig,servicesLanding:parsed.data}}const data:Record<string,unknown>=Object.fromEntries(Object.entries(p.data).map(([key,value])=>[key,value as Prisma.InputJsonValue]));const hero=p.data.heroConfig;if(hero){if(typeof hero.desktopImage==='string')data.heroImage=hero.desktopImage||null;if(typeof hero.leadText==='string')data.heroLeadText=hero.leadText;const phrases=Array.isArray(hero.phrases)?hero.phrases.filter((item):item is string=>typeof item==='string'&&Boolean(item.trim())).slice(0,12):null;if(phrases?.length)data.heroTypewriterPhrases=phrases as Prisma.InputJsonValue;if(hero.typewriterConfig&&typeof hero.typewriterConfig==='object'&&!Array.isArray(hero.typewriterConfig))data.typewriterConfig=hero.typewriterConfig as Prisma.InputJsonValue}let settings=await db.siteSettings.findFirst();if(settings)await createRevision('SITE_SETTINGS',settings.id,settings,{actorId:res.locals.user?.sub,summary:'Navigation, footer, homepage modules or global configuration saved',sourceAction:'SAVE'});settings=settings?await db.siteSettings.update({where:{id:settings.id},data}):await db.siteSettings.create({data});await db.activityLog.create({data:{action:'UPDATE',entity:'SITE_CONFIG',label:'Structured site configuration updated'}});res.json({settings});});
 

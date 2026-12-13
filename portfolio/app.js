@@ -146,6 +146,19 @@ function renderBrands(){
   if(!brands.length){track.innerHTML='';return}
   const items=brands.map(b=>`<div class="brand-logo">${b.logoAsset?`<img src="${escapeHtml(b.logoAsset)}" alt="${escapeHtml(b.name)}">`:`<span>${escapeHtml(b.name)}</span>`}</div>`).join('');
   track.innerHTML=items+items;
+  const normalize=value=>String(value||'').trim().toLowerCase();
+  [...track.children].forEach((logo,i)=>{
+    const name=brands[i%brands.length].name;
+    const match=projects.find(p=>p.showOnHomepage!==false && p.slug && name && normalize(p.client)===normalize(name));
+    if(!match)return;
+    const link=document.createElement('a');
+    link.href='/work/'+encodeURIComponent(match.slug)+(DEMO_PREVIEW?'?demo=1':'');
+    link.setAttribute('aria-label',name+' — '+match.title);
+    link.title=match.title;
+    if(i>=brands.length)link.tabIndex=-1;
+    link.append(...logo.childNodes);
+    logo.append(link);
+  });
 }
 document.addEventListener('DOMContentLoaded',()=>{renderCoreSkills([]);if(!document.querySelector('#skillsGrid .skill-card'))renderSkills(STARTER_SKILLS)});
 const CORE_SKILLS=[
@@ -181,7 +194,16 @@ const STARTER_SKILLS=[
 ];
 function renderSkills(skills){const root=document.querySelector('#skillsGrid');if(!root)return;const source=Array.isArray(skills)&&skills.length?skills:STARTER_SKILLS;const items=visibleSkillItems(source,'TOOL');root.innerHTML=items.map(x=>`<article class=\"skill-card tool-skill-card\">${skillBadge(x)}<div class="skill-info"><h3>${escapeHtml(x.name)}</h3><span>${escapeHtml(x.category||'TOOL')}${x.level?' · '+escapeHtml(x.level):''}</span><p>${escapeHtml(x.description||'')}</p></div></article>`).join('');}
 
-async function loadSiteExtras(){try{const [s,t]=await Promise.all([fetch('/api/public/settings',{cache:'no-store'}),fetch('/api/public/testimonials',{cache:'no-store'})]);if(s.ok){const d=await s.json();const x=d.settings||{},configuredSkills=Array.isArray(x.skillsConfig)?x.skillsConfig:[],skills=DEMO_PREVIEW&&!configuredSkills.length?[...STARTER_SKILLS,...CORE_SKILLS]:configuredSkills;sliderConfig={...DEFAULT_SLIDER_SETTINGS,...(x.sliderConfig||{})};if(window.__setHeroCopy){window.__setHeroCopy(x.heroLeadText||'I DESIGN',Array.isArray(x.heroTypewriterPhrases)?x.heroTypewriterPhrases:['BRANDS THAT SELL.']);}renderSkills(skills);renderCoreSkills(skills);window.setHeroTypewriterConfig?.(x.typewriterConfig||{});const heroImage=document.querySelector('.hero-visual img');if(heroImage&&x.heroImage)heroImage.src=x.heroImage;if(x.email){const a=document.querySelector('.contact-link');if(a&&a.tagName==='A'){a.href='mailto:'+x.email;a.textContent=x.email+' ↗'}}if(x.availabilityLabel)document.querySelector('#availabilityLabel')?.replaceChildren(document.createTextNode(x.availability?x.availabilityLabel:'CURRENTLY BOOKED'));if(x.siteName){document.title=x.metaTitle||x.siteName+' — '+(x.title||'Creative Designer');const md=document.querySelector('meta[name=description]');if(md&&x.metaDescription)md.setAttribute('content',x.metaDescription);const og=document.querySelector('meta[property="og:image"]');if(og&&x.ogImage)og.setAttribute('content',x.ogImage)}}if(t.ok){const d=await t.json();const root=document.querySelector('#testimonialPublic'),rows=(d.testimonials||[]).length?d.testimonials:(DEMO_PREVIEW?demoTestimonials:[]);if(root)root.innerHTML=rows.map(x=>`<article class="testimonial-card reveal">${x.photo?`<img src="${escapeHtml(x.photo)}" alt="${escapeHtml(x.client)}" loading="lazy">`:''}<blockquote>“${escapeHtml(x.quote)}”</blockquote><small>${escapeHtml(x.client)}${x.company?' · '+escapeHtml(x.company):''}${x.role?' · '+escapeHtml(x.role):''}</small></article>`).join('')||'<p class="empty">Client notes will appear here.</p>'}}catch(e){console.warn('Site extras unavailable',e)}}
+async function loadSiteExtras(){try{const [s,t]=await Promise.all([fetch('/api/public/settings',{cache:'no-store'}),fetch('/api/public/testimonials',{cache:'no-store'})]);if(s.ok){const d=await s.json();const x=d.settings||{},configuredSkills=Array.isArray(x.skillsConfig)?x.skillsConfig:[],skills=DEMO_PREVIEW&&!configuredSkills.length?[...STARTER_SKILLS,...CORE_SKILLS]:configuredSkills;sliderConfig={...DEFAULT_SLIDER_SETTINGS,...(x.sliderConfig||{})};if(window.__setHeroCopy){window.__setHeroCopy(x.heroLeadText||'I DESIGN',Array.isArray(x.heroTypewriterPhrases)?x.heroTypewriterPhrases:['BRANDS THAT SELL.']);}renderSkills(skills);renderCoreSkills(skills);window.setHeroTypewriterConfig?.(x.typewriterConfig||{});const heroImage=document.querySelector('.hero-visual img');if(heroImage&&x.heroImage)heroImage.src=x.heroImage;if(x.email){const a=document.querySelector('.contact-link');if(a&&a.tagName==='A'){a.href='mailto:'+x.email;a.textContent=x.email+' ↗'}}if(typeof x.availability==='boolean'){
+    const index=document.querySelector('.hero .hero-index');
+    const status=document.createElement('a');
+    status.className='hero-availability';
+    status.href='#contact';
+    status.textContent=x.availability?(x.availabilityLabel||'Available for projects'):'Currently booked';
+    status.dataset.available=String(x.availability);
+    if(index)index.replaceChildren(status);
+  }
+  if(x.availabilityLabel)document.querySelector('#availabilityLabel')?.replaceChildren(document.createTextNode(x.availability?x.availabilityLabel:'CURRENTLY BOOKED'));if(x.siteName){document.title=x.metaTitle||x.siteName+' — '+(x.title||'Creative Designer');const md=document.querySelector('meta[name=description]');if(md&&x.metaDescription)md.setAttribute('content',x.metaDescription);const og=document.querySelector('meta[property="og:image"]');if(og&&x.ogImage)og.setAttribute('content',x.ogImage)}}if(t.ok){const d=await t.json();const root=document.querySelector('#testimonialPublic'),rows=(d.testimonials||[]).length?d.testimonials:(DEMO_PREVIEW?demoTestimonials:[]);if(root)root.innerHTML=rows.map(x=>`<article class="testimonial-card reveal">${x.photo?`<img src="${escapeHtml(x.photo)}" alt="${escapeHtml(x.client)}" loading="lazy">`:''}<blockquote>“${escapeHtml(x.quote)}”</blockquote><small>${escapeHtml(x.client)}${x.company?' · '+escapeHtml(x.company):''}${x.role?' · '+escapeHtml(x.role):''}</small></article>`).join('')||'<p class="empty">Client notes will appear here.</p>'}}catch(e){console.warn('Site extras unavailable',e)}}
 async function loadProductionContent(){
   try{
     const [pr,br]=await Promise.all([fetch('/api/public/projects',{credentials:'same-origin',cache:'no-store'}),fetch('/api/public/brands',{credentials:'same-origin',cache:'no-store'})]);

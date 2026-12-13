@@ -1,5 +1,19 @@
 # Portfolio release history
 
+## 2026-12-14 — Portfolio roadmap, Preview
+
+1. Added Chrome checks for the public layouts, including tablet coverage and service package editing.
+2. Connected homepage availability and matching client projects to existing data. Applied theme radius, motion controls and gallery transitions.
+3. Work supports device-local saved projects, category discovery, case comparisons, zoom and project-specific inquiry drafts.
+4. Services → Project estimator supports up to 12 optional packages. Configure via Admin → Homepage → Services landing page → Project estimator. Estimates are indicative and do not submit inquiries automatically.
+5. Journal adds bookmarks, article navigation, reading progress recovery, quote copying and a manual email-update request.
+6. Creative Lab includes local palette extraction, JPEG quality, layout presets and phone mockups.
+7. Ask MH offers a draft for review in Contact. No chat history is automatically forwarded.
+8. System Health shows recorded assistant outcomes, large images and public project description gaps. No chatbot message text or provider credentials are logged in the new metrics.
+9. Included Services in the sitemap, prioritized prominent imagery and tested for desktop, tablet and mobile regressions.
+
+Checks use local fixtures. Provider billing, live form delivery, database writes, deployment and field performance require separate verification. Bookmarks use browser storage. No external newsletter service was provisioned.
+
 ## 2026-12-14 — Browsing work and writing
 
 Added homepage grid/list switching, refreshed homepage sections, corrected archive sorting, and added Journal search, topic filtering, estimated reading time and next-story navigation. Project and article pages now offer a copy link action and progress indicator.

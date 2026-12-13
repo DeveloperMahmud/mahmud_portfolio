@@ -16,6 +16,39 @@
   close.addEventListener('click',()=>setOpen(false));
   root.querySelectorAll('[data-ai-prompt]').forEach(button=>button.addEventListener('click',()=>submitPrompt(button.dataset.aiPrompt||'')));
   input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit()}});
-  form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history})}),data=await response.json().catch(()=>({}));pending.remove();if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;input.focus()}});
+  form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');pending.remove();addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;input.focus()}});
+  const create=document.createElement('button');
+  create.type='button';
+  create.textContent='BUILD BRIEF ↗';
+  root.querySelector('.ai-assistant-handoff').append(create);
+  const dialog=document.createElement('dialog');
+  dialog.className='mh-brief';
+  dialog.innerHTML='<form><h2>Plan your project</h2><p>Only the details below go into your draft. Review it in Contact before sending.</p><label>What do you need?<textarea name="scope" required maxlength="1000" rows="4"></textarea></label><label>Budget (optional)<input name="amount" maxlength="70"></label><label>Target date (optional)<input name="due" type="date"></label><button class="button button-fill">Review in Contact ↗</button><button type="button" class="button">Cancel</button><output role="status"></output></form>';
+  document.body.append(dialog);
+  const draft=dialog.querySelector('form');
+  create.onclick=()=>{
+    if(!draft.elements.scope.value)draft.elements.scope.value=input.value.slice(0,1000);
+    dialog.showModal();
+  };
+  dialog.querySelector('[type=button]').onclick=()=>dialog.close();
+  draft.onsubmit=event=>{
+    event.preventDefault();
+    const {scope,amount,due}=draft.elements;
+    const brief=[scope.value.trim(),amount.value&&'Budget: '+amount.value,due.value&&'Target date: '+due.value].filter(Boolean).join('\n');
+    const contact=document.querySelector('#inquiryForm');
+    if(contact){
+      const field=contact.elements.message;
+      field.value=[field.value,brief].filter(Boolean).join('\n');
+      if(contact.elements.intent)contact.elements.intent.value='CLIENT';
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      dialog.close();setOpen(false);draft.reset();
+      contact.scrollIntoView({block:'center'});field.focus({preventScroll:true});
+    }else{
+      try{
+        sessionStorage.setItem('mh:brief',JSON.stringify({brief,expires:Date.now()+120000}));
+        location.assign('/?intent=CLIENT&brief=review#contact');
+      }catch{draft.querySelector('output').textContent='Storage unavailable. Copy your text into Contact.'}
+    }
+  };
   window.setTimeout(syncWhatsApp,0);
 })();

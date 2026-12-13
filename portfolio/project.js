@@ -44,7 +44,7 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
   }
 
   function image(url, alt, className = '') {
-    return url ? `<img class="${className}" src="${esc(url)}" alt="${esc(alt || '')}" loading="lazy" decoding="async">` : '';
+    return url ? `<img class="${className}" src="${esc(url)}" alt="${esc(alt || '')}" ${className==='project-detail-hero'?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async">` : '';
   }
 
   function classifyProjectMedia(scope) {
@@ -256,6 +256,14 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     const presentation = `data-hero-aspect="${style.heroAspect}" data-hero-fit="${style.heroFit}" data-hero-focal="${style.heroFocalPoint === 'AUTO' ? 'AUTO' : 'CUSTOM'}" data-gallery-columns="${style.galleryColumns}" data-gallery-preset="${style.galleryPreset}" data-image-shape="${style.imageShape}" style="--case-hero-focal:${focal};--case-gallery-max:${style.galleryMaxWidth}px;--case-long-board-max:${style.longBoardMaxWidth}px;--case-gallery-gap:${style.galleryGap}px;--case-masonry-columns:${style.masonryColumns}"`;
     root.innerHTML = `<article class="project-detail" ${presentation}><a class="article-back" href="/${demoPreview?'work.html?demo=1':'work.html'}">← BACK TO WORK</a><div class="project-detail-kicker">${esc(project.category || 'PROJECT')} / ${esc(project.type || 'CASE STUDY')} / ${esc(project.year || '')}</div><h1>${esc(project.title)}</h1>${project.projectSubtitle ? `<p class="project-detail-subtitle">${esc(project.projectSubtitle)}</p>` : ''}${project.client ? `<p class="project-detail-client">${esc(project.client)}${project.role ? ` · ${esc(project.role)}` : ''}</p>` : ''}<figure class="project-detail-hero-frame">${image(project.coverImage, project.title, 'project-detail-hero')}<figcaption><span>PROJECT PREVIEW</span><small>Full presentation below</small></figcaption></figure>${blocks.length ? `<div class="case-blocks">${blocks.map(block=>renderBlock(block,galleryMap)).join('')}${renderGallery(remainingGallery, project.title)}</div>` : `${renderGallery(project.gallery, project.title)}${renderLegacy(project)}`}${nextProject ? `<a class="next-project" href="/work/${encodeURIComponent(nextProject.slug)}${demoPreview?'?demo=1':''}"><span>NEXT PROJECT</span><strong>${esc(nextProject.title)} →</strong>${image(nextProject.coverImage, '')}</a>` : ''}</article>`;
     classifyProjectMedia(root);
+    if(project.category){
+      const related=document.createElement('a');
+      related.className='button';
+      related.href='/work.html?category='+encodeURIComponent(project.category)+(demoPreview?'&demo=1':'');
+      related.textContent='More '+project.category+' work ↗';
+      const article=root.querySelector('.project-detail');
+      article.insertBefore(related,article.querySelector('.next-project'));
+    }
   }
 
   async function load() {
