@@ -1,5 +1,11 @@
 # V2 Implementation Checklist
 
+## Editable Services landing page — 2026-12-13
+
+- Status: `COMPLETED`, `TESTED`, locally `VISUALLY VERIFIED`, pending Preview deployment.
+- `/services` now serves a landing page. Existing Client / Studio Mode edits published services, process, trust scope, selected projects, FAQs and actions. New Services page presentation controls edit section headings through the authenticated site configuration endpoint.
+- Build and 288 Node tests pass. Browser fixture checks pass at 390/820/1440px for cards, process, work, FAQ, CTA and no horizontal overflow. Authenticated CMS save/reload and remote live data are `NOT VERIFIED`.
+
 ## Journal width alignment — 2026-12-13
 
 - Status: `VERIFIED` locally and deployed on Preview commit `840233f`, Vercel `success`.

@@ -1,5 +1,9 @@
 # Session Handoff
 
+## 2026-12-13 — Services landing page
+
+`/services` now renders a new responsive CMS-backed landing page. Client / Studio Mode owns the service, process, scope, project, FAQ and CTA data. The page presentation panel in the same Homepage tab owns section headings. Build, 288 Node tests and Chrome fixture checks at 390/820/1440px pass. Next exact action is commit, push `codex/preview-2026-12-04`, check Vercel, then update all four recovery records. Authenticated CMS persistence and real Preview content remain unverified.
+
 ## 2026-12-13 — Journal width alignment
 
 Journal heading, carousel viewport and static grid now share the site's 1320px content width cap. Browser measurements at 390/820/1440/1920px confirm aligned edges without document overflow. Build and 288 Node tests pass. Preview commit `840233f` reached Vercel `success`. Live authenticated Preview remains unverified. Next action is owner review of the protected Preview homepage.

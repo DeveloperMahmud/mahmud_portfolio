@@ -1,5 +1,9 @@
 # Project Progress
 
+## Services landing page checkpoint — 2026-12-13
+
+Implemented `/services` as a real page. Added services.html, services-landing.css/js, admin-services-landing.js and route wiring. Existing Studio CMS sources page data. Additional page headings use aboutConfig.servicesLanding via authenticated site configuration. Build and 288 Node tests pass. Chrome fixture at 390/820/1440px passes without overflow. Next action is Preview push and deployment check. Authenticated save/reload remains unverified.
+
 ## Journal width alignment — 2026-12-13
 
 Constrained the Journal heading, carousel viewport and static grid to the shared 1320px content width token. Chrome measurements pass at 390/820/1440/1920px. Build, 288 Node tests and diff check pass. Preview commit `840233f` reached Vercel `success`.

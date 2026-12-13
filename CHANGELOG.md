@@ -157,4 +157,9 @@ The Journal carousel now keeps a bounded viewport and renders the next visible c
 
 The Journal heading and carousel now share the site's 1320px content width cap on wide screens while keeping the existing responsive gutters.
 
+### Editable Services landing page — 2026-12-13
+
+`/services` now serves a responsive landing page with published CMS services, process, scope note, selected public projects and FAQs. Client / Studio Mode edits the source content and actions. A dedicated page presentation panel edits the section headings. The page inherits existing brand typography and colors.
+
+
 
