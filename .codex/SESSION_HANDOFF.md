@@ -1,5 +1,9 @@
 # Session Handoff
 
+## Services reference redesign — 2026-12-14
+
+Status: IMPLEMENTED and TESTED locally. portfolio/services.html, services-landing.js/css, admin-addendum.js, admin-services-landing.js and src/routes/maintenance.ts now support a centered hero, three editable mockup images, floating cards and service icons. npm.cmd run build passed, Node suite 288/288, git diff --check clean. Chrome with intercepted http://127.0.0.1:8878/admin.html and /services tested picker, simulated save/reload and public rendering without horizontal overflow at 390/820/1440. Screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/design{390,820,1440}.png. No server left running. Next verify Preview deployment and authenticated database persistence, both NOT VERIFIED.
+
 ## 2026-12-13 — Services landing page
 
 `/services` now renders a new responsive CMS-backed landing page. Client / Studio Mode owns the service, process, scope, project, FAQ and CTA data. The page presentation panel in the same Homepage tab owns section headings. Build, 288 Node tests and Chrome fixture checks at 390/820/1440px pass. Preview commit `d8d1e19` reached Vercel `success`. Next exact action is signed-in CMS save/reload and live content acceptance. No local DB was used.

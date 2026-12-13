@@ -1,5 +1,9 @@
 # Project Progress
 
+## Services reference redesign — 2026-12-14
+
+Status: IMPLEMENTED and TESTED locally. portfolio/services.html, services-landing.js/css, admin-addendum.js, admin-services-landing.js and src/routes/maintenance.ts now support a centered hero, three editable mockup images, floating cards and service icons. npm.cmd run build passed, Node suite 288/288, git diff --check clean. Chrome with intercepted http://127.0.0.1:8878/admin.html and /services tested picker, simulated save/reload and public rendering without horizontal overflow at 390/820/1440. Screenshots C:/Users/USER/.codex/visualizations/2026/12/05/01a247fe-888e-7c73-889d-22ba7278e91d/design{390,820,1440}.png. No server left running. Next verify Preview deployment and authenticated database persistence, both NOT VERIFIED.
+
 ## Services landing page checkpoint — 2026-12-13
 
 Implemented `/services` as a real page. Added services.html, services-landing.css/js, admin-services-landing.js and route wiring. Existing Studio CMS sources page data. Additional page headings use aboutConfig.servicesLanding via authenticated site configuration. Build and 288 Node tests pass. Chrome fixture at 390/820/1440px passes without overflow. Preview commit `d8d1e19` reached Vercel `success`. Authenticated save/reload remains unverified.

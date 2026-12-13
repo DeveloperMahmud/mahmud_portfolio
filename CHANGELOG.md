@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## 2026-12-14 — Services page
+
+The dark and lime hero now supports three Media Library images, editable floating cards and service icons under Homepage → Services landing page. Existing published work remains available as fallback content.
+
 This file records production-facing changes, compatibility notes, verification results, and the Git commit that introduced each release. Newest entries stay at the top.
 
 ## 2026-12-12 — অ্যাঙ্কর স্ক্রলের নির্ভুল অবস্থান

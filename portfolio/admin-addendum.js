@@ -1,5 +1,5 @@
 (() => {
-  if(!document.querySelector('script[data-services-landing-admin]')){const script=document.createElement('script');script.src='/admin-services-landing.js?v=20261213-1';script.defer=true;script.dataset.servicesLandingAdmin='';document.head.append(script)}
+  if(!document.querySelector('script[data-services-landing-admin]')){const script=document.createElement('script');script.src='/admin-services-landing.js?v=20261213-visual-2';script.defer=true;script.dataset.servicesLandingAdmin='';document.head.append(script)}
   if(!document.querySelector('script[data-journal-carousel-admin]')){const script=document.createElement('script');script.src='/admin-journal-carousel.js?v=20261212-1';script.defer=true;script.dataset.journalCarouselAdmin='';document.head.append(script)}
   if(!document.querySelector('script[data-case-study-admin]')){const script=document.createElement('script');script.src='/admin-case-study.js?v=20261113-gallery-ui-1';script.defer=true;script.dataset.caseStudyAdmin='';document.head.append(script)}
   const side=document.querySelector('.admin-sidebar');
