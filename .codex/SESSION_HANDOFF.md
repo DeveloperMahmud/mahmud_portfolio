@@ -2,7 +2,7 @@
 
 ## 2026-12-13 — Journal width alignment
 
-Journal heading, carousel viewport and static grid now share the site's 1320px content width cap. Browser measurements at 390/820/1440/1920px confirm aligned edges without document overflow. Build and 288 Node tests pass. Next exact action is push to `codex/preview-2026-12-04` and Vercel status check. Live authenticated Preview remains unverified.
+Journal heading, carousel viewport and static grid now share the site's 1320px content width cap. Browser measurements at 390/820/1440/1920px confirm aligned edges without document overflow. Build and 288 Node tests pass. Preview commit `840233f` reached Vercel `success`. Live authenticated Preview remains unverified. Next action is owner review of the protected Preview homepage.
 
 ## 2026-12-13 — Slider correction
 

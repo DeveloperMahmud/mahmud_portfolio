@@ -2,7 +2,7 @@
 
 ## Journal width alignment — 2026-12-13
 
-- Status: `COMPLETED` and locally `VISUALLY VERIFIED`, pending Preview deployment.
+- Status: `VERIFIED` locally and deployed on Preview commit `840233f`, Vercel `success`.
 - The Journal heading and carousel use the site's 1320px content width cap. Browser measurements at 390, 820, 1440 and 1920px confirm equal left edges and no horizontal overflow. Build and 288 Node tests pass.
 
 ## Slider visibility correction — 2026-12-13
