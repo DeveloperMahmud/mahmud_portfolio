@@ -2,7 +2,7 @@
 
 ## 2026-12-13 — Services landing page
 
-`/services` now renders a new responsive CMS-backed landing page. Client / Studio Mode owns the service, process, scope, project, FAQ and CTA data. The page presentation panel in the same Homepage tab owns section headings. Build, 288 Node tests and Chrome fixture checks at 390/820/1440px pass. Next exact action is commit, push `codex/preview-2026-12-04`, check Vercel, then update all four recovery records. Authenticated CMS persistence and real Preview content remain unverified.
+`/services` now renders a new responsive CMS-backed landing page. Client / Studio Mode owns the service, process, scope, project, FAQ and CTA data. The page presentation panel in the same Homepage tab owns section headings. Build, 288 Node tests and Chrome fixture checks at 390/820/1440px pass. Preview commit `d8d1e19` reached Vercel `success`. Next exact action is signed-in CMS save/reload and live content acceptance. No local DB was used.
 
 ## 2026-12-13 — Journal width alignment
 

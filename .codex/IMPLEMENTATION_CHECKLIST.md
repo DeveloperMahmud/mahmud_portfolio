@@ -2,7 +2,7 @@
 
 ## Editable Services landing page — 2026-12-13
 
-- Status: `COMPLETED`, `TESTED`, locally `VISUALLY VERIFIED`, pending Preview deployment.
+- Status: `VERIFIED` for local presentation and Preview deployment `d8d1e19` with Vercel `success`. Authenticated CMS save/reload remains `NOT VERIFIED`.
 - `/services` now serves a landing page. Existing Client / Studio Mode edits published services, process, trust scope, selected projects, FAQs and actions. New Services page presentation controls edit section headings through the authenticated site configuration endpoint.
 - Build and 288 Node tests pass. Browser fixture checks pass at 390/820/1440px for cards, process, work, FAQ, CTA and no horizontal overflow. Authenticated CMS save/reload and remote live data are `NOT VERIFIED`.
 

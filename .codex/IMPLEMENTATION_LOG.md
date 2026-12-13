@@ -1,6 +1,6 @@
 # Implementation Log
 
-2026-12-13 Services landing page. Replaced `/services` redirect with a responsive landing page using existing published Studio CMS data. Added page heading controls under Admin Homepage through the authenticated site configuration endpoint. Chrome fixture checks at 390/820/1440px verified cards, process, work, FAQ, CTA and no overflow. Build, 288 Node tests and diff check pass. Preview push pending.
+2026-12-13 Services landing page. Replaced `/services` redirect with a responsive landing page using existing published Studio CMS data. Added page heading controls under Admin Homepage through the authenticated site configuration endpoint. Chrome fixture checks at 390/820/1440px verified cards, process, work, FAQ, CTA and no overflow. Build and 288 Node tests pass. Preview commit `d8d1e19` reached Vercel `success`. Authenticated CMS save/reload remains unverified.
 
 2026-12-13 Journal width alignment. Capped Journal heading and carousel to the shared 1320px content width while preserving responsive gutters. Chrome geometry checks pass at 390, 820, 1440 and 1920px with no overflow. Build, 288 Node tests and diff check pass. Preview commit `840233f` reached Vercel `success`; authenticated live visual review remains unverified.
 
