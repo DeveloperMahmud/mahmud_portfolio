@@ -2,7 +2,7 @@
 
 ## Slider correction checkpoint — 2026-12-13
 
-Journal ownership and carousel geometry were corrected in app.js, homepage-journal-carousel.js, homepage-trust-journal.css and index.html. Stacked wrap visibility was corrected in stacked-slider-wrap-fix.css. Local Chrome checks passed at 390 and 1440 widths across six Journal notes and final-to-first wrap. Build, 288 Node tests and diff check passed. Next action is authorized Preview push and Vercel verification. CMS save/reload and live data remain unverified.
+Journal ownership and carousel geometry were corrected in app.js, homepage-journal-carousel.js, homepage-trust-journal.css and index.html. Stacked wrap visibility was corrected in stacked-slider-wrap-fix.css. Local Chrome checks passed at 390 and 1440 widths across six Journal notes and final-to-first wrap. Build, 288 Node tests and diff check passed. Commit `fc35e88` is on Preview and Vercel reports `success`. CMS save/reload and live data remain unverified.
 
 ## Journal carousel default checkpoint — 2026-12-12
 
