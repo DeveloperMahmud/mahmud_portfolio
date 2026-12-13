@@ -148,3 +148,8 @@ Enter sends a message, Shift+Enter creates a new line, and the input scrollbar f
 ### Journal carousel defaults — 2026-12-12
 
 The homepage Journal module now defaults to six real published recent posts, while CMS controls retain Recent/Selected mode, 3–7 visible notes, auto-slide, pause-on-hover and interval settings. No placeholder entries are created; with fewer than four published notes the module remains static.
+
+### Slider visibility correction — 2026-12-13
+
+The Journal carousel now keeps a bounded viewport and renders the next visible cards before each movement, including the final-to-first wrap. The old homepage Journal renderer no longer overwrites the CMS carousel. The stacked project slider keeps its adjacent cards visible when wrapping to slide 01.
+

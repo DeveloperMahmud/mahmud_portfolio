@@ -1,5 +1,9 @@
 # Session Handoff
 
+## 2026-12-13 — Slider correction
+
+The Journal carousel no longer competes with the old three-post renderer. Its track renders enough real published entries for each step inside a clipped viewport, then resets after animation. Stacked wrap keeps adjacent cards visible at slide 01. Chrome checked Journal steps 01–06–01 at 390 and 1440 pixels, with no blank view or horizontal overflow. Chrome also checked adjacent stacked card opacity. Build and 288 Node tests passed. Next exact action is commit and push to `codex/preview-2026-12-04`, then check Vercel status. Authenticated CMS save/reload is still unverified.
+
 ## 2026-12-12 — Journal carousel default
 
 Source edits are complete in `portfolio/homepage-journal-carousel.js` and `portfolio/admin-journal-carousel.js`; the Journal module defaults to six real published notes while preserving the CMS 3–7 setting range. Validation passed: both syntax checks, `npm.cmd run build`, 288 Node tests, `git diff --check`, and loopback Chrome at `http://127.0.0.1:8878/` with six mocked notes (`01 / 06`, next control, six cards). No server remains running.

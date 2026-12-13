@@ -1,5 +1,12 @@
 # V2 Implementation Checklist
 
+## Slider visibility correction — 2026-12-13
+
+- Status: `COMPLETED` and `TESTED` locally, pending Preview deployment.
+- Journal now has one CMS-backed renderer and an isolated viewport. Desktop and mobile Chrome checks covered all six steps and the return to 01 without blank frames or horizontal overflow.
+- Stacked wrap retains adjacent cards. Chrome computed-style check confirmed offsets -1 and +1 remain visible while the distant +2 card is hidden during wrap.
+- Build and 288 Node tests passed. Authenticated CMS persistence and remote browser acceptance remain `NOT VERIFIED`.
+
 ## Journal carousel default — 2026-12-12
 
 - Status: `VERIFIED` on Preview commit `c9518f2`; Vercel status `success`.

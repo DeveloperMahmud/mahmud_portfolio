@@ -86,8 +86,7 @@
 })();
 
 // Journal cards are optional and only render from published CMS content.
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadHomepageJournal, { once: true });
-else loadHomepageJournal();
+// The dedicated Journal carousel owns this section and its CMS settings.
 
 // Global ambient background motion — subtle, site-wide, scroll + pointer responsive.
 (function initAmbientMotion(){

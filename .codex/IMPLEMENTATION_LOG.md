@@ -1,5 +1,7 @@
 # Implementation Log
 
+2026-12-13 Slider correction — Completed local code and tests. Disabled the competing legacy Journal renderer, added a viewport with per-step card rendering, retained adjacent stacked cards during 4→1 wrap, and advanced asset versions. Chrome checked six Journal steps and 01 wrap on 390/1440 widths without blank content or overflow. Chrome computed-style check confirmed adjacent stacked cards visible. Build, 288 Node tests and diff check passed. Preview push is next.
+
 ## 2026-12-04 — Created isolated preview branch
 
 - Reconciled the master specification, repository instructions, progress files, Git state, and source tree.
