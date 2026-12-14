@@ -1,5 +1,22 @@
 # V2 Implementation Checklist
 
+## 2026-12-15 — Phase 07 preview release IN_PROGRESS
+
+Reconciled branch at 71ee3ff, checked syntax for admin-productivity and admin-draft-recovery, git diff --check clean. Final Studio audit 17/17 passed for 45 Page Studio widgets and 12 Homepage Studio modules (1440×900, 820×980, 390×844). Includes reorder, device switching, overflow and preview-only error handling. npm.cmd run test:page-studio 49/49 and test:studio-mode 5/5. No authenticated writes. Next verify preview commit and deployment.
+
+## 2026-12-14 — Phase 07 CMS TESTED locally
+
+Added portfolio/admin-draft-recovery.js and .css, scripts/admin-draft-recovery.test.mjs, integrated admin.js, admin.html, admin-operations.js, admin-seo.js and admin-productivity.js/.css. Finder, dashboard search, selection count, usage filter and scoped Projects/Journal recovery with navigation warnings. Session storage only, excludes files/passwords. Studio changes in portfolio/homepage-studio-runtime.js, portfolio/index.html and tests/studio-widget-audit.spec.mjs isolate preview errors. Tests in tests/admin-editors-preview.spec.mjs.
+npm.cmd run build passed. node --test scripts/*.test.mjs passed 299/299 after cache revision fixes. Playwright admin-editors 37/37 plus expanded finder 4/4, final banner 2/2 and writer permission 1/1. Reviewed 390 and 1440 screenshots test-results/phase7-focused/*/finder.png and phase7-banner/*/draft.png. http://127.0.0.1:8811/admin.html#admin-projects and #admin-media. Studio test-results/phase7-studio-final/.last-run.json passed at http://127.0.0.1:8821/page-studio.html, /homepage-studio.html, /widget-qa.html and / with mobile, tablet and desktop coverage. Run node node_modules/@playwright/test/cli.js test -c playwright.admin-editors.config.mjs or playwright.studio-audit.config.mjs with distinct --output folders. Servers stop on exit. git diff --check clean. Real signed-in data, writes, publishing and delivery NOT VERIFIED. Next push preview only and confirm deployment, then Phase 08 backend review.
+
+## 2026-12-14 — Phase 07 CMS IN_PROGRESS
+
+portfolio/admin-productivity.js and .css, admin.js, admin.html and tests/admin-editors-preview.spec.mjs implement workspace finder, bulk selection feedback, media usage filters and request ordering. Playwright admin-editors -g "workspace finder" passed 2/2 with mocked APIs on http://127.0.0.1:8811/admin.html#admin-maintenance and #admin-media, server stopped automatically. Inspected test-results/phase7-focused/*/finder.png at 390 and 1440. Next integrate editor recovery, test records and bulk selection, finish Studio audit and regressions. Live CMS NOT VERIFIED.
+
+## 2026-12-14 — Phase 06 preview deployed 71ee3ff
+
+git ls-remote matched 71ee3ff81b9bc3bf98aa8293e42e6fd5fb3fb97e on codex/preview-2026-12-04. GitHub combined status Vercel success. No main or CMS data changes. Phase 06 local results below. Signed-in preview visual check with actual records remains NOT VERIFIED. Next Phase 07 inspect existing CMS quick search, shortcuts, unsaved changes and draft recovery before extending.
+
 ## 2026-12-14 — Phase 06 public pages TESTED locally
 
 Work and Journal compact layouts, card saving, local persistence, filter reset, reading controls and Services navigation/FAQ/quote flows implemented in portfolio/work.html, work.js, blog.html, blog.js, collections.css, services.html, services-landing.css and services-landing.js. tests/site-audit.spec.mjs covers localStorage reload, removal, reset, hidden section links and FAQ. npm.cmd run build passed, node --test scripts/*.test.mjs 298/298, Playwright site 82 passed and 2 intentional desktop-only skips. Final Services and collection rerun 6/6. git diff --check clean. Reviewed 390 and 1440 captures with fixtures, tested 820 too. test-results/site/site-audit-public-layout-*/page.png and test-results/service-check/*/{page,faq}.png. Loopback http://127.0.0.1:8832/work.html, /blog.html, /journal/eyeshadow-pink and /services via node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs, servers stopped automatically. Device-local saves only. Production data, signed-in CMS and real delivery unverified. Next push preview and check hosted status before Phase 07.

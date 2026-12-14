@@ -23,6 +23,12 @@ async function expectNoPageOverflow(page,context='page'){
   expect(dimensions.body,`${context} body overflow: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport+1);
 }
 
+async function expectNoFrameOverflow(frame,context='frame'){
+  const dimensions=await frame.locator('body').evaluate(body=>({viewport:document.documentElement.clientWidth,document:document.documentElement.scrollWidth,body:body.scrollWidth}));
+  expect(dimensions.document,`${context} document overflow: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport+1);
+  expect(dimensions.body,`${context} body overflow: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport+1);
+}
+
 function pageStudioBootstrap(){
   const updatedAt='2026-12-11T10:00:00.000Z';
   return {
@@ -91,6 +97,9 @@ test.describe('Page Studio production renderer',()=>{
     await expect(carousel.locator('[data-ps-counter]')).toHaveText(/02 \/ 03/);
     await carousel.locator('[data-ps-pause]').click();
     await expect(carousel.locator('[data-ps-pause]')).toHaveAttribute('aria-pressed','true');
+
+    const customCode=page.frameLocator('iframe[title="Custom HTML, CSS and JavaScript block"]');
+    await expect(customCode.locator('#qa-code-status')).toHaveText('JavaScript executed successfully');
     expect(failures).toEqual([]);
   });
 });
@@ -116,10 +125,22 @@ test('Page Studio editor can add and preview every registered widget',async({pag
   const previewed=await frame.locator('#pageStudioRoot [data-widget]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-widget')));
   expect([...new Set(previewed)].sort()).toEqual([...registeredWidgets].sort());
 
+  await frame.locator('[data-widget="HERO"]').click();
+  const heroHeading=page.locator('[data-block-data="heading"]');
+  await expect(heroHeading).toBeVisible();
+  await heroHeading.fill('Audited Studio heading');
+  await expect(frame.locator('[data-widget="HERO"] h1')).toContainText('Audited Studio heading');
+
+  const orderBefore=await frame.locator('#pageStudioRoot > [data-widget]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-widget')));
+  await page.locator('#moveBlockUp').click();
+  const orderAfter=await frame.locator('#pageStudioRoot > [data-widget]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-widget')));
+  expect(orderAfter.indexOf('HERO')).toBe(orderBefore.indexOf('HERO')-1);
+
   for(const device of ['tablet','mobile','desktop']){
     await page.locator(`[data-device="${device}"]`).click();
     await expect(page.locator('#canvasViewport')).toHaveAttribute('data-device',device);
     await expect(frame.locator('#pageStudioRoot')).toHaveAttribute('data-device',device);
+    await expectNoFrameOverflow(frame,`Page Studio canvas ${device}`);
   }
   await expectNoPageOverflow(page,'Page Studio editor desktop');
   expect(failures).toEqual([]);
@@ -143,12 +164,60 @@ test('Homepage Studio adds every library module and previews each device',async(
   await expect(frame.locator('[data-home-studio-block]')).toHaveCount(homepageLibrary.length+1);
   const previewBlockIds=await frame.locator('[data-home-studio-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.homeStudioBlock));
   expect(previewBlockIds.sort()).toEqual([...editorBlockIds].sort());
+
+  const reorderTarget=page.locator('#structureTree > [data-block]').nth(2);
+  const targetId=await reorderTarget.getAttribute('data-block');
+  const orderBefore=await page.locator('#structureTree > [data-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.block));
+  await reorderTarget.locator(':scope > .hs-card-actions [data-action="up"]').click();
+  const orderAfter=await page.locator('#structureTree > [data-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.block));
+  expect(orderAfter.indexOf(targetId)).toBe(orderBefore.indexOf(targetId)-1);
+
+  const customCard=page.locator('#structureTree .hs-card-copy small').filter({hasText:'HTML / CSS / JS'}).locator('xpath=ancestor::article[1]');
+  await customCard.locator(':scope > .hs-card-actions [data-action="edit"]').click();
+  await page.locator('[data-field="js"]').fill("throw new Error('Homepage Studio audit sentinel')");
+  const customFrame=frame.frameLocator('.homepage-studio-code iframe');
+  await expect(customFrame.locator('#hs-code-error')).toContainText('Homepage Studio audit sentinel');
+
   for(const device of ['tablet','mobile','desktop']){
     await page.locator(`[data-device="${device}"]`).click();
     await expect(page.locator('#previewViewport')).toHaveAttribute('data-device',device);
     await expect(page.locator('#previewLabel')).toContainText(device.toUpperCase());
+    await expectNoFrameOverflow(frame,`Homepage Studio canvas ${device}`);
   }
   await expectNoPageOverflow(page,'Homepage Studio editor desktop');
+  expect(failures.some(failure=>failure.includes('Homepage Studio audit sentinel'))).toBe(true);
+  expect(failures.filter(failure=>!failure.includes('Homepage Studio audit sentinel'))).toEqual([]);
+});
+
+test('Homepage Studio hides custom-code error details outside Studio preview',async({page})=>{
+  await page.setViewportSize(sizes.desktop);
+  await page.route('**/api/**',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await page.evaluate(()=>window.HomepageStudioRuntime.applyLayout({live:true,preview:false,layout:{blocks:[{id:'public-code-audit',type:'CUSTOM_CODE',enabled:true,data:{html:'<p>Public custom code</p>',js:"throw new Error('private implementation detail')",height:180},children:[]}]},settings:{},resolvedSections:{},projects:[],brands:[],trustedOrigins:[]}));
+  const publicFrame=page.locator('.homepage-studio-code iframe');
+  await expect(publicFrame).toBeVisible();
+  await expect(publicFrame).not.toHaveAttribute('srcdoc',/hs-code-error|reportStudioError/);
+});
+
+for(const [name,viewport] of Object.entries({tablet:sizes.tablet,mobile:sizes.mobile}))test(`Page Studio editor shell fits the ${name} viewport`,async({page})=>{
+  await page.setViewportSize(viewport);
+  const failures=captureRuntimeFailures(page),bootstrap=pageStudioBootstrap();
+  await page.route('**/api/admin/page-studio/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(route.request().url().endsWith('/bootstrap')?bootstrap:{})}));
+  await page.goto('/page-studio.html',{waitUntil:'domcontentloaded'});
+  await page.locator('#widgetLibrary [data-widget-type="HERO"]').click();
+  await expect(page.frameLocator('#studioCanvas').locator('[data-widget="HERO"]')).toBeVisible();
+  await expectNoPageOverflow(page,`Page Studio editor ${name}`);
+  expect(failures).toEqual([]);
+});
+
+for(const [name,viewport] of Object.entries({tablet:sizes.tablet,mobile:sizes.mobile}))test(`Homepage Studio editor shell fits the ${name} viewport`,async({page})=>{
+  await page.setViewportSize(viewport);
+  const failures=captureRuntimeFailures(page),bootstrap=homepageStudioBootstrap();
+  await page.route('**/api/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(route.request().url().endsWith('/api/admin/page-studio/homepage-studio')?bootstrap:{})}));
+  await page.goto('/homepage-studio.html',{waitUntil:'domcontentloaded'});
+  await page.locator('#blockLibrary [data-add="PROOF_STRIP"]').click();
+  await expect(page.frameLocator('#homepagePreview').locator('[data-home-studio-block]')).toHaveCount(2);
+  await expectNoPageOverflow(page,`Homepage Studio editor ${name}`);
   expect(failures).toEqual([]);
 });
 

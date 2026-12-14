@@ -1,5 +1,12 @@
 # Portfolio release history
 
+## 2026-12-14 — CMS workflow and Studio previews
+
+- Open workspace search from the sidebar or dashboard with Ctrl/Command + K. Jump to available pages, actions and editable project or journal records.
+- Recover unsaved project and journal edits in the same tab. Save to the CMS explicitly. File inputs and passwords are excluded.
+- Filter media by known references, clear bulk selections and avoid retaining hidden selections across filters.
+- Show custom script errors in Homepage Studio preview only. Expand responsive widget, reorder and editor tests.
+
 ## 2026-12-14 — Work, Services and Journal
 
 - Save projects or bookmark stories from their cards. Use the saved filter or clear filters to see all results. Saves stay in the current browser.

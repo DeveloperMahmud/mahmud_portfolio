@@ -129,3 +129,77 @@ for(const width of [390,1440])test('floating hero controls '+width,async({page})
   await expect.poll(()=>saved?.heroConfig?.printCards?.[0]).toMatchObject({image:'/admin-cover-placeholder.svg',icon:'STAR',rotation:-7});
   await expect.poll(()=>saved?.heroConfig).toMatchObject({printLabel:'Design shelf',printFirst:'example',printCount:'1',printMotion:'STILL',showMobilePrints:false,spotlightLabel:'Preserve me'});
 });
+
+for(const width of [390,1440])test('workspace finder and media references '+width,async({page},info)=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await openSettings(page,width);
+  await page.route('**/api/admin/media?*',route=>route.fulfill({json:{media:[[{}],[],null].map((usage,i)=>({
+    id:String(i),usage,originalName:'asset'+i,url:'/admin-cover-placeholder.svg',size:100,mimeType:'image/png'
+  }))}}));
+  await page.keyboard.press('Control+k');
+  const field=page.getByRole('combobox',{name:'Search workspace'});
+  await expect(field).toBeVisible();
+  await field.press('ArrowDown');
+  await expect(field).toHaveAttribute('aria-activedescendant','cmsMatch1');
+  await page.screenshot({path:info.outputPath('finder.png'),animations:'disabled'});
+  await field.fill('media');
+  await field.press('Enter');
+  await expect(page.locator('.media-card')).toHaveCount(3);
+  await page.locator('#mediaSelectAll').click();
+  await page.locator('#mediaUsage').selectOption('used');
+  await expect(page.locator('.media-card')).toHaveCount(1);
+  await expect(page.locator('#mediaStats')).toContainText('1 SELECTED');
+  await page.locator('#mediaUsage').selectOption('none');
+  await expect(page.locator('.media-card')).toHaveText(/asset1/);
+  await expect(page.locator('.media-check')).not.toBeChecked();
+  await page.locator('#mediaUsage').selectOption('unknown');
+  await expect(page.locator('.media-card')).toHaveText(/asset2/);
+  await page.keyboard.press('Control+k');
+  await field.press('Escape');
+  await expect(field).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+for(const width of [390,1440])test('finder opens a project, guards unsaved work and restores only its session draft '+width,async({page},info)=>{
+  await openSettings(page,width);
+  await page.route('**/api/admin/projects',r=>r.fulfill({json:{projects:['Amber','Teal'].map(title=>({id:title,title,status:'DRAFT',slug:title.toLowerCase(),gallery:[],blocks:[]}))}}));
+  async function find(title){
+    await page.keyboard.press('Control+k');
+    const field=page.locator('#cmsFinder input');
+    await field.fill(title);
+    await field.press('Enter');
+  }
+  await find('projects');
+  await expect(page.locator('.project-select')).toHaveCount(2);
+  await page.locator('#selectAllProjects').check();
+  await page.getByRole('button',{name:'Clear selection (2)'}).click();
+  await expect(page.locator('.project-select:checked')).toHaveCount(0);
+  await find('Amber');
+  await expect(page.locator('#title')).toHaveValue('Amber');
+  await page.locator('#title').fill('Edited locally');
+  page.once('dialog',d=>d.dismiss());
+  await find('Teal');
+  await expect(page.locator('#title')).toHaveValue('Edited locally');
+  page.once('dialog',d=>d.accept());
+  await find('Teal');
+  await expect(page.locator('#title')).toHaveValue('Teal');
+  await expect(page.locator('#projectForm [data-draft-restore]')).toBeHidden();
+  await find('Amber');
+  const banner=page.locator('#projectForm .admin-draft-recovery');
+  await expect(banner).toBeVisible();
+  expect(await banner.evaluate(el=>el.getBoundingClientRect().right<=window.innerWidth)).toBe(true);
+  await banner.screenshot({path:info.outputPath('draft.png'),animations:'disabled'});
+  await page.locator('#projectForm [data-draft-restore]').click();
+  await expect(page.locator('#title')).toHaveValue('Edited locally');
+});
+
+test('workspace search respects writer navigation',async({page})=>{
+  await openSettings(page);
+  await page.route('**/api/auth/me',route=>route.fulfill({json:{user:{id:'writer',role:'WRITER'}}}));
+  await page.goto('/admin.html?writer#admin-dashboard');
+  await expect(page.locator('body')).toHaveAttribute('data-cms-role','WRITER');
+  await page.locator('.dash-actions .cms-find').click();
+  await expect(page.locator('#cmsMatches')).toContainText(/PROJECTS/i);
+  await expect(page.locator('#cmsMatches')).not.toContainText(/media library|site settings|analytics|inquiries/i);
+});
