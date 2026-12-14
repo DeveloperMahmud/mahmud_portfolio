@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## 2026-12-14 — Choose hero projects
+
+Select the first and second featured card in Homepage settings. The editor shows their thumbnails. Missing and repeated selections fall back to other eligible projects.
+
 ## 2026-12-14 — Floating project cards
 
 Homepage hero settings now let editors customise the label, number of cards, motion and mobile visibility. Cards open real homepage projects and respect reduced motion.

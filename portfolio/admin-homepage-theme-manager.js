@@ -28,9 +28,56 @@
     if(name)name.textContent=url?(decodeURIComponent(url.split('/').pop()?.split('?')[0]||url)):'No image selected';
     if(view){view.hidden=!url;if(url)view.href=url}
   }
+  let cardProjects=[];
+  function refreshCardPreview(){
+    const root=document.querySelector('#heroPrintSettings');
+    if(!root)return;
+    const available=[...cardProjects];
+    const area=root.querySelector('[data-print-preview]');
+    area.replaceChildren();
+    area.style.gridTemplateColumns=hero.printCount==='1'?'minmax(0,1fr)':'repeat(2,minmax(0,1fr))';
+    const label=document.createElement('strong');
+    label.style.gridColumn='1/-1';
+    label.textContent=hero.showPrints===false?'Cards hidden':hero.printLabel||'Selected work';
+    area.append(label);
+    for(const [index,select] of root.querySelectorAll('select[data-print-slot]').entries()){
+      const id=hero[select.dataset.heroField]||'';
+      if(id&&![...select.options].some(option=>option.value===id))select.add(new Option('Unavailable project · automatic fallback',id));
+      select.value=id;
+      select.disabled=index===1&&hero.printCount==='1';
+      if(select.disabled||hero.showPrints===false||!available.length)continue;
+      const chosen=available.findIndex(row=>String(row.id)===id);
+      const reserveSecond=index===0&&hero.printCount!=='1'&&available.length>1&&String(available[0].id)===hero.printSecond;
+      const [project]=available.splice(chosen<0?(reserveSecond?1:0):chosen,1);
+      const img=document.createElement('img');
+      img.alt=project.title;
+      img.src=project.sliderThumbnail||project.sliderImage||project.homepageImage||project.coverImage||project.img;
+      img.style.cssText='width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:8px';
+      const item=document.createElement('div');
+      item.style.cssText='min-width:0;overflow-wrap:anywhere';
+      item.append(img,project.title);
+      area.append(item);
+    }
+  }
+  async function loadCardChoices(root){
+    try{
+      const response=await fetch('/api/public/projects',{cache:'no-store'});
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      cardProjects=data.projects.filter(p=>p.showOnHomepage!==false&&p.title&&(p.sliderThumbnail||p.sliderImage||p.homepageImage||p.coverImage||p.img))
+        .sort((a,b)=>Number(!!b.featured)-Number(!!a.featured));
+      for(const select of root.querySelectorAll('select[data-print-slot]')){
+        select.replaceChildren(new Option('Automatic',''));
+        for(const project of cardProjects)select.add(new Option(project.title,project.id));
+      }
+      refreshCardPreview();
+    }catch{
+      root.querySelector('[data-print-status]').textContent='Could not load project choices. Existing selections are preserved.';
+    }
+  }
   const renderStaticPreviews=renderPreviews;
   renderPreviews=function(){
-    renderStaticPreviews();document.querySelector('#heroThemePreview')?.firstElementChild?.style.setProperty('--preview-focal',hero.focalPoint||'50% 50%');renderHeroMediaSummary();animateHeroPreview();
+    refreshCardPreview();renderStaticPreviews();document.querySelector('#heroThemePreview')?.firstElementChild?.style.setProperty('--preview-focal',hero.focalPoint||'50% 50%');renderHeroMediaSummary();animateHeroPreview();
     const preview=document.querySelector('#processManagerPreview');if(!preview)return;
     preview.dataset.connector=process.connectorStyle||'WAVE_DASHED';
     preview.innerHTML=process.items.filter(item=>item.enabled!==false).map((item,index)=>`<div class="process-preview-step"><b>${iconMarkup(item.icon,index)}</b><span>${String(index+1).padStart(2,'0')}</span><strong>${esc(item.title)}</strong></div>`).join('');
@@ -77,9 +124,13 @@
       <label>Card label<input data-hero-field="printLabel" maxlength="32"></label>
       <label>Cards<select data-hero-field="printCount"><option value="2">Two projects</option><option value="1">One project</option></select></label>
       <label>Movement<select data-hero-field="printMotion"><option value="ONCE">Float once</option><option value="STILL">Still</option><option value="SLOW">Slow drift</option></select></label>
-      <label class="theme-check"><input type="checkbox" data-hero-toggle="showPrints"> Show cards</label>
-      <label class="theme-check"><input type="checkbox" data-hero-toggle="showMobilePrints"> Show on mobile</label>`;
-    heroManager.append(floating);
+      <label>First project<select data-print-slot data-hero-field="printFirst"><option value="">Automatic</option></select></label>
+      <label>Second project<select data-print-slot data-hero-field="printSecond"><option value="">Automatic</option></select></label>
+      <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px"><label class="theme-check" style="flex:1 1 180px"><input type="checkbox" data-hero-toggle="showPrints"> Show cards</label>
+      <label class="theme-check" style="flex:1 1 180px"><input type="checkbox" data-hero-toggle="showMobilePrints"> Show on mobile</label></div>
+      <small data-print-status style="grid-column:1/-1">If a selection becomes unavailable or repeats, the next eligible project fills its place.</small>
+      <div data-print-preview style="grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:420px"></div>`;
+    heroManager.append(floating);loadCardChoices(floating);
     installHeroMediaManager(heroManager);hydrate();fetch('/api/admin/maintenance/settings',{credentials:'include',cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{if(data?.settings)hydrate(data.settings)}).catch(()=>{});
   }
   function hydrate(settings){const stored=settings?.heroConfig||json('heroConfig',{}),source={...stored},statementSource=settings?.statementConfig||json('statementConfig',{});statementEnvelope=statementSource&&typeof statementSource==='object'?{...statementSource}:{};if(!stored?.desktopImage&&settings?.heroImage)source.desktopImage=settings.heroImage;if(!stored?.leadText&&settings?.heroLeadText)source.leadText=settings.heroLeadText;if(!Array.isArray(stored?.phrases)&&Array.isArray(settings?.heroTypewriterPhrases))source.phrases=settings.heroTypewriterPhrases;if(!stored?.typewriterConfig&&settings?.typewriterConfig)source.typewriterConfig=settings.typewriterConfig;hero=mergeHero(source);process=mergeProcess(statementSource);document.querySelector('#heroConfig').value=JSON.stringify(hero,null,2);document.querySelector('#statementConfig').value=JSON.stringify({...statementEnvelope,process},null,2);document.querySelectorAll('[data-hero-theme]').forEach(node=>node.checked=node.dataset.heroTheme===hero.theme);document.querySelector('#heroThemeEnabled').checked=hero.enabled!==false;document.querySelectorAll('[data-hero-field]').forEach(node=>node.value=hero[node.dataset.heroField]||'');document.querySelectorAll('[data-hero-list]').forEach(node=>node.value=(hero[node.dataset.heroList]||[]).join(', '));document.querySelectorAll('[data-hero-toggle]').forEach(node=>node.checked=hero[node.dataset.heroToggle]!==false);document.querySelectorAll('[data-hero-cta]').forEach(node=>{const [group,key]=node.dataset.heroCta.split('.');node.value=hero[group]?.[key]||''});const typewriter=document.querySelector('#heroTypewriterPreset');if(typewriter)typewriter.value=hero.typewriterPreset;document.querySelector('#processEnabled').checked=process.enabled!==false;document.querySelector('#processEyebrowAdmin').value=process.eyebrow||'';document.querySelector('#processHeadingAdmin').value=process.heading||'';document.querySelector('#processIntroAdmin').value=process.intro||'';bindHero();renderProcess();renderPreviews()}

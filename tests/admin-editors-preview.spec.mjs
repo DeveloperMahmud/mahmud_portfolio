@@ -109,10 +109,13 @@ for(const width of [390,1440])test('floating hero controls '+width,async({page})
   await expect(controls).toBeVisible();
   await expect(controls.getByLabel('Card label')).toHaveValue('From the studio');
   await controls.getByLabel('Card label').fill('Design shelf');
+  await controls.getByLabel('First project').selectOption('example');
+  await expect(controls.locator('[data-print-preview]')).toContainText('Example slide');
   await controls.locator('select[data-hero-field="printCount"]').selectOption('1');
   await controls.getByLabel('Movement').selectOption('STILL');
+  await expect(controls.getByLabel('Second project')).toBeDisabled();
   await controls.getByLabel('Show on mobile').uncheck();
   await controls.screenshot({path:'test-results/hero-controls-'+width+'.png'});
   await page.locator('#siteConfigForm').evaluate(el=>el.requestSubmit());
-  await expect.poll(()=>saved?.heroConfig).toMatchObject({printLabel:'Design shelf',printCount:'1',printMotion:'STILL',showMobilePrints:false,spotlightLabel:'Preserve me'});
+  await expect.poll(()=>saved?.heroConfig).toMatchObject({printLabel:'Design shelf',printFirst:'example',printCount:'1',printMotion:'STILL',showMobilePrints:false,spotlightLabel:'Preserve me'});
 });

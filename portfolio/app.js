@@ -328,8 +328,16 @@ function renderHeroPrints(){
   if(!hero)return;
   hero.querySelector('.hero-prints')?.remove();
   if(printSettings.showPrints===false)return;
-  const items=projects.filter(p=>p.showOnHomepage!==false && p.thumbnail && p.title)
-    .sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0,Number(printSettings.printCount)===1?1:2);
+  const available=projects.filter(p=>p.showOnHomepage!==false && p.thumbnail && p.title)
+    .sort((a,b)=>Number(!!b.featured)-Number(!!a.featured));
+  const items=[];
+  for(const id of [printSettings.printFirst,printSettings.printSecond]){
+    if(!available.length)break;
+    const index=available.findIndex(project=>String(project.id)===id);
+    const reserveSecond=!items.length&&Number(printSettings.printCount)!==1&&available.length>1&&String(available[0].id)===printSettings.printSecond;
+    items.push(...available.splice(index<0?(reserveSecond?1:0):index,1));
+    if(Number(printSettings.printCount)===1)break;
+  }
   if(!items.length)return;
   const prints=document.createElement('div');
   prints.className='hero-prints';
