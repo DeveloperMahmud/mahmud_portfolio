@@ -25,7 +25,7 @@
  animation:print-drift 3.8s ease-in-out 1
 }
 .hero-cinematic-preview .hero-prints::before{
- content:"SELECTED WORK";position:absolute;right:0;top:-32px;color:#c7cec4;
+ content:attr(data-label);text-transform:uppercase;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;position:absolute;right:0;top:-32px;color:#c7cec4;
  font:600 10px/1 "Space Grotesk",sans-serif;letter-spacing:.16em
 }
 .hero-prints button{
@@ -80,3 +80,10 @@
  .hero .hero-prints,.hero-prints button{animation:none;transition:none}
 }
 @media(pointer:fine) and (prefers-reduced-motion:no-preference){.hero-cinematic-preview .hero-visual img{transition:transform .45s ease-out}}
+.hero-cinematic-preview .hero-prints[data-motion="STILL"] { animation:none }
+@media(prefers-reduced-motion:no-preference){
+ .hero-cinematic-preview .hero-prints[data-motion="SLOW"] {animation-duration:7s;animation-iteration-count:infinite}
+}
+@media(max-width:800px){
+ .hero.hero-cinematic-preview .hero-prints[data-mobile="false"] { display:none!important }
+}

@@ -96,3 +96,23 @@ test('editing a public default keeps sibling skills and existing tools',async({p
   expect(items.find(x=>x.id==='tool-1').name).toBe('Photoshop');
   expect(items.find(x=>x.id==='visual-hierarchy').name).toBe('Updated skill');
 });
+
+for(const width of [390,1440])test('floating hero controls '+width,async({page})=>{
+  let saved;
+  await openSettings(page,width,{heroConfig:{printLabel:'From the studio',spotlightLabel:'Preserve me'}});
+  await page.route('**/api/admin/maintenance/site-config',route=>{
+    saved=route.request().postDataJSON();
+    return route.fulfill({json:{settings:saved}});
+  });
+  await page.locator('[data-tab="homepage"]').first().evaluate(el=>el.click());
+  const controls=page.locator('#heroPrintSettings');
+  await expect(controls).toBeVisible();
+  await expect(controls.getByLabel('Card label')).toHaveValue('From the studio');
+  await controls.getByLabel('Card label').fill('Design shelf');
+  await controls.locator('select[data-hero-field="printCount"]').selectOption('1');
+  await controls.getByLabel('Movement').selectOption('STILL');
+  await controls.getByLabel('Show on mobile').uncheck();
+  await controls.screenshot({path:'test-results/hero-controls-'+width+'.png'});
+  await page.locator('#siteConfigForm').evaluate(el=>el.requestSubmit());
+  await expect.poll(()=>saved?.heroConfig).toMatchObject({printLabel:'Design shelf',printCount:'1',printMotion:'STILL',showMobilePrints:false,spotlightLabel:'Preserve me'});
+});

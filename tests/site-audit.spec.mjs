@@ -127,3 +127,19 @@ test('services editor round trips a package without changing sibling settings',a
   await expect(page.locator('#servicesEstimatorCurrency')).toHaveValue('BDT');
   await expect(page.locator('[data-estimator-field="days"]')).toHaveValue('7');
 });
+
+test('hero cards respect the saved display controls',async({page,baseURL})=>{
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects:rows,brands:[],testimonials:[],content:[],settings:{heroConfig:{printCount:'1',printMotion:'STILL',printLabel:'Design shelf',showMobilePrints:false}}}});
+    return route.continue();
+  });
+  await page.goto('/');
+  const cards=page.locator('.hero-prints');
+  await expect(cards).toHaveAttribute('data-label','Design shelf');
+  await expect(cards.locator('button')).toHaveCount(1);
+  await expect(cards).toHaveCSS('animation-name','none');
+  if(page.viewportSize().width<=800)await expect(cards).toBeHidden();
+  else await expect(cards).toBeVisible();
+});

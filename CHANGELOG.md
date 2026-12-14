@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## 2026-12-14 — Floating project cards
+
+Homepage hero settings now let editors customise the label, number of cards, motion and mobile visibility. Cards open real homepage projects and respect reduced motion.
+
 ## 2026-12-14 — Recovery, media and homepage
 
 - Check backup age, expiry and manifest consistency. Scan media references including Homepage Studio once per request and show active and trash counts separately.
