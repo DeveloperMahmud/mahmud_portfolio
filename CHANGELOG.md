@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## 2026-12-14 — Control Center
+
+Ask MH now explains when Gemini credentials are missing and shows the saved preference separately. The editor respects restricted responses and uses a responsive form with a full-width instructions field.
+
 ## 2026-12-14 — Quote requests and portfolio refinements
 
 - Replaced public estimates with Request a quote. Contact opens with an editable draft. Existing package notes remain in the CMS and the public settings response omits them.

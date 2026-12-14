@@ -1,5 +1,9 @@
 # Implementation Log
 
+## 2026-12-14 — Ask MH status COMPLETED locally, live audit BLOCKED
+
+portfolio/admin-system-controls.js and .css distinguish missing credentials from saved preference, omit unavailable editor data and align fields. tests/assistant-controls.spec.mjs covers restricted, unavailable and configured responses. Corrected helper scope after initial failures. npm.cmd run build passed, node --test scripts/assistant-controls.test.mjs passed, node node_modules/@playwright/test/cli.js test -c playwright.assistant-controls.config.mjs passed 3/3. Test-only http://127.0.0.1:8851/fixture stops automatically. Chrome screenshots test-results/assistant-{390,820,1440}.png. Desktop and mobile fixture reviewed, no overflow across three sizes. No live changes. In-app browser unavailable after reconnect and native Chrome window in use. Next reconnect signed-in Preview admin.html to verify dashboard, Page Studio, Homepage Studio, draft persistence and real provider response. Prior blockers remain.
+
 ## Preview priorities — 2026-12-14 — IN_PROGRESS
 
 Owner decision supersedes Phase 04. Services is quote-only. Never publish package prices. portfolio/services-landing.js/css, admin-services-landing.js, inquiry-routing.js and src/routes/public.ts retain private notes, omit estimator data from public settings and prefill Contact for manual review. Added CMS assistant model, tone, pause and token settings (admin-system-controls.js, maintenance.ts, public.ts), simulated provider fallback tests, Creative Lab type pairing, working motion-aware portrait and Studio/Hire/404 redesign. See CHANGELOG.md.

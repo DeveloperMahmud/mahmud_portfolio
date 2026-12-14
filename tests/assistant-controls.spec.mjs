@@ -32,7 +32,28 @@ test('Ask MH cannot be enabled when the provider is missing',async({page})=>{
   await page.route('**/fixture',route=>route.fulfill({contentType:'text/html',body:'<aside class="admin-sidebar"><button data-tab="homepage"></button></aside><div id="accountTab"></div><script>window.openAdminTab=()=>{}</script><script src="/admin-system-controls.js"></script>'}));
   await page.goto('/fixture');
   await page.evaluate(()=>window.loadControlCenter());
-  await expect(page.locator('#assistantEnabled')).toBeDisabled();
-  await expect(page.locator('#assistantEnabled')).toBeChecked();
+  await expect(page.locator('#assistantEnabled')).toHaveCount(0);
+  await expect(page.locator('#assistantControls')).toContainText('Saved preference: On');
   await expect(page.locator('#assistantControls')).toContainText('not configured');
+  for(const path of ['styles','typography-system','admin-system-controls','admin-ui-polish']){
+    await page.addStyleTag({url:'/'+path+'.css'});
+  }
+  const panel=page.locator('#assistantControls');
+  for(const width of [390,820,1440]){
+    await page.setViewportSize({width,height:900});
+    expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    await panel.screenshot({path:`test-results/assistant-${width}.png`});
+  }
+  const request=page.waitForRequest(req=>req.method()==='PATCH');
+  await page.click('#controlSave');
+  expect((await request).postDataJSON().assistant.enabled).toBe(true);
+});
+
+test('a restricted response does not fabricate assistant settings',async({page})=>{
+  await page.route('**/api/admin/maintenance/control-center',route=>route.fulfill({json:{dependencies:{assistantProvider:true},flags:{},pageStudio:{},defaults:{}}}));
+  await page.route('**/fixture',route=>route.fulfill({contentType:'text/html',body:'<aside class="admin-sidebar"><button data-tab="homepage"></button></aside><div id="accountTab"></div><script>window.openAdminTab=()=>{}</script><script src="/admin-system-controls.js"></script>'}));
+  await page.goto('/fixture');
+  await page.evaluate(()=>window.loadControlCenter());
+  await expect(page.locator('#featureFlags .control-card').first()).toBeVisible();
+  await expect(page.locator('#assistantControls')).toHaveCount(0);
 });
