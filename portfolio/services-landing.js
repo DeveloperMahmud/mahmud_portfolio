@@ -33,7 +33,7 @@
   };
   const icon=name=>{const key=iconNames.has(String(name))?String(name):'spark';return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${iconPaths[key]}"/></svg>`};
   const text=(value,fallback='',max=220)=>typeof value==='string'&&value.trim()?value.trim().slice(0,max):fallback;
-  const actions=profile=>[profile.primaryAction,profile.secondaryAction,profile.bookingAction].filter(Boolean).map((action,index)=>{const url=safeUrl(action.url);return url?`<a class="button ${index?'':'button-fill'}" href="${esc(url)}">${esc(text(action.label,'VIEW',80))} ↗</a>`:''}).join('');
+  const quoteAction='<a class="button button-fill" href="/?intent=CLIENT&amp;sourcePath=/services&amp;quote=1#contact">Request a quote ↗</a>';
   const defaults={
     heroBadge:'CREATIVE SERVICES / DESIGNED AROUND THE BRIEF',
     heroTitle:'Design systems that make the next decision clearer.',
@@ -74,50 +74,6 @@
     const section=$('#servicesWorkSection'),root=$('#servicesWork');section.hidden=!projects.length;
     root.innerHTML=projects.map(project=>{const url=safeUrl(project.coverImage||project.homepageImage||'');return `<a href="/work/${encodeURIComponent(project.slug)}"><div>${url?`<img src="${esc(url)}" alt="${esc(project.title)}" loading="lazy" decoding="async">`:'<span>MH</span>'}</div><strong>${esc(project.title)}</strong><small>${esc(project.category||'PROJECT')} ↗</small></a>`}).join('');
   }
-  function estimator(config){
-    if(config?.enabled!==true || !Array.isArray(config.packages))return;
-    const packages=config.packages.filter(p=>p?.name && Number.isFinite(p.unitPrice) && p.unitPrice>=0 && Number.isInteger(p.days) && p.days>0);
-    if(!packages.length||!['USD','BDT','EUR','GBP','AED'].includes(config.currency))return;
-    const money=new Intl.NumberFormat('en',{style:'currency',currency:config.currency,currencyDisplay:'code'});
-    const panel=document.createElement('section');
-    panel.className='services-panel estimate';
-    panel.id='estimate';
-    panel.innerHTML='<div class="services-title"><span class="kicker">Project planner</span><h2>Estimate your project.</h2></div><div class="estimate-options"></div><form><label>Quantity<input type="number" name="quantity" required min="1" max="100" step="1" value="1"></label><label>Preferred delivery (days)<input type="number" name="days" min="1" max="365" required step="1"></label><output aria-live="polite"></output><button type="submit" class="button button-fill">Discuss estimate ↗</button></form><p>Indicative pricing only. Scope, availability and timing are confirmed after review.</p>';
-    const form=panel.querySelector('form'), output=form.querySelector('output');
-    const qty=form.elements.quantity,days=form.elements.days;
-    let selected;
-    function update(){
-      output.textContent=form.matches(':valid')?money.format(qty.valueAsNumber*selected.unitPrice)+(days.valueAsNumber<selected.days?' · Rush request, confirm pricing':''):'Check quantity and delivery time';
-    }
-    const buttons=packages.map(pkg=>{
-      const button=document.createElement('button');
-      button.type='button';
-      const title=document.createElement('strong'),copy=document.createElement('span'),price=document.createElement('b');
-      title.textContent=pkg.name;
-      copy.textContent=pkg.description||'';
-      price.textContent=money.format(pkg.unitPrice)+' each · '+pkg.days+' days';
-      button.append(title,copy,price);
-      button.onclick=()=>{
-        selected=pkg;
-        for(const item of buttons)item.setAttribute('aria-pressed',String(item===button));
-        days.value=String(pkg.days);
-        update();
-      };
-      panel.querySelector('.estimate-options').append(button);
-      return button;
-    });
-    form.oninput=update;
-    form.onsubmit=e=>{
-      e.preventDefault();
-      const query=new URLSearchParams({intent:'CLIENT',sourcePath:'/services',estimate:selected.name+' × '+qty.value+' · '+output.textContent+' · Requested delivery in '+days.value+' days.'});
-      location.assign('/?'+query+'#contact');
-    };
-    $('#servicesFaqSection').before(panel);
-    buttons[0].click();
-    const shortcut=document.createElement('a');
-    shortcut.href='#estimate';shortcut.textContent='Estimate project ↓';shortcut.className='button';
-    $('#servicesActions').append(shortcut);
-  }
   Promise.all([fetch('/api/public/studio',{cache:'no-store'}),fetch('/api/public/settings',{cache:'no-store'})]).then(async([studioResponse,settingsResponse])=>{
     if(!studioResponse.ok)throw new Error('Services unavailable');
     const data=await studioResponse.json(),settings=settingsResponse.ok?await settingsResponse.json():{},layout=settings.settings?.aboutConfig?.servicesLanding||{},profile=data.profile||{},services=Array.isArray(data.services)?data.services:[],steps=Array.isArray(data.processSteps)?data.processSteps:[],projects=Array.isArray(data.projects)?data.projects:[],faqs=Array.isArray(data.faqs)?data.faqs:[];
@@ -125,8 +81,9 @@
     $('#servicesHeading').textContent=text(layout.heroTitle,profile.headline||defaults.heroTitle,260);
     $('#servicesIntroduction').textContent=text(layout.heroDescription,profile.introduction||defaults.heroDescription,700);
     for(const [key,selector] of Object.entries({servicesTitle:'#servicesCatalogSection h2',processTitle:'#servicesProcessSection h2',workTitle:'#servicesWorkSection h2',faqTitle:'#servicesFaqSection h2',closingTitle:'.services-end h2',visualLabel:'#servicesVisualLabel'}))if(typeof layout[key]==='string'&&layout[key].trim())$(selector).textContent=layout[key].trim().slice(0,180);
-    $('#servicesActions').innerHTML=actions(profile);$('#servicesFinalActions').innerHTML=actions(profile);
-    const trustAction=$('#servicesTrust .button');if(trustAction&&profile.primaryAction){const url=safeUrl(profile.primaryAction.url);if(url){trustAction.textContent=`${text(profile.primaryAction.label,'START A CONVERSATION',80)} ↗`;trustAction.href=url}}
+    $('#servicesActions').innerHTML=quoteAction;$('#servicesFinalActions').innerHTML=quoteAction;
+    const trustAction=$('#servicesTrust .button');
+    if(trustAction){trustAction.textContent='Request a quote ↗';trustAction.href='/?intent=CLIENT&sourcePath=/services&quote=1#contact'}
     const primaryProject=projects[0],secondaryProject=projects[1]||primaryProject,tertiaryProject=projects[2]||secondaryProject;
     applyImage('#servicesDeviceImage',layout.deviceImageUrl,layout.deviceImageAlt,primaryProject);applyImage('#servicesSecondaryImage',layout.secondaryImageUrl,layout.secondaryImageAlt,secondaryProject);applyImage('#servicesTertiaryImage',layout.tertiaryImageUrl,layout.tertiaryImageAlt,tertiaryProject);applyImage('#servicesTrustImage',layout.trustImageUrl,layout.trustImageAlt,secondaryProject);
     $('#servicesDeviceFallback').hidden=!$('#servicesDeviceImage').hidden;$('#servicesDeviceCaption').textContent=text(layout.deviceCaption,defaults.deviceCaption,180);
@@ -135,7 +92,7 @@
     $('#servicesProcessSection').hidden=!steps.length;$('#servicesProcess').innerHTML=steps.map((step,index)=>`<article><span>${String(index+1).padStart(2,'0')}</span><div class="services-process-icon">${icon(['target','pen','layers','check'][index%4])}</div><h3>${esc(step.title)}</h3><p>${esc(step.summary)}</p></article>`).join('');
     const ribbon=[...new Set(services.flatMap(service=>service.deliverables||[]))].slice(0,12);$('#servicesRibbon').hidden=!ribbon.length;$('#servicesRibbon').innerHTML=[...ribbon,...ribbon].map(item=>`<span>${esc(item)} <b aria-hidden="true">✳</b></span>`).join('');
     $('#servicesTrust').hidden=!(profile.scopeNoteTitle||profile.scopeNote);$('#servicesTrustTitle').textContent=profile.scopeNoteTitle||'';$('#servicesTrustBody').textContent=profile.scopeNote||'';
-    estimator(layout.estimator);
+
     renderProjects(projects);$('#servicesFaqSection').hidden=!faqs.length;$('#servicesFaq').innerHTML=faqs.map(faq=>`<details><summary>${esc(faq.question)}<span aria-hidden="true">+</span></summary><p>${esc(faq.answer)}</p></details>`).join('');
   }).catch(()=>{$('#servicesIntroduction').textContent='Services are temporarily unavailable. Please try again shortly.'});
 })();

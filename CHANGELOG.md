@@ -1,5 +1,13 @@
 # Portfolio release history
 
+## 2026-12-14 — Quote requests and portfolio refinements
+
+- Replaced public estimates with Request a quote. Contact opens with an editable draft. Existing package notes remain in the CMS and the public settings response omits them.
+- Added Ask MH model, pause, tone, editorial guidance and reply length controls. Credentials stay in the deployment environment.
+- Added editable font pairing and CSS copying in Creative Lab. Updated the portrait interaction to use the hero area and respect motion preferences.
+- Refreshed Hire, Studio and 404, including image priority, responsive layout and client-facing copy.
+- Local coverage includes provider fallback simulation and quote privacy. Live access remains pending.
+
 ## 2026-12-14 — Portfolio roadmap, Preview
 
 1. Added Chrome checks for the public layouts, including tablet coverage and service package editing.

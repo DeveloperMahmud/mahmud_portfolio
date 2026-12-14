@@ -18,11 +18,9 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
   });
   await page.goto(path);
   if(file==='services'){
-    await page.fill('#estimate input[name=quantity]','3');
-    await expect(page.locator('#estimate output')).toContainText('45.00');
-    await page.fill('#estimate input[name=days]','2');
-    await expect(page.locator('#estimate output')).toContainText('Rush request');
-    await page.locator('#estimate').screenshot({path:info.outputPath('estimate.png')});
+    await expect(page.locator('#estimate')).toHaveCount(0);
+    await expect(page.locator('#servicesActions a')).toHaveText('Request a quote ↗');
+    await expect(page.locator('body')).not.toContainText('USD 15');
   }
   if(file==='work'){
     await page.selectOption('#archiveSort','oldest');
@@ -54,6 +52,16 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
     await page.locator('.reading-tools').screenshot({path:info.outputPath('reader.png')});
   }
   if(file==='index'){
+    await page.mouse.move(180,320);
+    await expect(page.locator('.hero')).not.toHaveAttribute('style',/--spot-x/);
+    if(info.project.name==='1440'){
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      await page.evaluate(()=>window.PortfolioTheme.apply({motionScale:1}));
+      await page.mouse.move(420,420);
+      await expect(page.locator('.hero')).toHaveAttribute('style',/--spot-x/);
+      await page.emulateMedia({reducedMotion:'reduce'});
+      await expect(page.locator('.hero')).not.toHaveAttribute('style',/--spot-x/);
+    }
     await page.locator('.ai-assistant-launcher').click();
     await page.getByText('BUILD BRIEF ↗').click();
     await page.fill('.mh-brief textarea','A sample project');
@@ -63,13 +71,18 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
     await expect(page.locator('#inquiryForm [name=message]')).toHaveValue(/A sample project.*Example budget/s);
   }
   if(file==='creative-lab'){
-    await page.locator('.image-bench summary').click();
-    await page.locator('.image-bench input[type=file]').setInputFiles('portfolio'+rows[0].coverImage);
+    await page.locator('#typePair summary').click();
+    await page.selectOption('#pairHeading',{label:'Georgia'});
+    await expect(page.locator('#typePair [role=textbox]').first()).toHaveCSS('font-family','Georgia, serif');
+    await page.locator('#typePair').screenshot({path:info.outputPath('pair.png')});
+    await page.locator('#typePair summary').click();
+    await page.locator('#imageBench summary').click();
+    await page.locator('#imageBench input[type=file]').setInputFiles('portfolio'+rows[0].coverImage);
     await expect(page.locator('.bench-palette button')).toHaveCount(5);
-    await page.selectOption('.image-bench select','device');
-    await expect(page.locator('.image-bench output')).toContainText('1080 × 1350');
+    await page.selectOption('#imageBench select','device');
+    await expect(page.locator('#imageBench output')).toContainText('1080 × 1350');
     await expect(page.locator('.bench-preview a')).toHaveAttribute('href',/^blob:/);
-    await page.locator('.image-bench').screenshot({path:info.outputPath('bench.png')});
+    await page.locator('#imageBench').screenshot({path:info.outputPath('bench.png')});
   }
   if(file==='project'){
     await page.getByRole('button',{name:'Save project'}).click();
@@ -85,8 +98,8 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
     await page.keyboard.press('Escape');
   }
   if(file==='services'){
-    await page.locator('#estimate button[type=submit]').click();
-    await expect(page.locator('#inquiryForm textarea[name=message]')).toHaveValue(/Sample × 3.*45.00.*2 days/);
+    await page.locator('#servicesActions a').click();
+    await expect(page.locator('#inquiryForm textarea[name=message]')).toHaveValue(/I would like a quote for/);
   }
   expect(errors).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(2);
@@ -100,14 +113,15 @@ test('services editor round trips a package without changing sibling settings',a
   });
   await page.route('**/fixture',route=>route.fulfill({contentType:'text/html',body:'<div id="studioProfileWorkspace"></div><script src="/admin-services-landing.js"></script>'}));
   await page.goto('/fixture');
-  await page.getByText('PROJECT ESTIMATOR',{exact:true}).click();
-  await page.check('#servicesEstimatorEnabled');
+  await page.getByText('PRIVATE PACKAGE NOTES',{exact:true}).click();
+  await expect(page.locator('#servicesEstimatorEnabled')).toBeDisabled();
   await page.selectOption('#servicesEstimatorCurrency','BDT');
   await page.click('#addServicesEstimatorPackage');
   for(const [key,value] of Object.entries({name:'Test package',description:'Example',unitPrice:'240',days:'7'}))
     await page.locator('[data-estimator-field="'+key+'"]').fill(value);
   await page.click('#saveServicesLanding');
   await expect.poll(()=>settings.aboutConfig.servicesLanding?.estimator?.packages[0]?.unitPrice).toBe(240);
+  expect(settings.aboutConfig.servicesLanding.estimator.enabled).toBe(false);
   expect(settings.aboutConfig.sibling).toBe('preserved');
   await page.reload();
   await expect(page.locator('#servicesEstimatorCurrency')).toHaveValue('BDT');

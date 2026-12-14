@@ -66,13 +66,3 @@
   .services-phone figcaption{top:calc(100% + 10px);bottom:auto;max-width:100%}
   .services-hero{padding-bottom:65px}
 }
-.estimate{scroll-margin-top:110px}
-.estimate-options,.estimate form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:16px;margin-block:26px}
-.estimate-options button{display:grid;gap:15px;text-align:left;padding:24px;cursor:pointer;border-radius:18px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;overflow-wrap:anywhere}
-.estimate-options button[aria-pressed=true]{border-color:var(--lime);background:linear-gradient(125deg,color-mix(in srgb,var(--lime) 10%,transparent),var(--panel))}
-.estimate-options strong{font-size:24px;letter-spacing:-.035em}
-.estimate-options b,.estimate output{color:var(--lime)}
-.estimate form{align-items:end}
-.estimate input{display:block;box-sizing:border-box;padding:14px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:10px;width:100%;margin-top:10px;font:inherit}
-.estimate output{font-size:22px;line-height:1.2;padding:12px 0}
-.estimate p,.estimate-options span{color:var(--muted);line-height:1.55}

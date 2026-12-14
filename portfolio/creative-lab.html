@@ -24,7 +24,7 @@
       <div><p>A growing collection of creative workflow and design-QA tools. Every preview states what works now, what is a concept, and what is planned—without pretending a demo is a finished product.</p><div class="lab-counts" id="labCounts" aria-live="polite"><span>— TOOLS</span><span>— FLAGSHIP</span><span>— MINI</span></div></div>
     </section>
     <section aria-label="Creative Lab catalog">
-      <details class="image-bench">
+      <details class="image-bench" id="imageBench">
         <summary>Image workbench · Palette, resize &amp; compress</summary>
         <p>Process a JPG, PNG or WebP on this device. Nothing is uploaded. Exports use a white background.</p>
         <div class="bench-controls">
@@ -34,6 +34,20 @@
         </div>
         <output role="status">Choose an image up to 12 MB.</output>
         <div class="bench-preview" hidden><canvas></canvas><div><h3>Dominant colours</h3><div class="bench-palette"></div><a download="studio-export.jpg" class="button button-fill">Download JPEG ↓</a></div></div>
+      </details>
+      <details class="image-bench" id="typePair">
+        <summary>Type pairing · Test a headline and body</summary>
+        <div class="bench-controls">
+          <label>Heading<select id="pairHeading"></select></label>
+          <label>Body<select id="pairBody"></select></label>
+          <label>Heading size<input id="pairSize" type="range" min="28" max="96" value="52"></label>
+        </div>
+        <p>Click either line to edit the preview. System fonts depend on your device.</p>
+        <div class="pair-canvas">
+          <div role="textbox" aria-label="Sample headline" contenteditable="plaintext-only">Design in focus.</div>
+          <div role="textbox" aria-label="Sample paragraph" contenteditable="plaintext-only">Shape the rhythm of a page with contrasting type, clear spacing and a readable measure.</div>
+        </div>
+        <button type="button" class="button">Copy CSS</button>
       </details>
       <div class="lab-toolbar">
         <div class="lab-filters" role="group" aria-label="Filter by tool type">

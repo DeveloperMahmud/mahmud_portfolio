@@ -6,3 +6,7 @@
 .bench-palette{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
 .bench-palette button{background:#191c19;color:white;padding:14px;cursor:pointer;border:0;border-radius:8px}
 .bench-preview a:not([href]){visibility:hidden}
+.pair-canvas{padding:clamp(16px,4vw,50px);background:var(--bg,#090a09);margin:18px 0;border-radius:18px;overflow-wrap:anywhere}
+.pair-canvas>div:first-child{font-weight:700;line-height:1.05;letter-spacing:-.04em;color:var(--lime)}
+.pair-canvas>div+div{line-height:1.6;font-size:18px;max-width:62ch;margin-top:18px}
+@media(max-width:640px){.image-bench .button{display:flex;justify-content:center;width:fit-content;max-width:100%;margin-inline:auto}}

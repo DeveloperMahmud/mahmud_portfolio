@@ -1,6 +1,6 @@
 .hero-prints,.hero .type-caret[hidden]{display:none!important}
 .hero.hero-cinematic-preview::after{
- background:radial-gradient(ellipse at 87% 95%,color-mix(in srgb,var(--lime) 18%,transparent),transparent 38%),linear-gradient(0deg,#050705aa,transparent 35%);
+ background:radial-gradient(ellipse 24% 38% at var(--spot-x,87%) var(--spot-y,95%),color-mix(in srgb,var(--lime) 6%,transparent),transparent),radial-gradient(ellipse at 87% 95%,color-mix(in srgb,var(--lime) 18%,transparent),transparent 38%),linear-gradient(0deg,#050705aa,transparent 35%);
 }
 .hero-cinematic-preview .hero-copy .hero-index{
  position:static;display:flex;align-items:center;gap:12px;
@@ -54,3 +54,4 @@
 @media(prefers-reduced-motion:reduce){
  .hero .hero-prints,.hero-prints button{animation:none;transition:none}
 }
+@media(pointer:fine) and (prefers-reduced-motion:no-preference){.hero-cinematic-preview .hero-visual img{transition:transform .45s ease-out}}

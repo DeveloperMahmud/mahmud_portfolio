@@ -1,5 +1,5 @@
 (() => {
-  const root=document.querySelector('.image-bench');
+  const root=document.querySelector('.image-bench:not(#typePair)');
   if(!root)return;
   const find=s=>root.querySelector(s);
   const file=find('input[type=file]'),layout=find('select'),quality=find('input[type=range]');
@@ -77,4 +77,35 @@
     }catch{if(token===revision)status.textContent='Cannot read image. Use a compatible image up to 32 megapixels.'}
   };
   layout.onchange=quality.oninput=render;
+})();
+
+(() => {
+  const root=document.querySelector('#typePair');
+  if(!root)return;
+  const families={
+    'Space Grotesk':'"Space Grotesk", Arial, sans-serif',
+    'DM Sans':'"DM Sans", Arial, sans-serif',
+    'System':'system-ui, sans-serif',
+    'Georgia':'Georgia, serif',
+    'Monospace':'ui-monospace, monospace'
+  };
+  const [head,body]=root.querySelectorAll('select'),size=root.querySelector('#pairSize');
+  const [title,paragraph]=root.querySelectorAll('[role=textbox]');
+  for(const select of [head,body]){
+    for(const [name,stack] of Object.entries(families))select.add(new Option(name,stack));
+  }
+  body.selectedIndex=1;
+  function update(){
+    title.style.fontFamily=head.value;
+    title.style.fontSize=size.value+'px';
+    paragraph.style.fontFamily=body.value;
+  }
+  root.addEventListener('input',update);
+  update();
+  const copy=root.querySelector('button');
+  copy.onclick=async()=>{
+    const css='h1 { font-family: '+head.value+'; font-size: '+size.value+'px; line-height: 1.05; letter-spacing: -.04em; }\np { font-family: '+body.value+'; font-size: 18px; line-height: 1.6; }';
+    try{await navigator.clipboard.writeText(css);copy.textContent='Copied ✓';setTimeout(()=>copy.textContent='Copy CSS',1600)}
+    catch{prompt('Copy CSS',css)}
+  };
 })();

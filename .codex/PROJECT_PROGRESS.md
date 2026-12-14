@@ -1,5 +1,13 @@
 # Project Progress
 
+## Preview priorities — 2026-12-14 — IN_PROGRESS
+
+Owner decision supersedes Phase 04. Services is quote-only. Never publish package prices. portfolio/services-landing.js/css, admin-services-landing.js, inquiry-routing.js and src/routes/public.ts retain private notes, omit estimator data from public settings and prefill Contact for manual review. Added CMS assistant model, tone, pause and token settings (admin-system-controls.js, maintenance.ts, public.ts), simulated provider fallback tests, Creative Lab type pairing, working motion-aware portrait and Studio/Hire/404 redesign. See CHANGELOG.md.
+
+TESTED locally. npm.cmd run build passed after correcting JSON output typing. 290 Node tests passed incl stubbed 429 and pricing privacy, 60 Playwright site, 32 admin and 2 assistant-controls passed. Static smoke and performance budgets passed. Run node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs for http://127.0.0.1:8832/ and /services /hire /studio /404.html /creative-lab during tests only. Local Chrome screenshots test-results/site/*/page.png and pair.png at 390/820/1440. Servers closed. Latest changes correct earlier 404 asset version and motion race.
+
+BLOCKED live verification. Branch URL returned 302 to Vercel authentication. No local admin environment or in-app browser. Next get protected Preview access and test authenticated disposable draft, editor previews, delivery, real Gemini and performance. No live records changed. Avoid destructive restore. Additional work pending includes newsletter delivery, media bulk optimization, funnel reporting and deeper CMS comparison.
+
 ## 09 COMPLETED locally — 2026-12-14
 
 Latest checkpoint supersedes the initial roadmap queue. Local pass 01–09 finished. src/app.ts sitemap includes Services. portfolio/project.js, blog.js and work.js prioritize above-fold imagery. folio.css includes motion-aware transitions and centered footer. npm.cmd run build passed, node --test scripts/*.test.mjs 288/288. Playwright site 60/60 including last CSS rerun, dashboard/admin 32/32, Studio 12/12, slider 6/6. Chrome 390/820/1440, test-results/site/*/{page,brief,compare,reader,bench,estimate}.png. Run node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs to repeat http://127.0.0.1:8832/ fixture checks. All servers stopped. No migrations. Next verify preview deployment, actual authenticated save/reload, real provider and live performance. NOT VERIFIED on external services. Optional gaps include mailing provider, automatic delivery, AI settings UI and device performance measurement. No prices configured.

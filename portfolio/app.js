@@ -281,7 +281,32 @@ let last=scrollY;addEventListener('scroll',()=>{if(!document.body.classList.cont
 const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -8% 0px'});$$('.reveal').forEach(e=>obs.observe(e));
 if(matchMedia('(pointer:fine)').matches){
   $$('.magnetic').forEach(el=>{el.onpointermove=e=>{const r=el.getBoundingClientRect();el.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.1}px,${(e.clientY-r.top-r.height/2)*.1}px)`};el.onpointerleave=()=>el.style.transform=''});
-  const frame=$('[data-parallax]'),img=frame?.querySelector('img');frame?.addEventListener('pointermove',e=>{const r=frame.getBoundingClientRect();const px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;if(img)img.style.transform=`scale(1.045) translate(${px*9}px,${py*7}px)`});frame?.addEventListener('pointerleave',()=>{if(img)img.style.transform='scale(1.025)'});
+  const frame=$('[data-parallax]'),img=frame?.querySelector('img'),hero=frame?.closest('.hero');
+  if(hero&&img){
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    let pending=0;
+    function reset(){
+      cancelAnimationFrame(pending);pending=0;
+      img.style.removeProperty('transform');
+      hero.style.removeProperty('--spot-x');
+      hero.style.removeProperty('--spot-y');
+    }
+    reduced.addEventListener('change',event=>{if(event.matches)reset()});
+    hero.addEventListener('pointerleave',reset);
+    hero.addEventListener('pointermove',event=>{
+      if(event.pointerType!=='mouse'||pending||reduced.matches)return;
+      pending=requestAnimationFrame(()=>{
+        pending=0;
+        const scale=Number.parseFloat(getComputedStyle(hero).getPropertyValue('--motion-scale')||'1');
+        if(!scale){reset();return}
+        const bounds=hero.getBoundingClientRect();
+        const x=(event.clientX-bounds.left)/bounds.width,y=(event.clientY-bounds.top)/bounds.height;
+        hero.style.setProperty('--spot-x',x*100+'%');
+        hero.style.setProperty('--spot-y',y*100+'%');
+        img.style.transform=`scale(1.04) translate(${(x-.5)*14*scale}px,${(y-.5)*9*scale}px)`;
+      });
+    },{passive:true});
+  }
 }
 // Mobile navigation, focus management and same-page anchors are owned by responsive.js.
 

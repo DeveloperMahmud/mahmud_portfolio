@@ -8,8 +8,9 @@ for(const [name,value] of [['intent',intent],['sourcePath',boundedPath]]){const 
 if(boundedPath.startsWith('/work/') && form.elements.message && !form.elements.message.value){
   form.elements.message.value='I am interested in a project similar to '+boundedPath+'. ';
 }
-if(boundedPath==='/services' && query.get('estimate') && form.elements.message && !form.elements.message.value){
-  form.elements.message.value='Please confirm this estimate: '+query.get('estimate').slice(0,400);
+if(boundedPath==='/services' && query.get('quote')==='1' && form.elements.message && !form.elements.message.value){
+  form.elements.message.value='I would like a quote for ';
+  form.elements.message.placeholder='Describe your project, deliverables and preferred timeline.';
 }
 if(query.get('updates')==='journal' && form.elements.message && !form.elements.message.value){
   form.elements.message.value='Please send me email updates when new Journal stories are published.';
