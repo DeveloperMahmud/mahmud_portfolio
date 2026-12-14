@@ -1,5 +1,9 @@
 # V2 Implementation Checklist
 
+## 2026-12-14 — Side browser connected, slider preview fix TESTED
+
+Only use Codex IAB. Authenticated Preview dashboard now shows corrected warnings. Control Center shows assistant enabled, email unavailable. Inspected Health, Skills, Testimonials, Slider, Background, Activity, Inquiries, Page Studio and Homepage Studio at 390/820/1440 without saves. No page overflow. Found stacked preview arrows clipped in a 258px panel. Changed portfolio/admin-stacked-slider.css, admin.html and admin.js to fit the preview container and refresh assets. tests/stacked-slider.spec.mjs tests both controls across nine viewport/preset combinations. node node_modules/@playwright/test/cli.js test -c playwright.stacked-slider.config.mjs passed 6/6. Fixture http://127.0.0.1:8841/admin.html#admin-maintenance auto-stopped. Reviewed test-results/slider-editor-{390,1440}.png, also captured 820. Next verify deployment in side browser. Authenticated saves, actual Gemini and delivery NOT VERIFIED.
+
 ## 2026-12-14 — Dashboard messages COMPLETED locally, live audit IN_PROGRESS
 
 Use only the Codex in-app browser for interactive checks per owner. Never take over native Chrome or desktop. In-app tab listing currently unavailable. Earlier authenticated Preview read confirmed 23 published projects, zero published journal entries, email unconfigured and expired backup. Page Studio loaded and QA listed 45 widget types. Homepage Studio switched tablet/mobile/desktop. No live edits. User stopped native interaction.

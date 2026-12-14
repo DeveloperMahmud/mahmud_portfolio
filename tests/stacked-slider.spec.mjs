@@ -119,6 +119,24 @@ test('CMS project picker searches thumbnails and previews device animation',asyn
   await expect(editor.locator('[data-preview-count]')).toHaveText('01 / 03');
   await editor.locator('[data-preview-next]').click();
   await expect(editor.locator('[data-preview-count]')).toHaveText('02 / 03');
+  for(const width of [390,820,1440]){
+    await page.setViewportSize({width,height:844});
+    for(const device of ['desktop','tablet','mobile']){
+      await editor.locator(`[data-preview-device="${device}"]`).click();
+      const preview=editor.locator('.stack-module-preview');
+      await expect(preview).toHaveClass(new RegExp('preview-'+device));
+      await expect.poll(()=>preview.evaluate(el=>{
+        const box=el.getBoundingClientRect();
+        const buttons=[...el.querySelectorAll('.stack-slider-controls button')];
+        return buttons.length===2 && buttons.every(button=>{
+          const rect=button.getBoundingClientRect();
+          return rect.width>0 && rect.left>=box.left && rect.right<=box.right &&
+            rect.top>=box.top && rect.bottom<=box.bottom && rect.right<=innerWidth;
+        });
+      })).toBe(true);
+      if(device==='desktop')await preview.screenshot({path:`test-results/slider-editor-${width}.png`});
+    }
+  }
 });
 
 test('slider editor waits for a verified login session',async({page})=>{

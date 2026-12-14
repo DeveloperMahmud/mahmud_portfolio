@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## 2026-12-14 — Slider Control
+
+Stacked slider previews adapt to the space in the editor so both arrow controls stay reachable on narrow screens in all three preview modes.
+
 ## 2026-12-14 — Dashboard
 
 Failed readiness checks now describe what needs attention in Homepage, Skills, Navigation, SEO and Projects. Check scores and publication settings stay unchanged.

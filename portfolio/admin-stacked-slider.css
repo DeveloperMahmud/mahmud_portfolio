@@ -5,3 +5,24 @@
 @media(prefers-reduced-motion:reduce){.stack-module-preview,.stack-preview-card{transition:none!important}}
 .stack-module-preview>.stack-slider-section{width:100%;max-width:none;margin:0;padding:0}.stack-module-preview .stack-slider-shell{grid-template-columns:minmax(150px,.72fr) minmax(300px,1.4fr);min-height:0;height:100%;gap:18px;padding:18px;border:0;border-radius:0}.stack-module-preview .stack-slider-copy h2{margin:10px 0 8px;font-size:24px}.stack-module-preview .stack-slider-copy p{font-size:10px;line-height:1.45}.stack-module-preview .stack-slider-copy>a{min-height:32px;margin-top:10px;padding-inline:12px;font-size:7px}.stack-module-preview .stack-slider-stage{height:100%;min-height:210px}.stack-module-preview .stack-slide-card{width:min(54%,190px);height:82%;border-radius:12px}.stack-module-preview .stack-slide-card div{left:10px;right:10px;bottom:10px}.stack-module-preview .stack-slide-card strong{font-size:15px}.stack-module-preview .stack-slider-controls{right:0;bottom:0}.stack-module-preview .stack-slider-controls button{width:34px;height:34px}.stack-module-preview.preview-tablet .stack-slider-shell{grid-template-columns:minmax(120px,.65fr) minmax(260px,1.3fr)}.stack-module-preview.preview-mobile .stack-slider-shell{display:grid;grid-template-columns:1fr;gap:10px;padding:14px}.stack-module-preview.preview-mobile .stack-slider-copy h2{font-size:23px}.stack-module-preview.preview-mobile .stack-slider-copy p{display:none}.stack-module-preview.preview-mobile .stack-slider-stage{height:245px;min-height:0}.stack-module-preview.preview-mobile .stack-slide-card{width:66%;height:88%;transform:translate(-50%,-50%) translateX(calc(var(--offset)*32%)) rotate(calc(var(--offset)*5deg)) scale(calc(1 - var(--offset-abs)*.08))}.stack-module-preview.preview-mobile .stack-slide-card[data-offset="-2"],.stack-module-preview.preview-mobile .stack-slide-card[data-offset="2"]{opacity:0}
 @media(prefers-reduced-motion:reduce){.stack-module-preview .stack-slide-card{transition:none!important}}
+
+/* Fit the actual editor column, including a narrow desktop preset. */
+.stack-module-preview[class] { container: slider-preview / inline-size; height:auto; }
+.stack-module-preview .stack-slider-shell { height:auto; }
+@container slider-preview (max-width: 520px) {
+  .stack-module-preview[class] .stack-slider-shell {
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+    padding:14px;
+  }
+  .stack-module-preview[class] .stack-slider-stage {
+    width:100%;
+    min-width:0;
+    height:245px;
+  }
+  .stack-module-preview .stack-slider-copy { min-width:0; overflow-wrap:anywhere; }
+  .stack-module-preview .stack-slider-copy p { display:none; }
+  .stack-module-preview .stack-slider-copy > a { font-size:10px; }
+  .stack-module-preview .stack-slider-controls { max-width:100%; }
+}
