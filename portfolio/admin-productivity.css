@@ -27,3 +27,5 @@
   #mediaPageLabel {order:-1;width:100%;text-align:center}
   #cms #mediaPager .admin-btn {flex:1;min-width:0;font-size:12px;padding-inline:6px}
 }
+
+#toast {font:600 14px/1.5 "DM Sans",sans-serif;overflow-wrap:anywhere;border-radius:12px;max-width:min(400px,calc(100vw - 44px));box-sizing:border-box}

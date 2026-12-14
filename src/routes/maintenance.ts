@@ -15,7 +15,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { HOMEPAGE_STUDIO_KEY, parseHomepageStudioState } from '../lib/homepage-studio.js';
 import { storageConfigured } from "../lib/storage.js";
 import { storedBackupHealth } from '../lib/backup-restore.js';
-import { dashboardReadiness, dashboardUtcRanges } from '../lib/dashboard-readiness.js';
+import { dashboardMediaTotals, dashboardReadiness, dashboardUtcRanges } from '../lib/dashboard-readiness.js';
 import { heroConfigSchema } from '../lib/hero-config.js';
 
 const router=Router(); router.use(requireAuth);
@@ -26,7 +26,7 @@ router.get('/dashboard', async (_req, res) => {
   const now = new Date();
   const dashboardQueryStarted = Date.now();
   const {nextUtc,currentSince:since,previousSince}=dashboardUtcRanges(now);
-  const [newInquiries, inquiries, previousInquiries, leads, settings, homepage, backup, seo, projects, journalTotal, journalPublished, journalPublished30d, failedEmails, unresolvedErrors, incompleteMedia, publicationEvents, uploadFailures, emailTest, mediaTotals, imageMedia, mediaProviders, contentGalleries] = await Promise.all([
+  const [newInquiries, inquiries, previousInquiries, leads, settings, homepage, backup, seo, projects, journalTotal, journalPublished, journalPublished30d, failedEmails, unresolvedErrors, incompleteMedia, publicationEvents, uploadFailures, emailTest, mediaGroups, contentGalleries] = await Promise.all([
     db.inquiry.count({where:{status:'NEW'}}),
     db.inquiry.count({where:{createdAt:{gte:since,lt:nextUtc}}}),
     db.inquiry.count({where:{createdAt:{gte:previousSince,lt:since}}}),
@@ -47,9 +47,9 @@ router.get('/dashboard', async (_req, res) => {
     role === 'ADMIN' ? db.activityLog.findMany({where:{action:'PROJECT_PUBLISHED',entity:'PROJECT',entityId:{not:null},createdAt:{gte:since,lte:now}},distinct:['entityId'],select:{entityId:true}}) : [],
     role === 'ADMIN' ? db.activityLog.count({where:{action:'UPLOAD_FAILED',entity:'MEDIA',createdAt:{gte:since,lte:now}}}) : 0,
     role === 'ADMIN' ? db.activityLog.findFirst({where:{action:'TEST_EMAIL',entity:'SYSTEM'},orderBy:{createdAt:'desc'},select:{createdAt:true,label:true}}) : null,
-    role === 'ADMIN' ? db.media.aggregate({_count:{_all:true},_sum:{size:true}}) : null,
-    role === 'ADMIN' ? db.media.count({where:{mimeType:{startsWith:'image/'}}}) : 0,
-    role === 'ADMIN' ? db.media.groupBy({by:['provider'],_count:{_all:true},_sum:{size:true}}) : [],
+    // Include retained trash in storage totals, as in /media/quota.
+    role === 'ADMIN' ? db.media.groupBy({by:['provider','mimeType'],_count:{_all:true},_sum:{size:true}}) : [],
+
     role === 'ADMIN' ? db.content.findMany({where:{deletedAt:null},select:{title:true,gallery:true}}) : []
   ]);
   const dashboardQueryMs = Date.now()-dashboardQueryStarted;
@@ -79,7 +79,7 @@ router.get('/dashboard', async (_req, res) => {
   const contentGalleryRows=galleryRows(contentGalleries,'Content');
   const galleries=[...projectGalleryRows,...contentGalleryRows];
   const galleryReferences=galleries.flatMap(row=>row.images);
-  const mediaBytes=Number(mediaTotals?._sum.size||0);
+  const media=dashboardMediaTotals(mediaGroups);
   // Match /media/quota, including records retained in trash.
   const mediaQuotaBytes=Number(process.env.MEDIA_STORAGE_QUOTA_BYTES||1073741824)||null;
   const runtimeMemory=process.memoryUsage();
@@ -106,7 +106,7 @@ router.get('/dashboard', async (_req, res) => {
         journal:{total:journalTotal,publishedCurrent:journalPublished,published30d:journalPublished30d}
       },
       capacity:{
-        media:{records:mediaTotals?._count._all||0,images:imageMedia,bytes:mediaBytes,quotaBytes:mediaQuotaBytes,quotaPercent:mediaQuotaBytes?Math.round(mediaBytes*1000/mediaQuotaBytes)/10:null,providers:mediaProviders.map(provider=>({name:provider.provider,records:provider._count._all,bytes:Number(provider._sum.size||0)}))},
+        media:{...media,quotaBytes:mediaQuotaBytes,quotaPercent:mediaQuotaBytes?Math.round(media.bytes*1000/mediaQuotaBytes)/10:null},
         galleries:{projects:projectGalleryRows.length,content:contentGalleryRows.length,imageReferences:galleryReferences.length,uniqueReferences:new Set(galleryReferences).size,entries:galleries.map(({title,kind,images})=>({title,kind,count:images.length})).sort((a,b)=>b.count-a.count)},
         delivery:{externalConfigured:externalStorageConfigured,mode:externalStorageConfigured?'External object storage':'Local application storage',note:externalStorageConfigured?'External storage is configured. CDN cache status is unavailable.':'No external object-storage provider is configured.'},
         runtime:{label:process.env.VERCEL?'Vercel function process':'Application process',uptimeSeconds:Math.round(process.uptime()),rssBytes:runtimeMemory.rss,heapUsedBytes:runtimeMemory.heapUsed,dashboardQueryMs,note:'Current process snapshot only. Host CPU, network saturation and CDN cache-hit data are not exposed to this application.'}
@@ -193,7 +193,11 @@ router.get('/testimonials',async(_req,res)=>res.json({testimonials:await db.test
 router.post('/testimonials',async(req,res)=>{const p=z.object({client:z.string().min(1),company:z.string().nullable().optional(),role:z.string().nullable().optional(),quote:z.string().min(1),photo:z.string().nullable().optional(),projectId:z.string().nullable().optional(),featured:z.boolean().default(false),published:z.boolean().default(true),sortOrder:z.number().int().default(0)}).safeParse(req.body);if(!p.success)return res.status(400).json({error:p.error.flatten()});const x=await db.testimonial.create({data:p.data});res.status(201).json({testimonial:x});});
 router.patch('/testimonials/:id',async(req,res)=>{const p=z.object({client:z.string().min(1).optional(),company:z.string().nullable().optional(),role:z.string().nullable().optional(),quote:z.string().min(1).optional(),photo:z.string().nullable().optional(),projectId:z.string().nullable().optional(),featured:z.boolean().optional(),published:z.boolean().optional(),sortOrder:z.number().int().optional()}).safeParse(req.body);if(!p.success)return res.status(400).json({error:p.error.flatten()});res.json({testimonial:await db.testimonial.update({where:{id:req.params.id},data:p.data})});});
 router.delete('/testimonials/:id',async(req,res)=>{await db.testimonial.update({where:{id:req.params.id},data:{deletedAt:new Date()}});res.status(204).end()});
-router.get('/activity',async(_req,res)=>res.json({activity:await db.activityLog.findMany({orderBy:{createdAt:'desc'},take:100})}));
+router.get('/activity',async(req,res)=>{
+  const limit=Number(req.query.limit);
+  const take=Number.isInteger(limit)&&limit>0?Math.min(limit,100):100;
+  res.json({activity:await db.activityLog.findMany({orderBy:{createdAt:'desc'},take})});
+});
 router.get('/inquiries',async(_req,res)=>res.json({inquiries:await db.inquiry.findMany({orderBy:{createdAt:'desc'},take:100})}));
 router.get('/reviews',async(_req,res)=>res.json({reviews:await db.projectReview.findMany({orderBy:{createdAt:'desc'},take:200})}));
 router.patch('/inquiries/:id',async(req,res)=>{const p=z.object({status:z.enum(['NEW','READ','REPLIED','QUALIFIED','WON','CLOSED']).optional(),internalNotes:z.string().max(5000).nullable().optional()}).refine(v=>v.status!==undefined||v.internalNotes!==undefined).safeParse(req.body);if(!p.success)return res.status(400).json({error:'Invalid inquiry update'});const inquiry=await db.inquiry.update({where:{id:req.params.id},data:{...p.data,readAt:p.data.status&&p.data.status!=='NEW'?new Date():undefined}});await db.inquiryActivity.create({data:{inquiryId:inquiry.id,action:p.data.status?`STATUS_${p.data.status}`:'NOTE_UPDATED',note:p.data.internalNotes}});res.json({inquiry});});

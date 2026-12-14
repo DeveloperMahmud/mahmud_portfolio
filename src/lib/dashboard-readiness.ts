@@ -54,3 +54,22 @@ export function dashboardReadiness(input:DashboardReadinessInput):DashboardReadi
     ]}
   ];
 }
+
+type MediaGroup = {provider:string; mimeType:string; _count:{_all:number}; _sum:{size:number|null}};
+
+// Use the same snapshot for provider breakdown, storage bytes and image count.
+export function dashboardMediaTotals(groups:MediaGroup[]){
+  const providers=new Map<string,{name:string;records:number;bytes:number}>();
+  let records=0,images=0,bytes=0;
+  for(const group of groups){
+    const count=group._count._all,size=group._sum.size??0;
+    const entry=providers.get(group.provider)??{name:group.provider,records:0,bytes:0};
+    entry.records+=count;
+    entry.bytes+=size;
+    providers.set(group.provider,entry);
+    records+=count;
+    bytes+=size;
+    if(group.mimeType.startsWith('image/'))images+=count;
+  }
+  return {records,images,bytes,providers:[...providers.values()]};
+}

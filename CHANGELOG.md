@@ -1,5 +1,12 @@
 # Portfolio release history
 
+## 2026-12-15 — Phase 08 backend performance
+
+- Use database pagination for ordinary and MIME-filtered media browsing and index known URLs once per request. Preserve full text, tag and reference filters.
+- Reuse one reference catalog per bulk action, move eligible files to Trash atomically and report actual counts.
+- Combine dashboard storage metrics, request six recent events, avoid duplicate settings and media reads, and debounce media search.
+- Build, 309 Node tests, 43 admin checks and two new responsive notice checks passed locally with fixtures.
+
 ## 2026-12-15 — Media library pagination
 
 - Browse past the first 40 assets. Select Page affects the current page only. Changing filters or pages clears selections.

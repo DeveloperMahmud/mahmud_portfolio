@@ -396,7 +396,7 @@
         refreshCollections ? refreshAdminCollection('projects') : null,
         refreshCollections ? refreshAdminCollection('content') : null,
         ops ? api('/admin/maintenance/dashboard') : null,
-        ops ? api('/admin/maintenance/activity') : null,
+        ops ? api('/admin/maintenance/activity?limit=6') : null,
         admin ? api('/admin/analytics/report' + analyticsRange) : null
       ]);
       if (run !== revision || role !== currentCmsRole) return;

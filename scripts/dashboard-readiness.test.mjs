@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {dashboardReadiness,dashboardUtcRanges} from '../dist/src/lib/dashboard-readiness.js';
+import {dashboardMediaTotals,dashboardReadiness,dashboardUtcRanges} from '../dist/src/lib/dashboard-readiness.js';
 
 const ready={
   homepage:{initialized:true,published:true,draftMatchesPublished:true},
@@ -63,9 +63,8 @@ test('maintenance dashboard keeps role protection, period comparison and honest 
   assert.match(route,/Credential configuration is reported separately from service availability/);
   assert.match(route,/failedUploads:uploadFailures/);
   assert.match(route,/Only recorded server upload/);
-  assert.match(route,/db\.media\.aggregate\(\{_count/);
-  assert.match(route,/mimeType:\{startsWith:'image\/'\}/);
-  assert.match(route,/db\.media\.groupBy\(\{by:\['provider'\]/);
+  assert.match(route,/db\.media\.groupBy\(\{by:\['provider','mimeType'\],_count:\{_all:true\},_sum:\{size:true\}/);
+  assert.match(route,/dashboardMediaTotals\(mediaGroups\)/);
   assert.match(route,/projectGalleryRows/);
   assert.match(route,/contentGalleryRows/);
   assert.match(route,/MEDIA_STORAGE_QUOTA_BYTES/);
@@ -76,4 +75,15 @@ test('maintenance dashboard keeps role protection, period comparison and honest 
   assert.match(dashboard,/quota not configured/);
   assert.match(dashboard,/Capacity snapshot/);
   assert.doesNotMatch(dashboard,/Server pressure[^<]*healthy/i);
+});
+
+test('dashboard derives image counts and provider storage from one grouped result',()=>{
+  const row=(provider,mimeType,n,size)=>({provider,mimeType,_count:{_all:n},_sum:{size}});
+  assert.deepEqual(dashboardMediaTotals([]),{records:0,images:0,bytes:0,providers:[]});
+  assert.deepEqual(dashboardMediaTotals([
+    row('local','image/png',4,320),row('blob','image/jpeg',2,100),
+    row('local','application/pdf',1,60),row('blob','video/mp4',1,null)
+  ]),{records:8,images:6,bytes:480,providers:[
+    {name:'local',records:5,bytes:380},{name:'blob',records:3,bytes:100}
+  ]});
 });

@@ -230,3 +230,40 @@ for(const width of [390,1440])test('media pages reset selection and search acros
   await expect(page.locator('#mediaPager')).toBeHidden();
   await expect(page.locator('.media-card')).toHaveText(/photo-40/);
 });
+
+test('media search collapses a typing burst and reuses the recent quota read',async({page})=>{
+  await openSettings(page);
+  const queries=[];
+  let quota=0;
+  await page.route('**/api/admin/media/quota',r=>{quota++;return r.fulfill({json:{used:0,quota:100}})});
+  await page.route('**/api/admin/media?*',r=>{
+    const query=new URL(r.request().url()).searchParams.get('q');
+    queries.push(query);
+    return r.fulfill({json:{media:[{id:'a',originalName:query||'Initial',url:'/admin-cover-placeholder.svg',usage:[],size:100,mimeType:'image/png'}]}});
+  });
+  await page.evaluate(()=>window.openAdminMediaLibrary(''));
+  await expect(page.locator('.media-card')).toContainText('Initial');
+  await page.locator('#mediaSearch').evaluate(el=>{
+    for(const value of ['l','lo','log','logo']){
+      el.value=value;
+      el.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+  });
+  await expect(page.locator('.media-card')).toContainText('logo');
+  expect(queries).toEqual(['','logo']);
+  expect(quota).toBe(1);
+});
+
+for(const width of [390,1440])test('bulk media notice reflects server decisions about referenced files '+width,async({page},info)=>{
+  await openSettings(page,width);
+  const media=['one','two'].map(id=>({id,originalName:id,url:'/admin-cover-placeholder.svg',usage:[],size:10,mimeType:'image/svg+xml'}));
+  await page.route('**/api/admin/media?*',r=>r.fulfill({json:{media}}));
+  await page.route('**/api/admin/media/bulk-delete',r=>r.fulfill({json:{deleted:1,blocked:[{id:'two'}],permanent:false}}));
+  await page.evaluate(()=>window.openAdminMediaLibrary(''));
+  await page.locator('#mediaSelectAll').click();
+  page.once('dialog',d=>d.accept());
+  await page.locator('#mediaBulkDelete').click();
+  await expect(page.locator('#toast')).toContainText('Moved to Trash: 1. Kept in use: 1.');
+  await expect(page.locator('#toast')).toHaveCSS('opacity','1');
+  await page.locator('#toast').screenshot({path:info.outputPath('notice.png')});
+});

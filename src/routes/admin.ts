@@ -15,6 +15,8 @@ import { createHash } from 'node:crypto';
 import { notifyIndexNow } from '../lib/indexnow.js';
 import { createRevision } from '../lib/revisions.js';
 import { projectPublishIssues, publishBlocked } from '../lib/publish-safety.js';
+import { findMediaReferences, loadMediaReferenceCatalog } from '../lib/media-bulk-refs.js';
+import { createMediaUsageResolver, mediaMatchesSearch, paginateMedia } from '../lib/media-list.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -178,31 +180,38 @@ router.post('/motion/upload',async(req,res)=>{
 });
 
 function imageDimensions(buf:Buffer,mime:string){try{if(mime==='image/png'&&buf.length>24)return{width:buf.readUInt32BE(16),height:buf.readUInt32BE(20)};if(mime==='image/gif'&&buf.length>10)return{width:buf.readUInt16LE(6),height:buf.readUInt16LE(8)};if(mime==='image/webp'&&buf.toString('ascii',0,4)==='RIFF'&&buf.toString('ascii',8,12)==='WEBP'&&buf.toString('ascii',12,16)==='VP8X')return{width:1+buf.readUIntLE(24,3),height:1+buf.readUIntLE(27,3)};if(mime==='image/jpeg'&&buf[0]===255&&buf[1]===216){let o=2;while(o+9<buf.length){if(buf[o]!==255){o++;continue}const m=buf[o+1],l=buf.readUInt16BE(o+2);if([192,193,194,195,197,198,199,201,202,203,205,206,207].includes(m))return{width:buf.readUInt16BE(o+7),height:buf.readUInt16BE(o+5)};o+=2+l}}}catch{}return null}
-function norm(v:string){return String(v||'').split('?')[0].replace(/\\/g,'/')}
+
 router.get('/media',async(req,res)=>{
   const q=String(req.query.q||'').trim().toLowerCase(),type=String(req.query.type||'').trim();
   const pageSize=Math.min(100,Math.max(10,Math.floor(Number(req.query.pageSize)||40)));
   const requestedPage=Math.max(1,Math.floor(Number(req.query.page)||1));
-  const usage=String(req.query.usage||'');
-  const media=await db.media.findMany({where:{deletedAt:null},orderBy:[{createdAt:'desc'},{id:'desc'}]});
-  const matches=media.filter(m=>!q||[m.originalName,m.filename,m.alt,m.title,m.description,...m.tags].filter(Boolean).join(' ').toLowerCase().includes(q)).filter(m=>!type||m.mimeType.startsWith(type));
-  if(!matches.length)return res.json({media:[],total:0,page:1,pageSize,pages:1});
+  const usage=req.query.usage==='used'||req.query.usage==='none'?req.query.usage:'';
+  const where={deletedAt:null,...(type?{mimeType:{startsWith:type}}:{})};
+  let media:Prisma.MediaGetPayload<Record<string,never>>[];
+  let basePage:{media:typeof media;total:number;page:number;pageSize:number;pages:number}|null=null;
+  // Search and usage filters require the full candidate set to preserve tag and substring semantics.
+  if(q||usage){
+    media=await db.media.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}]});
+    if(q)media=media.filter(item=>mediaMatchesSearch(item,q));
+  }else{
+    const total=await db.media.count({where});
+    const pages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(requestedPage,pages),skip=(page-1)*pageSize;
+    media=await db.media.findMany({where,orderBy:[{createdAt:'desc'},{id:'desc'}],skip,take:pageSize});
+    basePage={media,total,page,pageSize,pages};
+  }
+  if(!media.length)return res.json({media:[],total:0,page:1,pageSize,pages:1});
   const projects=await db.project.findMany({where:{deletedAt:null},select:{title:true,coverImage:true,gallery:true,homepageImage:true,sliderImage:true,sliderMobileImage:true,ogImage:true}});
   const content=await db.content.findMany({where:{deletedAt:null},select:{title:true,coverImage:true,gallery:true,body:true}});
   const brands=await db.brand.findMany({where:{deletedAt:null},select:{name:true,logoAsset:true,logoDark:true}});
   const testimonials=await db.testimonial.findMany({where:{deletedAt:null},select:{client:true,photo:true}});
-  const settings=await db.siteSettings.findFirst();
-  const withUsage=(m:typeof media[number])=>{const u:any[]=[];const add=(kind:string,label:string,url:string)=>{if(url&&norm(url)===norm(m.url))u.push({kind,label})};for(const x of projects){add('PROJECT COVER',x.title,x.coverImage||'');add('PROJECT HOMEPAGE',x.title,x.homepageImage||'');add('PROJECT SLIDER',x.title,x.sliderImage||'');add('PROJECT SLIDER MOBILE',x.title,x.sliderMobileImage||'');add('PROJECT OG',x.title,x.ogImage||'');if(Array.isArray(x.gallery))for(const g of x.gallery as any[])add('PROJECT GALLERY',x.title,g?.url||'')}for(const x of content){add('JOURNAL COVER',x.title,x.coverImage||'');if(Array.isArray(x.gallery))for(const g of x.gallery as any[])add('JOURNAL GALLERY',x.title,g?.url||'');if(x.body?.includes(m.url))u.push({kind:'JOURNAL BODY',label:x.title})}for(const x of brands){add('BRAND LOGO',x.name,x.logoAsset||'');add('BRAND DARK LOGO',x.name,x.logoDark||'')}for(const x of testimonials)add('TESTIMONIAL PHOTO',x.client,x.photo||'');add('HERO IMAGE','Homepage Hero',settings?.heroImage||'');add('OG IMAGE','Site SEO',settings?.ogImage||'');return {...m,usage:u}};
-  const paginate=<T,>(rows:T[])=>{
-    const total=rows.length,pages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(requestedPage,pages);
-    const start=(page-1)*pageSize;
-    return {media:rows.slice(start,start+pageSize),total,page,pageSize,pages};
-  };
+  const settings=await db.siteSettings.findFirst({select:{heroImage:true,ogImage:true}});
+  const usageFor=createMediaUsageResolver({projects,content,brands,testimonials,settings});
+  const withUsage=(item:typeof media[number])=>({...item,usage:usageFor(item.url)});
   // Only a library-wide reference filter requires usage checks outside the current page.
   if(usage==='used'||usage==='none'){
-    return res.json(paginate(matches.map(withUsage).filter(m=>Boolean(m.usage.length)===(usage==='used'))));
+    return res.json(paginateMedia(media.map(withUsage).filter(item=>Boolean(item.usage.length)===(usage==='used')),requestedPage,pageSize));
   }
-  const result=paginate(matches);
+  const result=basePage||paginateMedia(media,requestedPage,pageSize);
   res.json({...result,media:result.media.map(withUsage)});
 });
 router.get('/media/quota',async(_req,res)=>{const quota=Number(process.env.MEDIA_STORAGE_QUOTA_BYTES||1073741824),groups=await db.media.groupBy({by:['mimeType','visibility'],_sum:{size:true},_count:{_all:true}}),used=groups.reduce((sum,row)=>sum+(row._sum.size||0),0),percent=quota?used/quota*100:0;res.json({used,quota,available:Math.max(0,quota-used),percent,assets:groups.reduce((sum,row)=>sum+row._count._all,0),provider:process.env.BLOB_READ_WRITE_TOKEN?'VERCEL BLOB':process.env.S3_BUCKET?'S3':process.env.GITHUB_TOKEN?'GITHUB':'LOCAL',health:'HEALTHY',strict:process.env.STRICT_STORAGE_QUOTA==='true',level:percent>=95?'CRITICAL':percent>=85?'WARNING':percent>=70?'NOTICE':'OK',breakdown:groups})});
@@ -254,9 +263,37 @@ router.post('/media/sync',async(_req,res)=>{
   }
 });
 router.patch('/media/:id',async(req,res)=>{const p=z.object({alt:z.string().max(500).nullable().optional(),title:z.string().max(180).nullable().optional(),description:z.string().max(2000).nullable().optional(),caption:z.string().max(1000).nullable().optional(),creator:z.string().max(180).nullable().optional(),credit:z.string().max(300).nullable().optional(),decorative:z.boolean().optional(),tags:z.array(z.string().max(50)).max(30).optional(),folder:z.string().max(120).nullable().optional(),keep:z.boolean().optional()}).safeParse(req.body);if(!p.success)return res.status(400).json({error:p.error.flatten()});res.json({media:await db.media.update({where:{id:req.params.id},data:p.data})})});
-async function mediaReferences(url:string){const [projects,content,brands,testimonials,settings]=await Promise.all([db.project.findMany(),db.content.findMany(),db.brand.findMany(),db.testimonial.findMany(),db.siteSettings.findFirst()]);const refs:string[]=[];const has=(value:unknown)=>typeof value==='string'&&norm(value)===norm(url);for(const p of projects)if([p.coverImage,p.homepageImage,p.sliderImage,p.sliderMobileImage,p.ogImage].some(has)||JSON.stringify(p.gallery).includes(url)||JSON.stringify(p.projectBlocks).includes(url))refs.push(`Project: ${p.title}`);for(const c of content)if(has(c.coverImage)||JSON.stringify(c.gallery).includes(url)||c.body.includes(url))refs.push(`Content: ${c.title}`);for(const b of brands)if(has(b.logoAsset)||has(b.logoDark))refs.push(`Brand: ${b.name}`);for(const t of testimonials)if(has(t.photo))refs.push(`Testimonial: ${t.client}`);if(settings&&(has(settings.heroImage)||has(settings.ogImage)||JSON.stringify(settings).includes(url)))refs.push('Site settings');return refs;}
-router.delete('/media/:id',async(req,res)=>{const m=await db.media.findUnique({where:{id:req.params.id}});if(!m)return res.status(404).json({error:'Media not found'});const references=await mediaReferences(m.url);if(references.length)return res.status(409).json({error:'Media is currently in use.',references});await db.media.update({where:{id:m.id},data:{deletedAt:new Date(),status:'TRASHED'}});await db.activityLog.create({data:{action:'TRASH',entity:'MEDIA',entityId:m.id,label:m.filename}});res.status(204).end()});
-router.post('/media/bulk-delete',async(req,res)=>{const ids=z.array(z.string()).min(1).max(100).safeParse(req.body?.ids);if(!ids.success)return res.status(400).json({error:'ids required'});const rows=await db.media.findMany({where:{id:{in:ids.data}}});const blocked=[];for(const m of rows){const references=await mediaReferences(m.url);if(references.length){blocked.push({id:m.id,filename:m.filename,references});continue;}await db.media.update({where:{id:m.id},data:{deletedAt:new Date(),status:'TRASHED'}})}res.json({deleted:rows.length-blocked.length,blocked,permanent:false})});
+router.delete('/media/:id',async(req,res)=>{
+  const result=await db.$transaction(async tx=>{
+    const media=await tx.media.findUnique({where:{id:req.params.id}});
+    if(!media)return {status:'missing' as const};
+    const references=findMediaReferences(await loadMediaReferenceCatalog(tx),media.url);
+    if(references.length)return {status:'blocked' as const,references};
+    await tx.media.update({where:{id:media.id},data:{deletedAt:new Date(),status:'TRASHED'}});
+    await tx.activityLog.create({data:{action:'TRASH',entity:'MEDIA',entityId:media.id,label:media.filename}});
+    return {status:'deleted' as const};
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  if(result.status==='missing')return res.status(404).json({error:'Media not found'});
+  if(result.status==='blocked')return res.status(409).json({error:'Media is currently in use.',references:result.references});
+  res.status(204).end();
+});
+router.post('/media/bulk-delete',async(req,res)=>{
+  const ids=z.array(z.string()).min(1).max(100).safeParse(req.body?.ids);
+  if(!ids.success)return res.status(400).json({error:'ids required'});
+  const result=await db.$transaction(async tx=>{
+    const rows=await tx.media.findMany({where:{id:{in:ids.data},deletedAt:null},select:{id:true,url:true,filename:true}});
+    if(!rows.length)return {deleted:0,blocked:[],permanent:false};
+    const catalog=await loadMediaReferenceCatalog(tx);
+    const blocked:Array<{id:string;filename:string;references:string[]}>=[],deletable:string[]=[];
+    for(const media of rows){
+      const references=findMediaReferences(catalog,media.url);
+      if(references.length)blocked.push({id:media.id,filename:media.filename,references});else deletable.push(media.id);
+    }
+    const deleted=deletable.length?(await tx.media.updateMany({where:{id:{in:deletable},deletedAt:null},data:{deletedAt:new Date(),status:'TRASHED'}})).count:0;
+    return {deleted,blocked,permanent:false};
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable});
+  res.json(result);
+});
 function text(v: unknown) { return v === undefined || v === null ? '' : String(v).trim(); }
 function bool(v: unknown) { const x=text(v).toLowerCase(); return ['1','true','yes','y','on','published'].includes(x); }
 function num(v: unknown, fallback=0) { const n=Number(v); return Number.isFinite(n) ? n : fallback; }

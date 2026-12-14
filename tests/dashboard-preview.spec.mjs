@@ -320,3 +320,16 @@ for(const width of [1586,390])test('admin refinements '+width,async({page})=>{
     }
   }
 });
+
+test('dashboard requests only six activity rows, full feed retains its default',async({page})=>{
+  const limits=[];
+  page.on('request',request=>{
+    const url=new URL(request.url());
+    if(url.pathname.endsWith('/maintenance/activity'))limits.push(url.searchParams.get('limit'));
+  });
+  await dashboard(page);
+  expect(limits).toEqual(['6']);
+  await page.evaluate(()=>window.openAdminTab('activity'));
+  await expect(page.locator('#activityFeed')).toContainText('Example edit');
+  expect(limits).toEqual(['6',null]);
+});
