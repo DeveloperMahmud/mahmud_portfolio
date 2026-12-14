@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## 2026-12-15 — Release audit and backup integrity
+
+- Stabilize new v2 backup checksums across JSON object key reordering. Preserve original export validation and detect modified values or gallery order.
+- Reject malformed collection rows before database conflict checks. Add an isolated export, skip-existing restore and recovery download test.
+- Local checks passed with 312 Node tests and 153 browser checks. Two desktop-only cases skipped at smaller sizes. Live PostgreSQL recovery and authenticated preview checks remain open.
+
 ## 2026-12-15 — Phase 08 backend performance
 
 - Use database pagination for ordinary and MIME-filtered media browsing and index known URLs once per request. Preserve full text, tag and reference filters.

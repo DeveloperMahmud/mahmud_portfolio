@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {backupManifestErrors,storedBackupHealth} from '../dist/src/lib/backup-restore.js';
+import {createHash} from 'node:crypto';
+import {backupChecksum,matchesBackupChecksum,backupManifestErrors,storedBackupHealth} from '../dist/src/lib/backup-restore.js';
 
 const now=new Date('2026-12-14T12:00:00.000Z');
 
@@ -19,4 +20,25 @@ test('backup manifest validation detects count, privacy and media inconsistencie
   assert.match(backupManifestErrors({...body,manifest:{...body.manifest,recordCounts:{...body.manifest.recordCounts,projects:2}}}).join(' '),/projects/);
   assert.match(backupManifestErrors({...body,data:{...body.data,inquiries:[]}}).join(' '),/not declared/);
   assert.match(backupManifestErrors({...body,mediaManifest:[]}).join(' '),/Media manifest count/);
+});
+
+test('v2 checksum ignores reordered object keys while preserving gallery order and content',()=>{
+  const original={projects:[{slug:'example',gallery:['a','b'],id:'p'}],content:[]};
+  const reordered={content:[],projects:[{id:'p',gallery:['a','b'],slug:'example'}]};
+  const digest=backupChecksum(original);
+  assert.equal(matchesBackupChecksum(reordered,digest),true);
+  reordered.projects[0].gallery.reverse();
+  assert.equal(matchesBackupChecksum(reordered,digest),false);
+  const legacy=createHash('sha256').update(JSON.stringify(original)).digest('hex');
+  assert.equal(matchesBackupChecksum(original,legacy),true);
+  original.projects[0].slug='changed';
+  assert.equal(matchesBackupChecksum(original,legacy),false);
+  assert.equal(matchesBackupChecksum(original,digest),false);
+});
+
+test('manifest validation rejects malformed collections before conflict lookup',()=>{
+  for(const projects of [{},[null],['record'],[[]]]){
+    const body={data:{projects},manifest:{includedSections:['projects'],recordCounts:{projects:projects.length||0}}};
+    assert.match(backupManifestErrors(body).join(' '),/Invalid record collection for projects/);
+  }
 });

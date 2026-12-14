@@ -1,3 +1,24 @@
+import {createHash} from 'node:crypto';
+
+// JSONB can reorder object keys. Array order (including galleries) is significant.
+export function orderedBackupJson(payload:unknown,indent?:number){
+  return JSON.stringify(payload,(_key,value)=>{
+    if(!value || typeof value!=='object' || Array.isArray(value))return value;
+    return Object.fromEntries(Object.keys(value).sort().map(key=>[key,value[key]]));
+  },indent);
+}
+
+export function backupChecksum(payload:unknown){
+  return createHash('sha256').update(orderedBackupJson(payload)).digest('hex');
+}
+
+export function matchesBackupChecksum(payload:unknown,provided:unknown){
+  if(typeof provided!=='string'||!/^[a-f0-9]{64}$/.test(provided))return false;
+  if(backupChecksum(payload)===provided)return true;
+  // Original v2 files used the exact object key order of the exported JSON.
+  return createHash('sha256').update(JSON.stringify(payload)).digest('hex')===provided;
+}
+
 const IMMUTABLE_UPDATE_FIELDS=new Set(['id','createdAt','updatedAt']);
 
 export type StoredBackupHealth={
@@ -30,8 +51,12 @@ export function backupManifestErrors(body:any){
   const counts=manifest.recordCounts;
   if(!counts||typeof counts!=='object'||Array.isArray(counts))errors.push('Manifest record counts are missing.');
   else for(const section of sections){
-    const actual=Array.isArray(data[section])?data[section].length:0;
-    if(counts[section]!==actual)errors.push(`Manifest count mismatch for ${section}.`);
+    const rows=data[section];
+    if(!Array.isArray(rows)||rows.some(row=>!row||typeof row!=='object'||Array.isArray(row))){
+      errors.push(`Invalid record collection for ${section}.`);
+      continue;
+    }
+    if(counts[section]!==rows.length)errors.push(`Manifest count mismatch for ${section}.`);
   }
   const privateData=manifest.includesPrivateData===true;
   if(privateData&&!Array.isArray(data.inquiries))errors.push('Private-data backup is missing inquiries.');

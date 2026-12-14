@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Prisma } from '@prisma/client';
@@ -15,7 +15,7 @@ import { deleteStoredObject } from '../lib/storage.js';
 import { contentPublishIssues, projectPublishIssues } from '../lib/publish-safety.js';
 import { studioBlocksSchema } from '../lib/page-studio.js';
 import { parseHomepageStudioState } from '../lib/homepage-studio.js';
-import { assertMatchingIdentity, backupManifestErrors, restoreCreateData, restoreUpdateData, storedBackupHealth } from '../lib/backup-restore.js';
+import { assertMatchingIdentity, backupChecksum, matchesBackupChecksum, orderedBackupJson, backupManifestErrors, restoreCreateData, restoreUpdateData, storedBackupHealth } from '../lib/backup-restore.js';
 
 const router=Router();router.use(requireAuth);
 const frontend=path.resolve(process.cwd(),'portfolio');
@@ -23,7 +23,6 @@ const FORMAT='mahmudul-portfolio-backup-v2';
 const VERSION='2.0';
 const actor=(res:any)=>res.locals.user?.sub as string|undefined;
 const json=(value:unknown)=>JSON.stringify(value);
-const checksum=(payload:unknown)=>createHash('sha256').update(json(payload)).digest('hex');
 const nowFile=()=>new Date().toISOString().replace(/[:.]/g,'-');
 
 async function portableSnapshot(includePrivate=false){
@@ -37,7 +36,7 @@ async function portableSnapshot(includePrivate=false){
   const recordCounts=Object.fromEntries(Object.entries(data).map(([key,value])=>[key,Array.isArray(value)?value.length:0]));
   const manifest={schemaVersion:VERSION,applicationVersion:process.env.npm_package_version||'8.2.0',createdAt:new Date().toISOString(),environment:process.env.VERCEL_ENV||process.env.NODE_ENV||'development',recordCounts,includedSections:Object.keys(data),mediaManifestIncluded:true,mediaFilesIncluded:false,includesPrivateData:includePrivate};
   const payload={format:FORMAT,manifest,data,mediaManifest};
-  return {...payload,checksum:checksum(payload)};
+  return {...payload,checksum:backupChecksum(payload)};
 }
 
 function validateBackup(body:any){
@@ -46,7 +45,7 @@ function validateBackup(body:any){
   if(body?.manifest?.schemaVersion!==VERSION)errors.push(`Unsupported schema version. Expected ${VERSION}.`);
   if(!body?.data||!Array.isArray(body.data.projects)||!Array.isArray(body.data.content))errors.push('Required project/content collections are missing.');
   errors.push(...backupManifestErrors(body));
-  if(body?.checksum){const {checksum:provided,...unsigned}=body;if(checksum(unsigned)!==provided)errors.push('Checksum verification failed.');}
+  if(body?.checksum){const {checksum:provided,...unsigned}=body;if(!matchesBackupChecksum(unsigned,provided))errors.push('Checksum verification failed.');}
   else errors.push('Checksum is missing.');
   const counts=body?.data?Object.fromEntries(Object.entries(body.data).map(([key,value])=>[key,Array.isArray(value)?value.length:0])):{};
   return {valid:errors.length===0,errors,counts,includesPrivateData:Boolean(body?.manifest?.includesPrivateData)};
@@ -98,7 +97,7 @@ router.post('/backups/export',async(req,res)=>{
   const backup=await portableSnapshot(p.data.includePrivateData);const retention=Math.max(1,Math.min(365,Number(process.env.BACKUP_RETENTION_DAYS)||30));
   await db.backupRecord.create({data:{formatVersion:VERSION,status:'COMPLETE',checksum:backup.checksum,includedData:backup.manifest.includedSections as Prisma.InputJsonValue,recordCounts:backup.manifest.recordCounts as Prisma.InputJsonValue,requestedById:actor(res),includesPrivateData:p.data.includePrivateData,completedAt:new Date(),expiresAt:new Date(Date.now()+retention*86400000)}});
   await db.activityLog.create({data:{action:'BACKUP_EXPORT',entity:'SYSTEM',label:p.data.includePrivateData?'Portable export with private inquiries':'Portable CMS export (private inquiries excluded)'}});
-  res.setHeader('Content-Type','application/json');res.setHeader('Content-Disposition',`attachment; filename="mahmudul-portfolio-${nowFile()}-v2.json"`);res.send(JSON.stringify(backup,null,2));
+  res.setHeader('Content-Type','application/json');res.setHeader('Content-Disposition',`attachment; filename="mahmudul-portfolio-${nowFile()}-v2.json"`);res.send(orderedBackupJson(backup,2));
 });
 router.post('/backups/validate',async(req,res)=>{const result=validateBackup(req.body);const conflicts:any={};if(result.valid){const d=req.body.data;conflicts.projects=await db.project.count({where:{slug:{in:d.projects.map((x:any)=>x.slug).filter(Boolean)}}});conflicts.content=await db.content.count({where:{slug:{in:d.content.map((x:any)=>x.slug).filter(Boolean)}}});conflicts.brands=await db.brand.count({where:{name:{in:(d.brands||[]).map((x:any)=>x.name).filter(Boolean)}}});}res.status(result.valid?200:400).json({...result,conflicts,writePerformed:false});});
 router.post('/backups/restore',async(req,res)=>{
