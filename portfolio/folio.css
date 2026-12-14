@@ -204,3 +204,47 @@ html[data-motion=off] :is(.hero-prints,.brand-track,.hero-prints button,.project
  .project-viewer .image-viewer-title{min-width:0}
 }
 .project-viewer .viewer-stage.is-zoomed .viewer-canvas{min-width:100%;min-height:100%}
+
+/* Case-study notes and adjacent work */
+.project-detail :is(.design-breakdown,.related-work,.case-system){min-width:0;overflow-wrap:anywhere}
+.project-detail>:is(.design-breakdown,.related-work){margin:clamp(56px,7vw,112px) 0 36px}
+.project-detail :is(.design-breakdown,.related-work,.case-system) h2{
+ margin:0 0 24px;font-size:clamp(32px,3.5vw,62px);line-height:1.05;letter-spacing:-.05em;text-wrap:balance
+}
+.project-detail .design-breakdown{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:5vw;align-items:start}
+.design-breakdown>div{border-bottom:1px solid var(--line)}
+.design-breakdown .decision-line{display:grid;grid-template-columns:38px minmax(0,1fr) 36px;gap:12px;align-items:center;border-top:1px solid var(--line);padding:20px 0;list-style:none}
+.design-breakdown summary{cursor:pointer}
+.design-breakdown summary::-webkit-details-marker{display:none}
+.design-breakdown .decision-line span,.related-work small{font-size:12px;letter-spacing:.1em;color:var(--lime);text-transform:uppercase}
+.design-breakdown .decision-line strong,.related-work strong{font-size:clamp(20px,1.7vw,30px);line-height:1.15;letter-spacing:-.035em}
+.design-breakdown summary:after{content:"+";border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;width:34px;height:34px;font-size:22px}
+.design-breakdown details[open] summary:after{content:"−";background:var(--lime);color:#101310}
+.project-detail .design-breakdown details p{max-width:60ch;margin:0 28px 24px 50px;font-size:clamp(16px,1.17vw,20px);line-height:1.6;white-space:pre-line;color:var(--muted)}
+.project-detail .case-system>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;background:transparent}
+.project-detail .case-system :is(.design-color,article){display:grid;align-content:start;gap:12px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--panel);text-align:left;font:inherit;color:var(--text)}
+.project-detail .case-system strong{font:600 clamp(19px,1.8vw,28px)/1.2 var(--font-heading,"Space Grotesk",sans-serif);margin:0}
+.case-system .design-color{cursor:pointer}
+.case-system .design-color:hover{border-color:var(--lime)}
+.design-color:before{content:"";height:66px;background:var(--sample);border:1px solid var(--line);border-radius:8px}
+.design-color span{font-size:13px;color:var(--lime)}
+.related-work>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px 18px}
+.related-work a{display:grid;align-content:start;gap:9px;min-width:0;text-decoration:none;color:var(--text)}
+.related-cover{position:relative;aspect-ratio:1.55;overflow:hidden;border-radius:var(--radius-base,16px);background:linear-gradient(130deg,var(--panel),color-mix(in srgb,var(--lime) 18%,var(--bg)));margin-bottom:8px}
+.related-work .related-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.related-cover::before{content:attr(data-initial);position:absolute;left:.15em;bottom:-.16em;color:var(--lime);font-size:clamp(84px,10vw,170px);font-weight:700;line-height:1;opacity:.6}
+.related-cover span{position:absolute;right:14px;bottom:14px;display:grid;place-items:center;width:42px;height:42px;background:var(--lime);color:#101310;border-radius:50%;font-size:22px}
+.project-detail :is(.decision-line,.design-color,.related-work a):focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.related-work a:hover strong,.design-breakdown summary:hover strong{color:var(--lime)}
+.project-detail>.button{margin:8px 8px 8px 0;white-space:normal;max-width:100%}
+.related-work a:only-child{max-width:560px;width:100%}
+.project-detail .next-project strong{font-family:var(--font-heading,"Space Grotesk",sans-serif);font-size:clamp(30px,4.4vw,72px);line-height:1.06;text-wrap:balance;overflow-wrap:anywhere}
+@media(max-width:800px){
+ .project-detail .design-breakdown{grid-template-columns:minmax(0,1fr);gap:0}
+ .design-breakdown .decision-line{grid-template-columns:24px minmax(0,1fr) 36px}
+ .project-detail .design-breakdown details p{margin-inline:36px 0}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ html:not([data-motion=off]) .related-cover img{transition:scale .45s ease}
+ html:not([data-motion=off]) .related-work a:hover img{scale:1.04}
+}

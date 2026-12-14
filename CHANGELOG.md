@@ -1,5 +1,10 @@
 # Portfolio release history
 
+## 2026-12-14 — Interactive case studies
+
+- Open the design decisions for a project, copy hex colours and browse up to three related public projects by category or service. The current and next projects are excluded.
+- In Projects → Edit → Add Block, use DESIGN_DECISIONS with an items array of title and description pairs. DESIGN_SYSTEM uses label and value pairs. Hex values such as #C6FF4C enable copying. Projects without enabled blocks use the existing challenge, approach, process and outcome fields.
+
 ## 2026-12-14 — Project gallery
 
 - Add Zoom 2× and Fit controls, panning and keyboard navigation. Keep the next project's thumbnail outside the current gallery and restore focus when the viewer closes.

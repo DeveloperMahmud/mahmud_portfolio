@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { relatedProjects } from '../lib/related-projects.js';
 import { db } from '../lib/db.js';
 import { hashShareToken } from '../lib/tokens.js';
 import { z } from 'zod';
@@ -200,10 +201,13 @@ router.get('/projects/:slug', async (req, res) => {
   const now=new Date();
   const project = await db.project.findFirst({ where: { deletedAt:null,slug: req.params.slug, status: 'PUBLISHED', visibility: 'PUBLIC', clientOnly: false, OR:[{scheduledAt:null},{scheduledAt:{lte:now}}] },include:{resultMetrics:{where:{verified:true,visible:true},orderBy:{sortOrder:'asc'},take:6,select:{id:true,label:true,value:true,prefix:true,suffix:true,beforeValue:true,afterValue:true,publicNote:true,sortOrder:true}}} });
   if (!project) return res.status(404).json({ error: 'Project not found' });
-  const ordered=await db.project.findMany({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},orderBy:[{sortOrder:'asc'},{createdAt:'desc'}],select:{id:true,slug:true,title:true,coverImage:true}});
-  const index=ordered.findIndex(item=>item.id===project.id);const manual=project.nextProjectId?ordered.find(item=>item.id===project.nextProjectId):null;const nextProject=manual||(ordered.length>1?ordered[(index+1)%ordered.length]:null);
+  const ordered=await db.project.findMany({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},orderBy:[{sortOrder:'asc'},{createdAt:'desc'}],select:{id:true,slug:true,title:true,coverImage:true,category:true,service:true}});
+  const index=ordered.findIndex(item=>item.id===project.id);
+  const manual=ordered.find(item=>item.id!==project.id&&item.id===project.nextProjectId);
+  const next=manual||(ordered.length>1?ordered[(index+1)%ordered.length]:null);
+  const nextProject=next?{id:next.id,slug:next.slug,title:next.title,coverImage:next.coverImage}:null;
   res.set('Cache-Control','public, max-age=60, s-maxage=300, stale-while-revalidate=600');
-  res.json({ project:publicProjectDto(project as unknown as Record<string,unknown>),nextProject });
+  res.json({ project:publicProjectDto(project as unknown as Record<string,unknown>),nextProject,relatedProjects:relatedProjects(project,ordered,next?.id) });
 });
 router.get('/settings', async (_req,res)=>{ let settings=await db.siteSettings.findFirst(); if(!settings) settings=await db.siteSettings.create({data:{}}); const {inquiryRecipientEmail:_,inquirySubject:__,securityConfig:___,...publicSettings}=settings; const about=record(publicSettings.aboutConfig);
   const {estimator:_privatePackages,...landing}=record(about.servicesLanding);

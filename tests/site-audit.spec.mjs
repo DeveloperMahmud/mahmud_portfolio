@@ -313,3 +313,45 @@ test('project lightbox zoom, pan, focus and navigation',async({page,baseURL},inf
   await expect(dialog).toBeHidden();
   await expect(hero).toBeFocused();
 });
+
+test('project breakdown and related work use public CMS content',async({page,baseURL},info)=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const path='/work/'+rows[0].slug;
+  let legacy=false;
+  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.testHex=text}}}));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname===path)return route.fulfill({path:'portfolio/project.html'});
+    if(!url.pathname.startsWith('/api/'))return route.continue();
+    const project={...rows[0],challenge:'Organise the collection.',approach:'Start with colour.',projectBlocks:legacy?[]:[
+      {type:'DESIGN_DECISIONS',data:{items:[{title:'Hierarchy',description:'Lead with the product.'},{title:'Colour & contrast',description:'Group the shades by tone.'}]}},
+      {type:'DESIGN_SYSTEM',data:{items:[{label:'Accent',value:'#C6FF4C'},{label:'Ink',value:'#131A14'},{label:'Typeface',value:'Space Grotesk'}]}},
+      {type:'DESIGN_DECISIONS',enabled:false,data:{items:[{title:'Hidden decision'}]}}
+    ]};
+    return route.fulfill({json:{settings:{},project,nextProject:rows[3],relatedProjects:legacy?[]:rows.slice(1,3)}});
+  });
+  await page.goto(path);
+  const breakdown=page.locator('.design-breakdown');
+  await expect(breakdown.locator('summary')).toHaveCount(2);
+  await breakdown.locator('summary').last().press('Enter');
+  await expect(breakdown.getByText('Group the shades by tone.')).toBeVisible();
+  await expect(page.getByText('Hidden decision')).toHaveCount(0);
+  await page.locator('.design-color').first().click();
+  expect(await page.evaluate(()=>window.testHex)).toBe('#C6FF4C');
+  await expect(page.locator('.related-work a')).toHaveCount(2);
+  await expect(page.locator('.related-work a').first()).toHaveAttribute('href','/work/premium-a-plus');
+  await expect(page.locator('.next-project')).toHaveAttribute('href','/work/makeup-brushes');
+  for(const selector of ['.design-breakdown','.related-work']){
+    await page.locator(selector).evaluate(el=>window.scrollTo({top:el.getBoundingClientRect().top+scrollY-104,behavior:'instant'}));
+    if(selector==='.related-work')await page.locator('.related-cover img').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+    await page.screenshot({path:info.outputPath(selector.slice(1)+'.png'),animations:'disabled'});
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  legacy=true;
+  await page.reload();
+  await expect(breakdown.getByText('Organise the collection.')).toBeVisible();
+  await expect(page.locator('.related-work')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

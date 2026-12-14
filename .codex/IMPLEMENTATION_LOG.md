@@ -1,5 +1,17 @@
 # Implementation Log
 
+## 2026-12-14 — Phase 05 interactive project details TESTED locally
+
+portfolio/project.js, project.html, folio.css, src/routes/public.ts, src/lib/related-projects.ts, scripts/related-projects.test.mjs, tests/site-audit.spec.mjs. npm.cmd run build passed, node --test scripts/*.test.mjs 298/298, Playwright site 79 passed 2 intentional skips. Focused Playwright -g "project breakdown" 3/3 after CSS polish, git diff --check clean. Reviewed local fixtures at http://127.0.0.1:8832/work/eyeshadow-pink (390,820,1440 tests, inspected mobile and desktop screenshots test-results/breakdown/site-audit-project-breakdo-eac1a-work-use-public-CMS-content-*/{design-breakdown,related-work}.png). Server stops automatically after node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs. Clipboard mocked. Database, live CMS edits and deployment NOT VERIFIED. Next check preview and verify a populated case study.
+
+## 2026-12-14 — Phase 05 breakdown and related work IN_PROGRESS
+
+src/lib/related-projects.ts and src/routes/public.ts reuse the public ordered pool with no new query. scripts/related-projects.test.mjs 2/2 via node --test after npm.cmd run build. portfolio/project.js renders decisions, legacy steps, design swatches and related links. node --check passed. Next style and check populated, legacy and empty cases with Playwright. Live database NOT VERIFIED.
+
+## 2026-12-14 — Preview c0a6504 pushed
+
+git ls-remote matched c0a6504e40ceb72d710861cebc56adbaab838d95 on codex/preview-2026-12-04. Hosted check redirected to vercel.com sign-in, live deployment NOT VERIFIED. No main changes. Next verify authenticated preview when accessible, continue Phase 05 interactive breakdown and related work.
+
 ## 2026-12-14 — Phase 05 gallery locally TESTED, phase IN_PROGRESS
 
 Final Playwright site suite 76 passed, 2 intentional skips for the desktop-only testimonial test. Prior build and 296 node tests passed. git diff --check clean. Reviewed 390 and 1440 captures in test-results/site/site-audit-project-lightbox-zoom-pan-focus-and-navigation-{390,1440}/{viewer,zoom}.png, tested 820 too. Loopback http://127.0.0.1:8832/work/eyeshadow-pink via node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs stopped automatically. Authenticated deployment, physical touch panning and real CMS data NOT VERIFIED. Next push preview, then continue project design breakdown and related work in Phase 05.

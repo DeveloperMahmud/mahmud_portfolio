@@ -176,6 +176,25 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     return {...data,presentation:{...inherited,...current,fit:use('fit'),frame:use('frame'),span:use('span'),focalPoint:use('focalPoint'),aspect:(!current.aspect||current.aspect==='AUTO')&&shape&&shape!=='AUTO'?shape:current.aspect||inherited.aspect||'AUTO',mobile:{...mobileInherited,...mobileCurrent,fit:(!mobileCurrent.fit||mobileCurrent.fit==='INHERIT')?mobileInherited.fit||mobileCurrent.fit:mobileCurrent.fit,aspect:(!mobileCurrent.aspect||mobileCurrent.aspect==='INHERIT')?mobileInherited.aspect||mobileCurrent.aspect:mobileCurrent.aspect,focalPoint:(!mobileCurrent.focalPoint||mobileCurrent.focalPoint==='INHERIT')?mobileInherited.focalPoint||mobileCurrent.focalPoint:mobileCurrent.focalPoint}}};
   }
 
+  function breakdown(title,items){
+    const steps=Array.isArray(items)?items.filter(item=>item?.title||item?.description):[];
+    if(!steps.length)return '';
+    const rows=steps.map((item,index)=>{
+      const label=esc(item.title||item.description);
+      const heading=`<span>${String(index+1).padStart(2,'0')}</span><strong>${label}</strong>`;
+      if(!item.title||!item.description)return `<div class="decision-line">${heading}</div>`;
+      return `<details ${index===0?'open':''}><summary class="decision-line">${heading}</summary><p>${esc(item.description)}</p></details>`;
+    }).join('');
+    return `<section class="case-block design-breakdown"><h2>${esc(title||'Design breakdown')}</h2><div>${rows}</div></section>`;
+  }
+
+  function tokenCard(item){
+    const value=String(item.value||item.description||'').trim();
+    const color=/^#(?:[a-f\d]{3}|[a-f\d]{6})$/i.test(value);
+    const contents=`<small>${esc(item.label||item.title)}</small><strong>${esc(value)}</strong>`;
+    return color?`<button type="button" class="design-color" data-color="${value}" style="--sample:${value}">${contents}<span aria-live="polite">Copy hex</span></button>`:`<article>${contents}</article>`;
+  }
+
   function renderBlock(block, galleryMap = new Map()) {
     const data = inheritGalleryPresentation(block.data || {}, galleryMap);
     const title = data.heading || data.title || '';
@@ -196,8 +215,8 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
         return data.url ? `<section class="case-block case-video"><video controls preload="metadata" poster="${esc(data.poster || '')}"><source src="${esc(data.url)}"></video></section>` : '';
       }
       case 'BEFORE_AFTER': return `<section class="case-block case-before-after"><figure>${image(data.beforeUrl || data.before?.url, data.beforeLabel || 'Before')}<figcaption>${esc(data.beforeLabel || 'Before')}</figcaption></figure><figure>${image(data.afterUrl || data.after?.url, data.afterLabel || 'After')}<figcaption>${esc(data.afterLabel || 'After')}</figcaption></figure></section>`;
-      case 'DESIGN_DECISIONS': return `<section class="case-block case-decisions">${title ? `<h2>${esc(title)}</h2>` : ''}${(data.items || []).map((item, index) => `<article><span>${String(index + 1).padStart(2, '0')}</span><div><h3>${esc(item.title)}</h3><p>${esc(item.description)}</p></div></article>`).join('')}</section>`;
-      case 'DESIGN_SYSTEM': return `<section class="case-block case-system">${title ? `<h2>${esc(title)}</h2>` : ''}<div>${(data.items || []).map(item => `<article><small>${esc(item.label || item.title)}</small><strong>${esc(item.value || item.description)}</strong></article>`).join('')}</div></section>`;
+      case 'DESIGN_DECISIONS': return breakdown(title,data.items);
+      case 'DESIGN_SYSTEM': return Array.isArray(data.items)&&data.items.length?`<section class="case-block case-system"><h2>${esc(title||'Design system')}</h2><div>${data.items.filter(Boolean).map(tokenCard).join('')}</div></section>`:'';
       case 'QUOTE': return `<blockquote class="case-block case-quote">“${esc(data.quote || data.text || '')}”${data.attribution ? `<cite>${esc(data.attribution)}</cite>` : ''}</blockquote>`;
       case 'RESULTS':
       case 'METRICS': {const selected=Array.isArray(data.metricIds)&&data.metricIds.length?data.metricIds.map(id=>(project?.resultMetrics||[]).find(item=>item.id===id)).filter(Boolean):(data.items||project?.resultMetrics||[]);return `<section class="case-block case-results">${title ? `<h2>${esc(title)}</h2>` : ''}<div>${selected.slice(0,6).map(item => `<article><strong>${esc(`${item.prefix||''}${item.value||item.afterValue||item.title||''}${item.suffix||''}`)}</strong><span>${esc(item.label || item.description)}</span>${item.beforeValue&&item.afterValue?`<small>${esc(item.beforeValue)} → ${esc(item.afterValue)}</small>`:''}${item.publicNote?`<p>${esc(item.publicNote)}</p>`:''}</article>`).join('')}</div></section>`;}
@@ -220,12 +239,13 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
   }
 
   function renderLegacy(project) {
+    const steps=[['Challenge',project.challenge],['Approach',project.approach],['Process',project.process],['Outcome',project.results]]
+      .filter(([,description])=>description).map(([title,description])=>({title,description}));
     const values = [
       ['OVERVIEW', project.description || 'Project overview available on request.'],
-      ['CHALLENGE', project.challenge], ['APPROACH', project.approach], ['PROCESS', project.process],
-      ['RESULT / OUTCOME', project.results], ['DELIVERABLES', Array.isArray(project.deliverables) ? project.deliverables.join(' · ') : project.deliverables]
+      ['DELIVERABLES', Array.isArray(project.deliverables) ? project.deliverables.join(' · ') : project.deliverables]
     ].filter(([, value]) => value);
-    return `<div class="project-detail-grid">${values.map(([label, value]) => `<section><span class="kicker">${label}</span><p>${esc(value)}</p></section>`).join('')}<section><span class="kicker">TOOLS</span><p>${esc(Array.isArray(project.tools) ? project.tools.join(' · ') : project.tools || 'Available on request')}</p>${project.liveUrl ? `<a class="button button-fill" href="${esc(project.liveUrl)}" target="_blank" rel="noreferrer">OPEN LIVE PROJECT ↗</a>` : ''}</section></div>`;
+    return `<div class="project-detail-grid">${values.map(([label, value]) => `<section><span class="kicker">${label}</span><p>${esc(value)}</p></section>`).join('')}<section><span class="kicker">TOOLS</span><p>${esc(Array.isArray(project.tools) ? project.tools.join(' · ') : project.tools || 'Available on request')}</p>${project.liveUrl ? `<a class="button button-fill" href="${esc(project.liveUrl)}" target="_blank" rel="noreferrer">OPEN LIVE PROJECT ↗</a>` : ''}</section></div>${breakdown('',steps)}`;
   }
 
   function blockMediaUrls(blocks) {
@@ -242,7 +262,7 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     return urls;
   }
 
-  function render(project, nextProject) {
+  function render(project, nextProject, recommendations) {
     setMeta(project);
     const blocks = Array.isArray(project.projectBlocks) ? project.projectBlocks.filter(block => block.enabled !== false).sort((a, b) => a.sortOrder - b.sortOrder) : [];
     const style = normalizeCaseStudyStyle(project.caseStudyStyle);
@@ -256,6 +276,34 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     const presentation = `data-hero-aspect="${style.heroAspect}" data-hero-fit="${style.heroFit}" data-hero-focal="${style.heroFocalPoint === 'AUTO' ? 'AUTO' : 'CUSTOM'}" data-gallery-columns="${style.galleryColumns}" data-gallery-preset="${style.galleryPreset}" data-image-shape="${style.imageShape}" style="--case-hero-focal:${focal};--case-gallery-max:${style.galleryMaxWidth}px;--case-long-board-max:${style.longBoardMaxWidth}px;--case-gallery-gap:${style.galleryGap}px;--case-masonry-columns:${style.masonryColumns}"`;
     root.innerHTML = `<article class="project-detail" ${presentation}><a class="article-back" href="/${demoPreview?'work.html?demo=1':'work.html'}">← BACK TO WORK</a><div class="project-detail-kicker">${esc(project.category || 'PROJECT')} / ${esc(project.type || 'CASE STUDY')} / ${esc(project.year || '')}</div><h1>${esc(project.title)}</h1>${project.projectSubtitle ? `<p class="project-detail-subtitle">${esc(project.projectSubtitle)}</p>` : ''}${project.client ? `<p class="project-detail-client">${esc(project.client)}${project.role ? ` · ${esc(project.role)}` : ''}</p>` : ''}<figure class="project-detail-hero-frame">${image(project.coverImage, project.title, 'project-detail-hero')}<figcaption><span>PROJECT PREVIEW</span><small>Full presentation below</small></figcaption></figure>${blocks.length ? `<div class="case-blocks">${blocks.map(block=>renderBlock(block,galleryMap)).join('')}${renderGallery(remainingGallery, project.title)}</div>` : `${renderGallery(project.gallery, project.title)}${renderLegacy(project)}`}${nextProject ? `<a class="next-project" href="/work/${encodeURIComponent(nextProject.slug)}${demoPreview?'?demo=1':''}"><span>NEXT PROJECT</span><strong>${esc(nextProject.title)} →</strong>${image(nextProject.coverImage, '')}</a>` : ''}</article>`;
     classifyProjectMedia(root);
+    root.querySelectorAll('.design-color').forEach(button=>{
+      button.onclick=async()=>{
+        const status=button.querySelector('span');
+        try{
+          await navigator.clipboard.writeText(button.dataset.color);
+          status.textContent='Copied ✓';
+        }catch{
+          const range=document.createRange();
+          range.selectNodeContents(button.querySelector('strong'));
+          const selection=getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          status.textContent='Select and copy';
+        }
+        setTimeout(()=>status.textContent='Copy hex',2400);
+      };
+    });
+    if(Array.isArray(recommendations)&&recommendations.length){
+      const group=document.createElement('section');
+      group.className='related-work';
+      group.innerHTML=`<h2>Related projects</h2><div>${recommendations.map(item=>`<a href="/work/${encodeURIComponent(item.slug)}"><div class="related-cover">${item.coverImage?image(item.coverImage,''):''}<span aria-hidden="true">↗</span></div><small>${esc(item.category)}</small><strong>${esc(item.title)}</strong></a>`).join('')}</div>`;
+      group.querySelectorAll('.related-cover').forEach((cover,index)=>{
+        cover.dataset.initial=Array.from(recommendations[index].title.trim())[0]||'';
+        const img=cover.querySelector('img');
+        if(img)img.onerror=()=>img.remove();
+      });
+      root.querySelector('.project-detail').insertBefore(group,root.querySelector('.next-project'));
+    }
     if(project.category){
       const related=document.createElement('a');
       related.className='button';
@@ -270,17 +318,19 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     try {
       const response = await fetch(`/api/public/projects/${encodeURIComponent(slug)}`, { cache: 'no-store' });
       let nextProject = null;
+      let recommendations = [];
       if (response.ok) {
         const data = await response.json();
         project = data.project;
         nextProject = data.nextProject;
+        recommendations = data.relatedProjects;
       } else {
         const listing = await fetch('/api/public/projects', { cache: 'no-store' });
         const data = listing.ok ? await listing.json() : {};
         if (data.demoEnabled || demoPreview) project = demoProject(slug);
       }
       if (!project) throw new Error('Project not found');
-      render(project, nextProject);
+      render(project, nextProject, recommendations);
       window.portfolioAnalytics?.setProject(project.id);
       window.portfolioAnalytics?.track('project_view',{projectId:project.id,sourceContext:'project'});
     } catch {
