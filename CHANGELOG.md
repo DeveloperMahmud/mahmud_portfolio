@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## 2026-12-14 — Homepage presentation
+
+- Fit the animated introduction to the CMS phrases, preserve mobile spacing and add subtle pointer movement to project prints.
+- Refine scroll transitions, Selected Work captions, trust cards, process steps and testimonial controls.
+- Remove automatic five-star claims from individual quotes. Show a saved average or the published testimonial count.
+
 ## 2026-12-14 — Homepage layout and floating artwork
 
 - Adjust each hero project card’s artwork, corner symbol, size, position and rotation in Homepage. Reset individual cards or leave the image empty to use the project cover.

@@ -175,3 +175,75 @@ test('saved section order keeps the hero first and respects disabled modules',as
   await expect(page.locator('main > .hero + #special + #stackedSliderModules + #tools + #work')).toHaveCount(1);
   await expect(page.locator('main > #trust')).toBeHidden();
 });
+
+test('homepage story and motion preferences',async({page,baseURL},info)=>{
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{
+      projects:rows,content:rows,brands:[],settings:{themeConfig:{motionScale:1}},
+      testimonials:rows.map(({title,excerpt})=>({client:'Fixture '+title,quote:excerpt,role:'Layout test'}))
+    }});
+    return route.continue();
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero-prints button')).toHaveCount(2);
+  await expect(page.locator('.type-caret')).toBeHidden();
+  await expect(page.locator('#grid .project-card').first()).toBeVisible();
+  await expect(page.locator('#testimonials .testimonial-card').first()).toBeVisible();
+  await expect(page.locator('#testimonials .testimonial-summary strong')).toHaveText('04');
+  await expect(page.locator('#testimonials .testimonial-stars')).toHaveCount(0);
+  await expect(page.locator('[data-testimonial-pause]')).toBeHidden();
+  await page.locator('[data-testimonial-next]').click();
+  await expect(page.locator('.testimonial-controls span')).toHaveText('02 / 04');
+  for(const id of ['work','trust','process','testimonials']){
+    const section=page.locator('#'+id);
+    await expect(section).toBeVisible();
+    await section.evaluate(el=>window.scrollTo({top:el.offsetTop-95,behavior:'instant'}));
+    await page.screenshot({path:info.outputPath(id+'.png'),animations:'disabled'});
+    expect(await section.evaluate(el=>el.getBoundingClientRect().right)).toBeLessThanOrEqual(Number(info.project.name)+1);
+  }
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.locator('.hero-bottom').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
+  await page.evaluate(()=>window.setHeroTypewriterConfig({phrases:['ONE','A LONGER CREATIVE INTRODUCTION'],typeSpeed:25,typeRandom:0,startDelay:0,pause:550,eraseSpeed:10,nextDelay:20}));
+  const intro=page.locator('.typewriter-output');
+  await expect(intro).toHaveText('ONE');
+  const top=(await page.locator('.hero-bottom').boundingBox()).y;
+  await expect(intro).toHaveText(/A LONGER CREATIVE/);
+  expect(Math.abs((await page.locator('.hero-bottom').boundingBox()).y-top)).toBeLessThan(2);
+  if(info.project.name==='1440'){
+    await page.mouse.move(245,285);
+    await expect(page.locator('.hero')).toHaveAttribute('style',/--card-dx/);
+    await expect.poll(()=>page.locator('.hero-prints button').first().evaluate(el=>parseFloat(getComputedStyle(el).translate))).toBeLessThan(-1);
+  }
+  await page.evaluate(()=>window.PortfolioTheme.apply({motionScale:0}));
+  await expect(intro).toHaveText('ONE');
+  await expect(page.locator('.type-caret')).toBeHidden();
+  await expect(page.locator('.hero')).not.toHaveAttribute('style',/--card-dx/);
+  expect(errors).toEqual([]);
+});
+
+test('testimonial playback resumes from the focused play button',async({page,baseURL},info)=>{
+  test.skip(info.project.name!=='1440','Desktop keyboard interaction');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(!url.pathname.startsWith('/api/'))return route.continue();
+    return route.fulfill({json:{projects:rows,content:[],brands:[],
+      settings:{sliderConfig:{testimonialCarousel:{auto:false,interval:3,average:'4.7'}}},
+      testimonials:rows.map(row=>({client:'Test fixture',quote:row.title}))}});
+  });
+  await page.goto('/');
+  await expect(page.locator('.testimonial-summary strong')).toHaveText('4.7');
+  const toggle=page.locator('[data-testimonial-pause]');
+  await expect(toggle).toHaveText('PLAY');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveText('PAUSE');
+  await expect(page.locator('.testimonial-controls span')).toHaveText('02 / 04',{timeout:6500});
+  await toggle.press('Enter');
+  await expect(toggle).toHaveText('PLAY');
+});

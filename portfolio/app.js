@@ -10,7 +10,8 @@
   output.textContent=el.textContent.trim();
   el.replaceChildren(output);
   if(caret)el.append(caret);
-  const reduce=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const preference=matchMedia('(prefers-reduced-motion: reduce)');
+  const quiet=()=>preference.matches||document.documentElement.dataset.motion==='off';
   const PRESETS={
     EDITORIAL:{typeSpeed:42,typeRandom:35,pause:2400,eraseSpeed:25,nextDelay:650,startDelay:220,loop:true},
     QUICK_CUT:{typeSpeed:22,typeRandom:12,pause:1650,eraseSpeed:14,nextDelay:280,startDelay:120,loop:true},
@@ -29,7 +30,25 @@
   const phrases=()=>Array.isArray(config.phrases)&&config.phrases.length?config.phrases.filter(Boolean):fallback();
   const write=value=>{output.textContent=value;};
   const renderStatic=()=>{const list=phrases();write(list[0]||'');};
-  const restart=()=>{if(!active)return;cycle++;clear();write('');typeLoop();};
+  // Reserve the tallest configured phrase once, never on individual keystrokes.
+  function sizeIntro(){
+    if(!el.clientWidth)return;
+    const probe=document.createElement('span');
+    probe.className='intro-measure';
+    probe.setAttribute('aria-hidden','true');
+    const samples=quiet()||!config.enabled?phrases().slice(0,1):phrases();
+    for(const phrase of samples){
+      const line=document.createElement('span');
+      line.textContent=phrase;
+      probe.append(line);
+    }
+    el.append(probe);
+    el.style.setProperty('--phrase-height',probe.offsetHeight+'px');
+    probe.remove();
+  }
+  new ResizeObserver(sizeIntro).observe(el.closest('h1')||el);
+  document.fonts.ready.then(sizeIntro);
+  const restart=()=>{if(!active)return;cycle++;clear();typeLoop();};
   const typeLoop=()=>{
     if(!active||!config.enabled)return;
     const list=phrases(); if(!list.length)return;
@@ -37,25 +56,28 @@
     let phraseIndex=0;
     const runPhrase=()=>{
       if(!active||myCycle!==cycle)return;
-      const text=list[phraseIndex%list.length]; let i=0;
+      const text=list[phraseIndex%list.length];
+      const letters=typeof Intl.Segmenter==='function'
+        ?Array.from(new Intl.Segmenter().segment(text),part=>part.segment):Array.from(text);
+      let i=0;
       const type=()=>{
         if(!active||myCycle!==cycle)return;
-        write(text.slice(0,i++));
-        if(i<=text.length) timer=setTimeout(type,config.typeSpeed+Math.random()*config.typeRandom);
+        write(letters.slice(0,++i).join(''));
+        if(i<letters.length) timer=setTimeout(type,config.typeSpeed+Math.random()*config.typeRandom);
         else if(config.loop || phraseIndex<list.length-1) timer=setTimeout(erase,config.pause);
       };
       const erase=()=>{
         if(!active||myCycle!==cycle)return;
-        let n=text.length;
+        let n=letters.length;
         const back=()=>{
           if(!active||myCycle!==cycle)return;
-          write(text.slice(0,Math.max(0,--n)));
+          write(letters.slice(0,Math.max(0,--n)).join(''));
           if(n>0) timer=setTimeout(back,config.eraseSpeed);
           else { phraseIndex++; if(config.loop || phraseIndex<list.length) timer=setTimeout(runPhrase,config.nextDelay); else write(text); }
         };
         back();
       };
-      timer=setTimeout(type,config.startDelay);
+      timer=setTimeout(type,phraseIndex?0:config.startDelay);
     };
     clear(); runPhrase();
   };
@@ -65,18 +87,24 @@
     config={...config,...(phrasesOnly?{}:PRESETS[preset]),...incoming,preset,phrases:Array.isArray(incoming.phrases)?incoming.phrases.map(x=>String(x).trim()).filter(Boolean):config.phrases};
     el.closest('.hero-title')?.setAttribute('data-typewriter-preset',preset);
     el.setAttribute('aria-label',phrases().join(' '));
-    if(caret)caret.hidden=reduce||!config.enabled;
-    if(reduce||!config.enabled){active=false;cycle++;clear();renderStatic();return;}
-    if(observer){active=visibleNow;restart();}
+    syncIntro();
   };
-  if(reduce){renderStatic();return;}
+  function syncIntro(){
+    sizeIntro();
+    if(caret)caret.hidden=quiet()||!config.enabled;
+    if(quiet()||!config.enabled){active=false;cycle++;clear();renderStatic();return;}
+    if(observer){active=visibleNow;restart();}
+  }
+  preference.addEventListener('change',syncIntro);
+  document.addEventListener('portfolio:theme-applied',syncIntro);
+  syncIntro();
   // Observe the stable hero container, not the changing text node.
   // The phrase itself changes size while typing; observing it can falsely report
   // it as out of view and clear the headline for a moment.
   const visibilityTarget=el.closest('.hero-copy') || el.parentElement || el;
   observer=new IntersectionObserver(entries=>{
     const visible=entries.some(e=>e.isIntersecting);
-    visibleNow=visible; if(visible&&config.enabled&&!active){active=true;typeLoop();}
+    visibleNow=visible; if(visible&&config.enabled&&!quiet()&&!active){active=true;typeLoop();}
     if(!visible&&active){
       active=false;
       cycle++;
@@ -290,8 +318,11 @@ if(matchMedia('(pointer:fine)').matches){
       img.style.removeProperty('transform');
       hero.style.removeProperty('--spot-x');
       hero.style.removeProperty('--spot-y');
+      hero.style.removeProperty('--card-dx');
+      hero.style.removeProperty('--card-dy');
     }
     reduced.addEventListener('change',event=>{if(event.matches)reset()});
+    document.addEventListener('portfolio:theme-applied',reset);
     hero.addEventListener('pointerleave',reset);
     hero.addEventListener('pointermove',event=>{
       if(event.pointerType!=='mouse'||pending||reduced.matches)return;
@@ -303,6 +334,8 @@ if(matchMedia('(pointer:fine)').matches){
         const x=(event.clientX-bounds.left)/bounds.width,y=(event.clientY-bounds.top)/bounds.height;
         hero.style.setProperty('--spot-x',x*100+'%');
         hero.style.setProperty('--spot-y',y*100+'%');
+        hero.style.setProperty('--card-dx',(x-.5)*16*scale+'px');
+        hero.style.setProperty('--card-dy',(y-.5)*12*scale+'px');
         img.style.transform=`scale(1.04) translate(${(x-.5)*14*scale}px,${(y-.5)*9*scale}px)`;
       });
     },{passive:true});

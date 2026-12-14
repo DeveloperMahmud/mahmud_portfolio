@@ -1,5 +1,17 @@
 # Project Progress
 
+## 2026-12-14 — Homepage presentation IMPLEMENTED, TESTED locally
+
+Phase 04 requested UI subset. portfolio/app.js, index.html, homepage-story.css, editorial-upgrade.js and tests/site-audit.spec.mjs. Hero reserves phrase height, prints move independently, section reveals respect reduced motion, work captions numbered, responsive trust/process/reviews. No hardcoded individual ratings. Summary uses configured average or published count. npm.cmd run build passed, node --test scripts/*.test.mjs 296/296, Playwright site suite 69/69 including intro stability after entrance and preference changes. Follow-up focused keyboard Play/Pause test passed 1/1 after focus adjustment. node --check app.js and editorial-upgrade.js, git diff --check clean. Loopback http://127.0.0.1:8832/ via node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs (auto-stopped). Reviewed local screenshots in test-results/site/site-audit-public-layout--{390,820,1440}/page.png and site-audit-homepage-story-and-motion-preferences-{390,820,1440}/{work,trust,process,testimonials}.png with fixture data. Next verify preview deployment. Live CMS content, saves, external fonts and remote authenticated UI not tested.
+
+## 2026-12-14 — Phase 04 homepage visual pass IN_PROGRESS
+
+Changes in portfolio/app.js, index.html and homepage-story.css. Improved intro sizing, theme-aware motion, card pointer offsets, Selected Work and narrative layout. node --check portfolio/app.js and Playwright public layout / 3/3 passed. Inspected local desktop and mobile test captures. Initial tests/site-audit.spec.mjs story assertions sampled the 16px entrance while typing. Aligned mobile headings, test now waits for entrance. Next rerun story, inspect captures and run regression. No live CMS writes.
+
+## 2026-12-14 — Preview e216106 deployed, Phase 03/04 IN_PROGRESS
+
+git ls-remote matched e2161062a5450a5da5c7489cd49935a37e922651 on codex/preview-2026-12-04. GitHub Vercel combined status success. Side browser unavailable on retry. No native desktop interaction or live data edits. Local preview http://127.0.0.1:8832/ and http://127.0.0.1:8811/admin.html#admin-homepage stopped. Re-run node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs or use -c playwright.admin-editors.config.mjs --output test-results/final-admin. Servers close on completion. Next check deployed Homepage > Floating project cards and legacy versus Studio ordering read-only when IAB returns, then continue Phase 04 homepage flow. See candidate below for verification and outstanding work.
+
 ## 2026-12-14 — Phase 03/04 preview candidate IN_PROGRESS
 
 portfolio/homepage-studio-runtime.js now targets #tools separately from #skills and keeps the stacked slider next to featured work in legacy Studio layouts. Updated portfolio/index.html revision and tests/site-audit.spec.mjs. Playwright site 66/66 passed including published layout simulation at 390/820/1440. First node rerun flagged the proof-mode script version. Preserved its version and changed only rev. Final node --test scripts/*.test.mjs 296/296 and git diff --check clean. Admin 34/34 mocked. Local servers auto-stop. Next check preview deployment and read-only CMS controls. Real database persistence, backup renewal and remaining phases unverified.

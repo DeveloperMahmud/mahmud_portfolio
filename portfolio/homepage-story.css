@@ -1,0 +1,161 @@
+/* Homepage narrative hierarchy. Loaded after the base homepage modules. */
+#trust,#process,#testimonials{position:relative;isolation:isolate}
+#trust::after,#testimonials::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(1px)}
+#trust::after{right:-12vw;top:18%;width:min(42vw,620px);aspect-ratio:1;background:radial-gradient(circle,color-mix(in srgb,var(--lime) 7.5%,transparent),transparent 68%)}
+#testimonials::after{left:-18vw;bottom:0;width:min(48vw,720px);aspect-ratio:1;background:radial-gradient(circle,color-mix(in srgb,var(--lime) 5.5%,transparent),transparent 70%)}
+
+#trust .section-head,#process .section-head,#testimonials .section-head{align-items:end}
+#trust .section-head h2,#process .section-head h2,#testimonials .section-head h2{max-width:18ch;text-wrap:balance}
+#trust .section-head>p,#process .section-head>p{max-width:48ch;padding-left:24px;border-left:1px solid color-mix(in srgb,var(--lime) 32%,transparent)}
+
+#trust .trust-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:12px}
+#trust .trust-card{position:relative;min-height:210px;padding:clamp(22px,2.35vw,34px);overflow:hidden;border-color:rgba(255,255,255,.1);background:linear-gradient(145deg,rgba(21,27,23,.94),rgba(9,12,10,.82))}
+#trust .trust-card:first-child{grid-row:span 2;min-height:432px;background:radial-gradient(circle at 82% 12%,color-mix(in srgb,var(--lime) 15%,transparent),transparent 34%),linear-gradient(150deg,#182219,#0a0d0b 72%)}
+#trust .trust-card:first-child::after{content:"01";position:absolute;right:-.04em;bottom:-.18em;color:color-mix(in srgb,var(--lime) 5.5%,transparent);font:700 clamp(140px,20vw,290px)/1 "Space Grotesk",sans-serif;letter-spacing:-.1em}
+#trust .trust-card:nth-child(4){grid-column:1/-1;min-height:160px}
+#trust .trust-index{display:flex;align-items:center;gap:12px}
+#trust .trust-index::after{content:"";width:34px;height:1px;background:currentColor;opacity:.42}
+#trust .trust-card h3{max-width:14ch;font-size:clamp(22px,2.2vw,32px);line-height:.98}
+#trust .trust-card:first-child h3{margin-top:auto;font-size:clamp(34px,4vw,58px)}
+#trust .trust-card p{position:relative;z-index:1;font-size:clamp(14px,1.1vw,17px)}
+#trust .trust-card b{position:relative;z-index:1;padding:7px 10px;border:1px solid color-mix(in srgb,var(--lime) 22%,transparent);border-radius:99px;background:color-mix(in srgb,var(--lime) 3.5000000000000004%,transparent)}
+
+#process{border-block:1px solid rgba(255,255,255,.075);background:linear-gradient(180deg,color-mix(in srgb,var(--lime) 2.5%,transparent),transparent 35%)}
+#process .process-track{padding-block:24px 12px}
+#process .process-step{padding-inline:clamp(5px,1vw,14px)}
+#process .process-icon{background:radial-gradient(circle at 38% 30%,color-mix(in srgb,var(--lime) 19%,transparent),#0b0f0c 67%);box-shadow:inset 0 0 0 8px color-mix(in srgb,var(--lime) 1.7999999999999998%,transparent),0 18px 50px rgba(0,0,0,.2)}
+#process .process-copy b{display:inline-grid;min-width:34px;min-height:22px;place-items:center;border:1px solid color-mix(in srgb,var(--lime) 25%,transparent);border-radius:99px;color:var(--lime);font-size:11px;letter-spacing:.1em}
+#process .process-copy h3{font-size:clamp(17px,1.5vw,21px);letter-spacing:-.025em}
+#process .process-copy p{max-width:27ch;margin-inline:auto;font-size:12px;line-height:1.65}
+
+#testimonials{overflow:hidden}
+#testimonials .testimonial-carousel{grid-template-columns:minmax(190px,.42fr) minmax(0,1.58fr);gap:clamp(12px,2vw,28px)}
+#testimonials .testimonial-summary{position:relative;min-height:330px;border-color:color-mix(in srgb,var(--lime) 28.000000000000004%,transparent);background:linear-gradient(155deg,color-mix(in srgb,var(--lime) 11%,transparent),rgba(8,11,9,.92) 62%)}
+#testimonials .testimonial-summary::before{content:"“";position:absolute;top:16px;left:22px;color:color-mix(in srgb,var(--lime) 16%,transparent);font:600 96px/1 Georgia,serif}
+#testimonials .testimonial-carousel .testimonial-card,#testimonials .testimonial-public>.testimonial-card{position:relative;min-height:330px;padding:clamp(24px,3vw,38px);border-color:rgba(255,255,255,.1);background:linear-gradient(145deg,rgba(20,25,21,.95),rgba(9,12,10,.92))}
+#testimonials .testimonial-card::after{content:"";position:absolute;right:24px;top:28px;width:38px;height:1px;background:var(--lime);opacity:.45}
+#testimonials .testimonial-card blockquote{max-width:29ch;font-size:clamp(21px,2.2vw,30px);line-height:1.3;letter-spacing:-.025em}
+#testimonials .testimonial-card footer,#testimonials .testimonial-card>small{position:relative;margin-top:auto;padding-top:18px;border-top:1px solid rgba(255,255,255,.09)}
+#testimonials .testimonial-controls button{border-radius:99px}
+
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+ #trust .trust-card{transition:transform .35s cubic-bezier(.22,1,.36,1),border-color .25s ease,background-color .25s ease}
+ #trust .trust-card:hover{transform:translateY(-6px);border-color:color-mix(in srgb,var(--lime) 48%,transparent)}
+ #testimonials .testimonial-card{transition:transform .35s cubic-bezier(.22,1,.36,1),border-color .25s ease}
+ #testimonials .testimonial-card:hover{transform:translateY(-5px);border-color:color-mix(in srgb,var(--lime) 40%,transparent)}
+}
+
+@media(max-width:900px){
+ #trust .trust-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #trust .trust-card:first-child{grid-column:1/-1;grid-row:auto;min-height:330px}
+ #trust .trust-card:nth-child(4){grid-column:auto}
+ #testimonials .testimonial-carousel{grid-template-columns:170px minmax(0,1fr)}
+ #testimonials .testimonial-summary{min-height:300px}
+}
+
+@media(max-width:700px){
+ #trust,#process,#testimonials{padding-block:clamp(70px,20vw,96px)}
+ #trust .section-head,#process .section-head,#testimonials .section-head{gap:18px;margin-bottom:38px}
+ #trust .section-head>p,#process .section-head>p{padding:14px 0 0;border-top:1px solid color-mix(in srgb,var(--lime) 25%,transparent);border-left:0}
+ #trust .trust-grid{grid-template-columns:1fr;gap:10px}
+ #trust .trust-card,#trust .trust-card:first-child{grid-column:auto;min-height:190px;padding:22px}
+ #trust .trust-card:first-child{min-height:290px}
+ #trust .trust-card:first-child::after{font-size:160px}
+ #trust .trust-card:first-child h3{font-size:clamp(32px,10vw,46px)}
+ #process .process-track{gap:10px;padding-block:0}
+ #process .process-step{min-height:106px;padding:12px 0}
+ #process .process-copy p{max-width:34ch;margin-inline:0;font-size:14px}
+ #testimonials .testimonial-carousel{display:grid;grid-template-columns:1fr;gap:12px}
+ #testimonials .testimonial-summary{min-height:190px;align-content:center}
+ #testimonials .testimonial-viewport{width:100%}
+ #testimonials .testimonial-carousel .testimonial-card{flex-basis:min(88vw,390px);min-height:280px}
+ #testimonials .testimonial-controls{grid-column:1;justify-content:stretch;flex-wrap:wrap}
+ #testimonials .testimonial-controls span{order:-1;width:100%;margin:0 0 5px}
+ #testimonials .testimonial-controls button{min-height:44px;flex:1}
+}
+
+@media(prefers-reduced-motion:reduce){
+ #trust .trust-card,#testimonials .testimonial-card{transition:none!important;transform:none!important}
+ #trust::after,#testimonials::after{filter:none}
+}
+/* Intro and prints share the existing CMS type and motion controls. */
+#trust,#testimonials{overflow:clip}
+main :is(#work,#trust,#process,#testimonials) .section-head>p{font-size:clamp(15px,1.15vw,18px);line-height:1.55}
+#trust :is(.trust-index,.trust-card b){font-size:10px}
+#testimonials :is(.testimonial-summary,.testimonial-card blockquote){font-family:inherit}
+@media(max-width:900px){
+ main :is(#work,#trust,#process,#testimonials) .section-head{display:flex;flex-direction:column;align-items:stretch;gap:20px}
+ main :is(#work,#trust,#process,#testimonials) .section-head>p{margin:0;max-width:50ch}
+}
+.hero.hero-cinematic-preview .hero-copy .hero-title{letter-spacing:-.062em;margin-bottom:clamp(22px,2vw,32px)}
+.hero.hero-cinematic-preview .hero-copy .hero-typewriter{
+ position:relative;min-height:var(--phrase-height,1.05em);line-height:1.05;
+ font-size:clamp(32px,4.15vw,76px);letter-spacing:-.05em;margin-top:.16em
+}
+.hero .intro-measure{position:absolute;inset:0 0 auto;visibility:hidden;display:grid;pointer-events:none}
+.hero .intro-measure>span{grid-area:1/1;min-width:0}
+.hero .hero-bottom p{color:color-mix(in srgb,var(--text) 82%,transparent)}
+.hero .hero-index,.hero .hero-title{overflow-wrap:anywhere}
+#work .work-library-tools{padding-block:14px;border-block:1px solid var(--line);align-items:center}
+#work .work-library-tools>a{font-size:14px}
+#work #grid:not(.folio-list){counter-reset:plate;row-gap:clamp(24px,3vw,52px)}
+#work #grid:not(.folio-list) .project-card{counter-increment:plate;background:transparent;border-color:transparent;overflow:visible}
+#work #grid:not(.folio-list) .project-media-wrap{position:relative;overflow:hidden;border-radius:var(--radius-base,16px)}
+#work #grid:not(.folio-list) .project-info{padding:18px 0 0;align-items:start;gap:14px}
+#work #grid:not(.folio-list) .project-info>div{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:14px}
+#work #grid:not(.folio-list) .project-info>div:before{
+ content:counter(plate,decimal-leading-zero);font-size:12px;letter-spacing:.06em;font-variant-numeric:tabular-nums;
+ color:var(--lime);grid-row:span 2;padding:5px 12px 0 0;border-right:1px solid var(--line)
+}
+#work #grid .project-info h3{overflow-wrap:anywhere}
+#work #grid:not(.folio-list) .project-info p{margin:6px 0 0;font-size:12px;letter-spacing:.05em}
+#work #grid:not(.folio-list) .tag{font-size:11px;line-height:1.4;letter-spacing:.06em;white-space:normal;overflow-wrap:anywhere}
+#work #grid .project-card:focus-visible{outline:2px solid var(--lime);outline-offset:5px}
+@media(min-width:701px) and (max-width:900px){
+ #trust .trust-card:nth-child(4){grid-column:1/-1}
+}
+@media(max-width:950px){
+ .hero.hero-cinematic-preview .hero-copy .hero-typewriter{font-size:clamp(24px,7vw,43px)}
+ .hero.hero-cinematic-preview .hero-copy .hero-title{margin-bottom:20px}
+}
+@media(max-width:700px){
+ #work{padding-block:64px}
+ #work .section-head{gap:16px;margin-bottom:24px}
+ #work .work-library-tools{gap:8px}
+ #work .work-library-tools>a{padding-block:12px}
+ #work #grid:not(.folio-list) .project-info{display:grid;gap:8px;padding-top:14px}
+ #work #grid:not(.folio-list) .tag{text-align:left;margin:0}
+ .hero.hero-cinematic-preview .hero-copy .hero-index{margin-bottom:16px}
+ .hero.hero-cinematic-preview .hero-bottom p{font-size:16px;line-height:1.55}
+}
+@keyframes home-rise{from{opacity:.45;translate:0 16px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:no-preference){
+ html:not([data-motion=off]) main>.section .section-head.reveal.visible,
+ html:not([data-motion=off]) #trust .trust-card.visible,
+ html:not([data-motion=off]) .hero-copy>.reveal.visible{animation:home-rise .6s cubic-bezier(.2,.7,.2,1) backwards}
+ html:not([data-motion=off]) .hero-copy>.hero-bottom.visible{animation-delay:.12s}
+ html:not([data-motion=off]) #trust .trust-card:nth-child(even).visible{animation-delay:.08s}
+ @supports (animation-timeline:view()){
+  html:not([data-motion=off]) #work #grid:not(.folio-list) .project-card{
+   animation:home-rise linear both;animation-timeline:view();animation-range:entry 0% entry 32%
+  }
+ }
+}
+@media(pointer:fine) and (min-width:951px) and (prefers-reduced-motion:no-preference){
+ html:not([data-motion=off]) .hero .hero-prints:not([data-motion=STILL]) button{
+  translate:calc(var(--print-x,0px) + var(--card-dx,0px)) calc(var(--print-y,0px) + var(--card-dy,0px));
+  transition:translate .42s ease-out,transform .35s ease,box-shadow .35s ease
+ }
+ html:not([data-motion=off]) .hero .hero-prints:not([data-motion=STILL]) button+button{
+  translate:calc(var(--print-x,0px) - var(--card-dx,0px) * .55) calc(var(--print-y,0px) - var(--card-dy,0px) * .55)
+ }
+ html:not([data-motion=off]) #work #grid .project-media-wrap:after{transition:translate .3s ease}
+ html:not([data-motion=off]) #work #grid .project-card:is(:hover,:focus-visible) .project-media-wrap:after{translate:3px -3px}
+}
+html[data-motion=off] .hero .hero-prints,html[data-motion=off] #trust .trust-card,html[data-motion=off] #testimonials .testimonial-card{animation:none;transition:none;transform:none}
+#testimonials .testimonial-summary>strong{font-weight:600;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#testimonials .testimonial-summary>:is(b,span,strong),#testimonials .testimonial-card footer>*{font-family:inherit}
+#testimonials .testimonial-summary>strong{font-size:clamp(44px,5vw,78px);line-height:1}
+#testimonials .testimonial-card footer>*{font-size:13px;line-height:1.5}
+#testimonials .testimonial-controls [hidden],#testimonials .testimonial-controls[hidden]{display:none}
+#testimonials .testimonial-card blockquote{margin-top:18px}
