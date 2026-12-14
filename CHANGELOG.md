@@ -1,5 +1,14 @@
 # Portfolio release history
 
+## 2026-12-14 — Homepage layout and floating artwork
+
+- Adjust each hero project card’s artwork, corner symbol, size, position and rotation in Homepage. Reset individual cards or leave the image empty to use the project cover.
+- Keep disabled homepage modules hidden and position stacked sliders after the featured slider in older Studio layouts. Tools and Skills now target separate sections.
+
+## 2026-12-14 — Hero artwork controls
+
+Adjust each project card's image, icon, horizontal and vertical position, size and rotation with a preview and per-card reset. Invalid settings are rejected. Failed custom images fall back to project thumbnails.
+
 ## 2026-12-14 — Choose hero projects
 
 Select the first and second featured card in Homepage settings. The editor shows their thumbnails. Missing and repeated selections fall back to other eligible projects.

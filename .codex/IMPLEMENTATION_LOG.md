@@ -1,5 +1,21 @@
 # Implementation Log
 
+## 2026-12-14 — Phase 03/04 preview candidate IN_PROGRESS
+
+portfolio/homepage-studio-runtime.js now targets #tools separately from #skills and keeps the stacked slider next to featured work in legacy Studio layouts. Updated portfolio/index.html revision and tests/site-audit.spec.mjs. Playwright site 66/66 passed including published layout simulation at 390/820/1440. First node rerun flagged the proof-mode script version. Preserved its version and changed only rev. Final node --test scripts/*.test.mjs 296/296 and git diff --check clean. Admin 34/34 mocked. Local servers auto-stop. Next check preview deployment and read-only CMS controls. Real database persistence, backup renewal and remaining phases unverified.
+
+## 2026-12-14 — Phase 04 homepage structure IN_PROGRESS
+
+portfolio/admin.js adds missing sections by neighbour. portfolio/app.js, homepage-cinematic-preview.css, src/routes/public.ts honour disabled keys without returning disabled content. tests/site-audit.spec.mjs checks legacy order and visibility. Tightened image validation and editor invalid state. npm.cmd run build passed, node --test scripts/*.test.mjs 296/296, Playwright site 66/66 and admin-editors 34/34 passed on loopback mocks. Servers stopped. Next correct stacked slider placement in the separate published Homepage Studio runtime and test before preview push.
+
+## 2026-12-14 — Phase 03 card styling IN_PROGRESS
+
+portfolio/hero-card-style.js and .css shared by index.html and admin.html, connected in app.js, admin-page-studio.js and admin-homepage-theme-manager.js. Each project card supports optional custom image path, icon, X/Y, scale, rotation and reset. Server schema in src/lib/hero-config.ts and maintenance.ts. Tests scripts/hero-config.test.mjs, admin-editors-preview and site-audit. Build and focused schema 4/4, mocked editor 2/2, public layout and card tests 6/6. Reviewed test-results/hero-controls-{390,1440}.png. Loopback http://127.0.0.1:8811/admin.html#admin-homepage and http://127.0.0.1:8832/ stopped. Preview IAB unavailable. Next check visibility/order on default homepage, run regression and verify deployment. No live save.
+
+## 2026-12-14 — Preview 01bf5f1 deployed, Phase 03 IN_PROGRESS
+
+Remote SHA matched. GitHub Vercel status success. Full local regression after project picker: node --test scripts/*.test.mjs 292/292, playwright.site.config.mjs 63/63, playwright.admin-editors.config.mjs --output test-results/phase3-admin 34/34. Captures test-results/hero-controls-{390,1440}.png and test-results/site/site-audit-public-layout--{390,820,1440}/page.png. Loopback servers stopped. In-app browser unavailable on last retry. Do not use native Chrome. Next verify deployed controls under Homepage, inspect media active/trash totals, then extend Phase 03 with positioning, size, rotation and image/icon variants. No live edits or restore. Backup renewal, contact number, published test record and phases 04–12 outstanding.
+
 ## 2026-12-14 — Phase 03 project picker TESTED locally
 
 8dc3f0e deployed successfully. Extended admin-homepage-theme-manager.js and app.js with two project selectors, thumbnail preview and fallback from public homepage-eligible projects. Updated admin-page-studio.js, admin.html and index.html asset versions. Tests in site-audit.spec.mjs and admin-editors-preview.spec.mjs. Site configured cards and homepage layout 6/6, admin floating hero 2/2 using --output test-results/hero-cms. Local http://127.0.0.1:8811/admin.html#admin-homepage and http://127.0.0.1:8832/ stopped. Chrome screenshots test-results/hero-controls-{390,1440}.png reviewed then grouped toggles. Previous site screenshots cleared by admin runner. Next verify deployment and signed-in read-only IAB editor, media totals and backup warnings. Live save NOT VERIFIED. Phase 03 remaining custom element positioning, image/icon variants then Phase 04 homepage restructure.

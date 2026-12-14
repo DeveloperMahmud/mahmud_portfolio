@@ -132,7 +132,7 @@ test('hero cards respect the saved display controls',async({page,baseURL})=>{
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.origin!==baseURL)return route.abort();
-    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects:rows,brands:[],testimonials:[],content:[],settings:{heroConfig:{printCount:'1',printFirst:'3',printMotion:'STILL',printLabel:'Design shelf',showMobilePrints:false}}}});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects:rows,brands:[],testimonials:[],content:[],settings:{heroConfig:{printCount:'1',printFirst:'3',printCards:[{icon:'STAR',x:8,rotation:12,image:'/admin-cover-placeholder.svg'}],printMotion:'STILL',printLabel:'Design shelf',showMobilePrints:false}}}});
     return route.continue();
   });
   await page.goto('/');
@@ -140,7 +140,38 @@ test('hero cards respect the saved display controls',async({page,baseURL})=>{
   await expect(cards).toHaveAttribute('data-label','Design shelf');
   await expect(cards.locator('button')).toHaveCount(1);
   await expect(cards.locator('button')).toContainText('Eyelash collection');
+  await expect(cards.locator('.print-symbol')).toHaveText('✦');
+  await expect(cards.locator('img')).toHaveAttribute('src','/admin-cover-placeholder.svg');
+  await expect(cards.locator('button')).toHaveCSS('--print-rotation','12deg');
   await expect(cards).toHaveCSS('animation-name','none');
   if(page.viewportSize().width<=800)await expect(cards).toBeHidden();
   else await expect(cards).toBeVisible();
+});
+
+test('saved section order keeps the hero first and respects disabled modules',async({page,baseURL})=>{
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname==='/api/public/homepage')return route.fulfill({json:{
+      sections:['hero','brands','featured_slider','capabilities','selected_work','contact'].map(key=>({key,enabled:true})),
+      disabledKeys:['trust','process','amazon']
+    }});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{settings:{},projects:rows,content:rows,brands:[],testimonials:[]}});
+    return route.continue();
+  });
+  await page.goto('/');
+  await expect(page.locator('main > #trust')).toHaveAttribute('data-home-disabled','true');
+  for(const id of ['trust','process','amazon'])await expect(page.locator('#'+id)).toBeHidden();
+  const order=await page.locator('main > section,main > #stackedSliderModules').evaluateAll(elements=>elements.map(el=>el.id||el.classList[0]));
+  expect(order[0]).toBe('hero');
+  expect(order.indexOf('stackedSliderModules')).toBe(order.indexOf('special')+1);
+  expect(order.indexOf('services')).toBeLessThan(order.indexOf('work'));
+  expect(order.indexOf('journal-preview')).toBeLessThan(order.indexOf('contact'));
+  await page.evaluate(()=>window.HomepageStudioRuntime.applyLayout({live:true,layout:{
+    blocks:['hero','featured_slider','tools','selected_work','contact'].map(sectionKey=>({
+      id:sectionKey,type:'HOME_SECTION',enabled:true,data:{sectionKey}
+    }))
+  }}));
+  await expect(page.locator('main > .hero + #special + #stackedSliderModules + #tools + #work')).toHaveCount(1);
+  await expect(page.locator('main > #trust')).toBeHidden();
 });

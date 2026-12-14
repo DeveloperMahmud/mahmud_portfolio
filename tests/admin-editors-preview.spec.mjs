@@ -115,7 +115,17 @@ for(const width of [390,1440])test('floating hero controls '+width,async({page})
   await controls.getByLabel('Movement').selectOption('STILL');
   await expect(controls.getByLabel('Second project')).toBeDisabled();
   await controls.getByLabel('Show on mobile').uncheck();
+  const editor=controls.locator('[data-print-editor="0"]');
+  await editor.locator('summary').click();
+  await editor.getByLabel('Custom image').fill('javascript:invalid');
+  expect(await editor.getByLabel('Custom image').evaluate(el=>el.validity.valid)).toBe(false);
+  await editor.getByLabel('Custom image').fill('/admin-cover-placeholder.svg');
+  await editor.getByLabel('Corner icon').selectOption('STAR');
+  await editor.locator('[data-key="rotation"]').press('ArrowRight');
+  await expect(controls.locator('.print-symbol')).toHaveText('✦');
+  await expect(controls.locator('[data-print-editor="1"]')).toBeHidden();
   await controls.screenshot({path:'test-results/hero-controls-'+width+'.png'});
   await page.locator('#siteConfigForm').evaluate(el=>el.requestSubmit());
+  await expect.poll(()=>saved?.heroConfig?.printCards?.[0]).toMatchObject({image:'/admin-cover-placeholder.svg',icon:'STAR',rotation:-7});
   await expect.poll(()=>saved?.heroConfig).toMatchObject({printLabel:'Design shelf',printFirst:'example',printCount:'1',printMotion:'STILL',showMobilePrints:false,spotlightLabel:'Preserve me'});
 });

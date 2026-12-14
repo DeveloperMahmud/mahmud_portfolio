@@ -350,8 +350,9 @@ function renderHeroPrints(){
     card.setAttribute('aria-label','Open project: '+project.title);
     const image=new Image();
     image.alt='';
-    image.onerror=()=>card.remove();
-    image.src=project.thumbnail;
+    const slot=prints.childElementCount;
+    if(window.heroCardStyle)window.heroCardStyle.apply(card,image,project.thumbnail,printSettings.printCards?.[slot],slot);
+    else image.src=project.thumbnail;
     const caption=document.createElement('span');
     caption.textContent=project.title;
     card.append(image,caption);
@@ -430,7 +431,40 @@ async function loadStructuredModules(){try{const response=await fetch('/api/publ
 function safeHomepageCta(value){const raw=String(value||'').trim();if(/^\/[a-z0-9/_-]*(?:[?#][^\s]*)?$/i.test(raw))return raw;try{const url=new URL(raw);return url.protocol==='https:'?url.href:''}catch{return''}}
 async function loadHomepageJournal(){const section=document.querySelector('#journal-preview'),grid=document.querySelector('#journalPreviewGrid');if(!section||!grid)return;try{const response=await fetch('/api/public/content',{cache:'no-store'});if(!response.ok)return;const data=await response.json(),items=Array.isArray(data.content)?data.content.filter(item=>item&&item.slug&&item.status==='PUBLISHED').slice(0,3):[];if(!items.length)return;const escapeDate=value=>{try{return new Date(value).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})}catch{return''}};grid.innerHTML=items.map(item=>`<article class="journal-preview-card reveal"><a href="/journal/${encodeURIComponent(item.slug)}"><div class="journal-preview-media">${item.coverImage?`<img src="${escapeHtml(item.coverImage)}" alt="${escapeHtml(item.title||'Journal note')}" loading="lazy" decoding="async">`:'<span aria-hidden="true">MH</span>'}</div><div class="journal-preview-copy"><span>${escapeHtml(item.type||'NOTE')} · ${escapeHtml(item.category||'JOURNAL')}</span><h3>${escapeHtml(item.title||'Untitled note')}</h3><p>${escapeHtml(item.excerpt||String(item.body||'').replace(/\s+/g,' ').slice(0,150))}</p><small>${escapeDate(item.publishedAt)} <b aria-hidden="true">↗</b></small></div></a></article>`).join('');section.hidden=false;section.querySelectorAll('.reveal').forEach(node=>node.classList.add('visible'))}catch(error){console.warn('Homepage journal unavailable.',error)}}
 function renderCreativeLabTeaser(section,tools=[]){const root=document.querySelector('#creative-lab-teaser'),grid=document.querySelector('#creativeLabTeaserGrid');if(!root||!grid||!section||section.enabled===false||!Array.isArray(tools)||!tools.length){if(root)root.hidden=true;return}const config=section.config&&typeof section.config==='object'?section.config:{},limit=Math.max(1,Math.min(6,Number(config.limit)||3)),items=tools.slice(0,limit);if(!items.length){root.hidden=true;return}document.querySelector('#creativeLabTeaserEyebrow').textContent=String(config.eyebrow||'TOOLS I BUILT / CREATIVE LAB');document.querySelector('#creativeLabTeaserTitle').textContent=String(config.title||'Small tools for clearer creative work.');document.querySelector('#creativeLabTeaserSummary').textContent=String(config.summary||'Explore practical concept tools for e-commerce visuals, creative planning and production workflows.');const cta=document.querySelector('#creativeLabTeaserCta'),ctaUrl=safeHomepageCta(config.ctaUrl||'/creative-lab');cta.firstChild.textContent=`${String(config.ctaLabel||'EXPLORE ALL TOOLS')} `;cta.href=ctaUrl||'/creative-lab';grid.replaceChildren(...items.map(tool=>{const article=document.createElement('article'),meta=document.createElement('span'),title=document.createElement('h3'),copy=document.createElement('p'),link=document.createElement('a');article.className='creative-lab-teaser-card reveal';meta.textContent=[tool.kind,tool.productStatus].filter(Boolean).join(' / ');title.textContent=String(tool.title||'Creative tool');copy.textContent=String(tool.shortDescription||tool.summary||'').slice(0,220);link.href=`/creative-lab/${encodeURIComponent(tool.slug||'')}`;link.textContent=String(tool.primaryCtaLabel||'VIEW DEMO');link.setAttribute('aria-label',`${link.textContent}: ${title.textContent}`);article.append(meta,title,copy,link);return article}));root.hidden=false;root.querySelectorAll('.reveal').forEach(item=>item.classList.add('visible'))}
-async function loadHomepageLayout(){try{const response=await fetch('/api/public/homepage',{cache:'no-store'});if(!response.ok)return;const {sections=[]}=await response.json();if(!sections.length)return;const main=document.querySelector('main');if(!main)return;const creativeLab=sections.find(section=>section.key==='creative_lab');if(creativeLab){try{const catalog=await fetch('/api/public/creative-lab',{cache:'no-store'});if(catalog.ok)renderCreativeLabTeaser(creativeLab,(await catalog.json()).tools||[]);else renderCreativeLabTeaser(null,[])}catch{renderCreativeLabTeaser(null,[])}}const map={hero:'.hero',brands:'.brand-strip',featured_slider:'#special',selected_work:'#work',creative_lab:'#creative-lab-teaser',editorial_modules:'#editorialModules',amazon:'#amazon',statement:'.statement',capabilities:'#services',tools:'#tools',skills:'#skills',why_me:'#why-work',clients:'#testimonials',testimonials:'#testimonials',about:'#about',contact:'#contact'};const ordered=[];for(const section of sections){const el=main.querySelector(map[section.key]);if(!el)continue;if(section.key!=='creative_lab')el.hidden=section.enabled===false;if(section.label){const kicker=el.querySelector('.kicker');if(kicker){const number=(kicker.textContent.match(/^\s*\d+\s*\//)||[''])[0];kicker.textContent=number+section.label.toUpperCase()}}ordered.push(el)}for(const el of [...main.querySelectorAll(':scope > section')])if(!ordered.includes(el))ordered.push(el);const fragment=document.createDocumentFragment();ordered.forEach(el=>fragment.appendChild(el));main.appendChild(fragment)}catch(error){document.querySelector('#creative-lab-teaser')?.setAttribute('hidden','');console.warn('Homepage configuration unavailable.',error)}}
+async function loadHomepageLayout(){try{const response=await fetch('/api/public/homepage',{cache:'no-store'});if(!response.ok)return;const {sections=[],disabledKeys=[]}=await response.json();if(!sections.length&&!disabledKeys.length)return;const main=document.querySelector('main');if(!main)return;const creativeLab=sections.find(section=>section.key==='creative_lab');if(creativeLab){try{const catalog=await fetch('/api/public/creative-lab',{cache:'no-store'});if(catalog.ok)renderCreativeLabTeaser(creativeLab,(await catalog.json()).tools||[]);else renderCreativeLabTeaser(null,[])}catch{renderCreativeLabTeaser(null,[])}}
+  const map={hero:'.hero',brands:'.brand-strip',featured_slider:'#special',stacked_sliders:'#stackedSliderModules',selected_work:'#work',creative_lab:'#creative-lab-teaser',editorial_modules:'#editorialModules',amazon:'#amazon',statement:'.statement',capabilities:'#services',trust:'#trust',tools:'#tools',skills:'#skills',process:'#process',why_me:'#why-work',clients:'#testimonials',testimonials:'#testimonials',about:'#about',journal:'#journal-preview',contact:'#contact'};
+  const find=key=>Object.hasOwn(map,key)?main.querySelector(':scope > '+map[key]):null;
+  const ordered=[];
+  for(const section of sections){
+    const el=find(section.key);
+    if(!el||ordered.includes(el))continue;
+    if(section.enabled===false)el.dataset.homeDisabled='true';
+    if(section.label){
+      const kicker=el.querySelector('.kicker');
+      if(kicker){
+        const number=(kicker.textContent.match(/^\s*\d+\s*\//)||[''])[0];
+        kicker.textContent=number+section.label.toUpperCase();
+      }
+    }
+    ordered.push(el);
+  }
+  for(const key of disabledKeys){
+    const el=find(key);
+    if(el)el.dataset.homeDisabled='true';
+  }
+  // Keep newer modules beside their original neighbour on older saved layouts.
+  let previous=null;
+  for(const el of main.querySelectorAll(':scope > section,:scope > #stackedSliderModules')){
+    if(!ordered.includes(el)){
+      const index=previous?ordered.indexOf(previous)+1:0;
+      ordered.splice(index,0,el);
+    }
+    previous=el;
+  }
+  const fragment=document.createDocumentFragment();
+  ordered.forEach(el=>fragment.appendChild(el));
+  main.appendChild(fragment);
+}catch(error){document.querySelector('#creative-lab-teaser')?.setAttribute('hidden','');console.warn('Homepage configuration unavailable.',error)}}
 async function loadShare(token){try{const r=await fetch('/api/public/share/'+encodeURIComponent(token),{cache:'no-store'});if(!r.ok)throw new Error();const d=await r.json();if(d.project){projects=[normalizeProject(d.project)];render();renderFeatured();openProject(d.project.id)}}catch{modalContent.innerHTML='<div class="modal-meta">CLIENT LINK</div><h2>Link unavailable.</h2><div class="modal-body"><div class="modal-block"><p>This private or unlisted project link is invalid or expired.</p></div></div>';modal.classList.add('open');modal.setAttribute('aria-hidden','false')}}
 const clientToken=new URLSearchParams(location.search).get('client');const sharePath=location.pathname.startsWith('/share/');const shareToken=sharePath?location.pathname.split('/').filter(Boolean).pop():null;if(clientToken||shareToken){loadShare(clientToken||shareToken)}else{(async()=>{await authorizeDemoPreview();await Promise.allSettled([loadSiteExtras(),loadHomepageLayout(),loadStructuredModules()]);await loadPublicExperience();loadProductionContent()})();document.querySelector('#inquiryForm')?.addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,msg=document.querySelector('#inquiryMsg'),button=form.querySelector('button[type="submit"]'),original=button?.innerHTML,data=Object.fromEntries(new FormData(form).entries());msg.textContent='';msg.classList.remove('success');if(button){button.disabled=true;button.textContent='SENDING…'}try{const r=await fetch('/api/public/inquiries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not send your message');msg.textContent=d.emailSent?'Thanks — your message is in. I’ll reply personally as soon as I can.':'Thanks — your message is safely saved. I’ll review it soon.';msg.classList.add('success');document.dispatchEvent(new CustomEvent('motion:success',{detail:{slot:'inquirySubmit'}}));window.portfolioAnalytics?.track('inquiry_submit_success',{sourceContext:'contact'});form.reset()}catch(err){msg.textContent=err.message||'Something went wrong. Please try again.'}finally{if(button){button.disabled=false;button.innerHTML=original;window.MotionIcons?.apply(form)}}})}
 

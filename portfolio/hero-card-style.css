@@ -1,0 +1,27 @@
+.hero-prints button,.print-sample {
+ position:relative;
+ translate:var(--print-x,0px) var(--print-y,0px);
+ scale:var(--print-scale,1);
+ transform:rotate(var(--print-rotation,-8deg));
+}
+.hero-prints button+button,.print-sample+.print-sample {
+ transform:translateY(12%) rotate(var(--print-rotation,7deg));
+}
+.print-symbol {
+ position:absolute;z-index:1;right:10px;top:10px;display:grid;place-items:center;
+ width:30px;height:30px;border:1px solid #ffffff4d;border-radius:50%;
+ background:#0a100eeb;color:var(--lime,#c6ff4c);font:600 19px/1 system-ui;
+}
+@media(max-width:480px){
+ .hero.hero-cinematic-preview .hero-prints{margin-block:54px 32px}
+ .hero-prints button{width:min(36vw,150px);min-width:0}
+ .hero-prints button+button{margin-left:-10px}
+}
+#heroPrintSettings details{grid-column:1/-1;border-top:1px solid var(--line);padding:14px 0 0}
+#heroPrintSettings summary{cursor:pointer;font-size:15px;font-weight:600}
+.print-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-top:16px}
+.print-fields input[type=range]{accent-color:var(--lime);width:100%;padding:0;min-height:30px}
+.print-fields output{color:var(--lime)}
+.print-sample{min-width:0;padding:6px;background:#f4f4ec;color:#10150e;border-radius:12px;overflow-wrap:anywhere;font-size:13px;line-height:1.4}
+.print-sample+.print-sample{background:var(--lime,#c6ff4c)}
+#heroPrintSettings [data-print-preview]{padding:12px 26px 48px;row-gap:38px!important}

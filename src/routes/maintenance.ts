@@ -16,6 +16,7 @@ import { HOMEPAGE_STUDIO_KEY, parseHomepageStudioState } from '../lib/homepage-s
 import { storageConfigured } from "../lib/storage.js";
 import { storedBackupHealth } from '../lib/backup-restore.js';
 import { dashboardReadiness, dashboardUtcRanges } from '../lib/dashboard-readiness.js';
+import { heroConfigSchema } from '../lib/hero-config.js';
 
 const router=Router(); router.use(requireAuth);
 
@@ -202,7 +203,7 @@ const homepageSectionSchema=z.object({key:z.string().regex(/^[a-z0-9_]+$/),label
 router.get('/homepage',async(_req,res)=>{res.json({sections:await db.homepageSection.findMany({where:{key:{not:'homepage_studio_state'}},orderBy:[{sortOrder:'asc'},{label:'asc'}]})});});
 router.put('/homepage',async(req,res)=>{const p=z.object({sections:z.array(homepageSectionSchema).min(1).max(30)}).safeParse(req.body);if(!p.success)return res.status(400).json({error:p.error.flatten()});const current=await db.homepageSection.findMany({orderBy:{sortOrder:'asc'}});await createRevision('HOMEPAGE','homepage',current,{actorId:res.locals.user?.sub,summary:'Homepage structure saved',sourceAction:'SAVE'});const sections=await db.$transaction(p.data.sections.map(section=>db.homepageSection.upsert({where:{key:section.key},create:{...section,config:section.config as Prisma.InputJsonValue},update:{label:section.label,enabled:section.enabled,sortOrder:section.sortOrder,config:section.config as Prisma.InputJsonValue}})));await db.activityLog.create({data:{action:'UPDATE',entity:'HOMEPAGE',label:`${sections.length} sections updated`}});res.json({sections:sections.sort((a,b)=>a.sortOrder-b.sortOrder)});});
 
-const siteConfigSchema=z.object({heroConfig:z.record(z.string(),z.unknown()).optional(),capabilitiesConfig:z.array(z.unknown()).optional(),amazonConfig:z.record(z.string(),z.unknown()).optional(),statementConfig:z.record(z.string(),z.unknown()).optional(),aboutConfig:z.record(z.string(),z.unknown()).optional(),socialLinks:z.array(z.unknown()).optional(),navigationConfig:z.array(z.unknown()).optional(),footerConfig:z.record(z.string(),z.unknown()).optional(),seoConfig:z.record(z.string(),z.unknown()).optional(),inquiryConfig:z.record(z.string(),z.unknown()).optional()});
+const siteConfigSchema=z.object({heroConfig:heroConfigSchema.optional(),capabilitiesConfig:z.array(z.unknown()).optional(),amazonConfig:z.record(z.string(),z.unknown()).optional(),statementConfig:z.record(z.string(),z.unknown()).optional(),aboutConfig:z.record(z.string(),z.unknown()).optional(),socialLinks:z.array(z.unknown()).optional(),navigationConfig:z.array(z.unknown()).optional(),footerConfig:z.record(z.string(),z.unknown()).optional(),seoConfig:z.record(z.string(),z.unknown()).optional(),inquiryConfig:z.record(z.string(),z.unknown()).optional()});
 const servicesLandingImageUrl=z.string().max(2000).refine(value=>!value||isSafeSliderUrl(value),'Image URL must be a same-site path or HTTPS URL.');
 const servicesLandingIcon=z.enum(['spark','commerce','brand','screen','motion','layers','target','pen','grid','arrow','check','image']);
 const servicesEstimatorSchema=z.object({

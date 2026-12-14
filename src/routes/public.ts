@@ -215,7 +215,10 @@ router.get('/brands', async (_req, res) => {
   const brands = await db.brand.findMany({ where: { active: true,deletedAt:null }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });
   res.json({ brands });
 });
-router.get('/homepage',async(_req,res)=>{const sections=await db.homepageSection.findMany({where:{enabled:true},orderBy:[{sortOrder:'asc'},{label:'asc'}]});res.set('Cache-Control','public, max-age=60, s-maxage=300, stale-while-revalidate=600');res.json({sections});});
+router.get('/homepage',async(_req,res)=>{const [sections,hidden]=await Promise.all([
+  db.homepageSection.findMany({where:{enabled:true,key:{not:'homepage_studio_state'}},orderBy:[{sortOrder:'asc'},{label:'asc'}]}),
+  db.homepageSection.findMany({where:{enabled:false,key:{not:'homepage_studio_state'}},select:{key:true}})
+]);res.set('Cache-Control','public, max-age=60, s-maxage=300, stale-while-revalidate=600');res.json({sections,disabledKeys:hidden.map(row=>row.key)});});
 
 router.post('/share/:token/review', async (req, res) => {
   res.set({'Cache-Control':'private, no-store','X-Robots-Tag':'noindex,nofollow,noarchive','Referrer-Policy':'no-referrer'});

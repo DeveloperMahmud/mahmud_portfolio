@@ -29,9 +29,63 @@
     if(view){view.hidden=!url;if(url)view.href=url}
   }
   let cardProjects=[];
+  function installPrintEditor(root){
+    const style=window.heroCardStyle;
+    if(!style)return;
+    for(const slot of [0,1]){
+      const details=document.createElement('details');
+      details.dataset.printEditor=slot;
+      details.innerHTML=`<summary>Card ${slot+1} · Artwork and position</summary>
+        <div class="print-fields">
+          <label>Custom image<input type="text" data-key="image" maxlength="2000" placeholder="/uploads/… or https://…"></label>
+          <label>Corner icon<select data-key="icon"><option value="NONE">None</option><option value="STAR">✦ Star</option><option value="ARROW">↗ Arrow</option><option value="LAYERS">❖ Diamond</option></select></label>
+          ${Object.entries(style.fields).map(([key,[label,min,max]])=>`<label>${label} <output></output><input type="range" data-key="${key}" min="${min}" max="${max}"></label>`).join('')}
+          <button type="button" class="admin-btn">Reset card ${slot+1}</button>
+        </div><small>Leave the image blank to use the project cover. Position is relative to the default layout.</small>`;
+      const update=patch=>{
+        const cards=[0,1].map(i=>({...style.defaults(i),...hero.printCards?.[i]}));
+        cards[slot]={...cards[slot],...patch};
+        hero.printCards=cards;
+        write();
+      };
+      details.addEventListener('input',event=>{
+        const input=event.target,key=input.dataset.key;
+        if(!key)return;
+        const value=input.type==='range'?input.valueAsNumber:input.value.trim();
+        if(key==='image'){
+          input.setCustomValidity(value&&!style.safeImage(value)?'Use a local image path or HTTPS URL.':'');
+          if(!input.validity.valid){input.reportValidity();return}
+        }
+        update({[key]:value});
+      });
+      details.querySelector('button').onclick=()=>{
+        details.querySelector('[data-key="image"]').setCustomValidity('');
+        update(style.defaults(slot));
+        syncPrintEditor(root,true);
+      };
+      root.insertBefore(details,root.querySelector('[data-print-preview]'));
+    }
+  }
+  function syncPrintEditor(root,reset=false){
+    for(const details of root.querySelectorAll('[data-print-editor]')){
+      const slot=Number(details.dataset.printEditor);
+      details.hidden=hero.showPrints===false||(slot===1&&hero.printCount==='1');
+      const values={...window.heroCardStyle.defaults(slot),...hero.printCards?.[slot]};
+      for(const input of details.querySelectorAll('[data-key]')){
+        const key=input.dataset.key;
+        input.disabled=details.hidden;
+        if(reset||document.activeElement!==input&&!input.validity.customError){
+          input.setCustomValidity('');
+          input.value=values[key];
+        }
+        if(input.type==='range')input.previousElementSibling.value=input.value+(key==='rotation'?'°':key==='scale'?'%':'px');
+      }
+    }
+  }
   function refreshCardPreview(){
     const root=document.querySelector('#heroPrintSettings');
     if(!root)return;
+    syncPrintEditor(root);
     const available=[...cardProjects];
     const area=root.querySelector('[data-print-preview]');
     area.replaceChildren();
@@ -51,10 +105,12 @@
       const [project]=available.splice(chosen<0?(reserveSecond?1:0):chosen,1);
       const img=document.createElement('img');
       img.alt=project.title;
-      img.src=project.sliderThumbnail||project.sliderImage||project.homepageImage||project.coverImage||project.img;
+      const cover=project.sliderThumbnail||project.sliderImage||project.homepageImage||project.coverImage||project.img;
       img.style.cssText='width:100%;aspect-ratio:1.45;object-fit:cover;border-radius:8px';
       const item=document.createElement('div');
-      item.style.cssText='min-width:0;overflow-wrap:anywhere';
+      item.className='print-sample';
+      if(window.heroCardStyle)window.heroCardStyle.apply(item,img,cover,hero.printCards?.[index],index);
+      else img.src=cover;
       item.append(img,project.title);
       area.append(item);
     }
@@ -130,7 +186,7 @@
       <label class="theme-check" style="flex:1 1 180px"><input type="checkbox" data-hero-toggle="showMobilePrints"> Show on mobile</label></div>
       <small data-print-status style="grid-column:1/-1">If a selection becomes unavailable or repeats, the next eligible project fills its place.</small>
       <div data-print-preview style="grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:420px"></div>`;
-    heroManager.append(floating);loadCardChoices(floating);
+    heroManager.append(floating);installPrintEditor(floating);loadCardChoices(floating);
     installHeroMediaManager(heroManager);hydrate();fetch('/api/admin/maintenance/settings',{credentials:'include',cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>{if(data?.settings)hydrate(data.settings)}).catch(()=>{});
   }
   function hydrate(settings){const stored=settings?.heroConfig||json('heroConfig',{}),source={...stored},statementSource=settings?.statementConfig||json('statementConfig',{});statementEnvelope=statementSource&&typeof statementSource==='object'?{...statementSource}:{};if(!stored?.desktopImage&&settings?.heroImage)source.desktopImage=settings.heroImage;if(!stored?.leadText&&settings?.heroLeadText)source.leadText=settings.heroLeadText;if(!Array.isArray(stored?.phrases)&&Array.isArray(settings?.heroTypewriterPhrases))source.phrases=settings.heroTypewriterPhrases;if(!stored?.typewriterConfig&&settings?.typewriterConfig)source.typewriterConfig=settings.typewriterConfig;hero=mergeHero(source);process=mergeProcess(statementSource);document.querySelector('#heroConfig').value=JSON.stringify(hero,null,2);document.querySelector('#statementConfig').value=JSON.stringify({...statementEnvelope,process},null,2);document.querySelectorAll('[data-hero-theme]').forEach(node=>node.checked=node.dataset.heroTheme===hero.theme);document.querySelector('#heroThemeEnabled').checked=hero.enabled!==false;document.querySelectorAll('[data-hero-field]').forEach(node=>node.value=hero[node.dataset.heroField]||'');document.querySelectorAll('[data-hero-list]').forEach(node=>node.value=(hero[node.dataset.heroList]||[]).join(', '));document.querySelectorAll('[data-hero-toggle]').forEach(node=>node.checked=hero[node.dataset.heroToggle]!==false);document.querySelectorAll('[data-hero-cta]').forEach(node=>{const [group,key]=node.dataset.heroCta.split('.');node.value=hero[group]?.[key]||''});const typewriter=document.querySelector('#heroTypewriterPreset');if(typewriter)typewriter.value=hero.typewriterPreset;document.querySelector('#processEnabled').checked=process.enabled!==false;document.querySelector('#processEyebrowAdmin').value=process.eyebrow||'';document.querySelector('#processHeadingAdmin').value=process.heading||'';document.querySelector('#processIntroAdmin').value=process.intro||'';bindHero();renderProcess();renderPreviews()}
