@@ -19,3 +19,11 @@
 #cms .admin-sidebar .cms-find {margin:10px 0}
 #cms .media-toolbar {display:flex;flex-wrap:wrap}
 #cms .media-toolbar #mediaUsage {max-width:100%;flex:1 1 190px}
+
+#cms #mediaPager:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:16px 0}
+#mediaPageLabel {font-size:14px;font-variant-numeric:tabular-nums}
+#mediaPager button:disabled {opacity:.5;cursor:default}
+@media (max-width:560px) {
+  #mediaPageLabel {order:-1;width:100%;text-align:center}
+  #cms #mediaPager .admin-btn {flex:1;min-width:0;font-size:12px;padding-inline:6px}
+}

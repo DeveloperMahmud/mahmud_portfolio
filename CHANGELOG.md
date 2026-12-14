@@ -1,5 +1,10 @@
 # Portfolio release history
 
+## 2026-12-15 — Media library pagination
+
+- Browse past the first 40 assets. Select Page affects the current page only. Changing filters or pages clears selections.
+- Reference filters search the full matching library. Ordinary browsing checks references only for the returned page.
+
 ## 2026-12-14 — CMS workflow and Studio previews
 
 - Open workspace search from the sidebar or dashboard with Ctrl/Command + K. Jump to available pages, actions and editable project or journal records.

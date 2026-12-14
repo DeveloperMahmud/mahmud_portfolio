@@ -147,14 +147,15 @@ for(const width of [390,1440])test('workspace finder and media references '+widt
   await field.press('Enter');
   await expect(page.locator('.media-card')).toHaveCount(3);
   await page.locator('#mediaSelectAll').click();
+  await expect(page.locator('#mediaStats')).toContainText('3 SELECTED');
   await page.locator('#mediaUsage').selectOption('used');
   await expect(page.locator('.media-card')).toHaveCount(1);
-  await expect(page.locator('#mediaStats')).toContainText('1 SELECTED');
+  await expect(page.locator('#mediaStats')).toContainText('0 SELECTED');
   await page.locator('#mediaUsage').selectOption('none');
   await expect(page.locator('.media-card')).toHaveText(/asset1/);
   await expect(page.locator('.media-check')).not.toBeChecked();
-  await page.locator('#mediaUsage').selectOption('unknown');
-  await expect(page.locator('.media-card')).toHaveText(/asset2/);
+  await page.locator('#mediaUsage').selectOption('');
+  await expect(page.locator('.media-card').last()).toHaveText(/asset2.*USAGE UNKNOWN/);
   await page.keyboard.press('Control+k');
   await field.press('Escape');
   await expect(field).toBeHidden();
@@ -202,4 +203,30 @@ test('workspace search respects writer navigation',async({page})=>{
   await page.locator('.dash-actions .cms-find').click();
   await expect(page.locator('#cmsMatches')).toContainText(/PROJECTS/i);
   await expect(page.locator('#cmsMatches')).not.toContainText(/media library|site settings|analytics|inquiries/i);
+});
+
+for(const width of [390,1440])test('media pages reset selection and search across the library '+width,async({page},info)=>{
+  await openSettings(page,width);
+  const assets=Array.from({length:41},(_,i)=>({id:String(i),usage:i===40?[{kind:'PROJECT COVER'}]:[],originalName:'photo-'+i,url:'/admin-cover-placeholder.svg',size:10,mimeType:'image/png'}));
+  await page.route('**/api/admin/media?*',route=>{
+    const params=new URL(route.request().url()).searchParams;
+    const filtered=params.get('usage')==='used'?assets.slice(40):assets;
+    const current=Number(params.get('page'));
+    return route.fulfill({json:{media:filtered.slice((current-1)*40,current*40),page:current,pages:Math.ceil(filtered.length/40),total:filtered.length}});
+  });
+  await page.keyboard.press('Control+k');
+  await page.locator('#cmsFinder input').fill('media');
+  await page.locator('#cmsFinder input').press('Enter');
+  await expect(page.locator('.media-card')).toHaveCount(40);
+  await page.locator('#mediaSelectAll').click();
+  await expect(page.locator('#mediaStats')).toContainText('40 SELECTED');
+  await page.locator('#mediaNext').click();
+  await expect(page.locator('#mediaPageLabel')).toContainText('Page 2 of 2');
+  await expect(page.locator('#mediaNext')).toBeDisabled();
+  await expect(page.locator('#mediaStats')).toContainText('0 SELECTED');
+  await expect(page.locator('.media-card')).toHaveText(/photo-40/);
+  await page.locator('#mediaPager').screenshot({path:info.outputPath('pager.png')});
+  await page.locator('#mediaUsage').selectOption('used');
+  await expect(page.locator('#mediaPager')).toBeHidden();
+  await expect(page.locator('.media-card')).toHaveText(/photo-40/);
 });
