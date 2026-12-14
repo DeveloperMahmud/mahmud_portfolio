@@ -1,5 +1,21 @@
 # Project Progress
 
+## 2026-12-14 — Phase 05 gallery locally TESTED, phase IN_PROGRESS
+
+Final Playwright site suite 76 passed, 2 intentional skips for the desktop-only testimonial test. Prior build and 296 node tests passed. git diff --check clean. Reviewed 390 and 1440 captures in test-results/site/site-audit-project-lightbox-zoom-pan-focus-and-navigation-{390,1440}/{viewer,zoom}.png, tested 820 too. Loopback http://127.0.0.1:8832/work/eyeshadow-pink via node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs stopped automatically. Authenticated deployment, physical touch panning and real CMS data NOT VERIFIED. Next push preview, then continue project design breakdown and related work in Phase 05.
+
+## 2026-12-14 — Phase 05 project viewer IN_PROGRESS
+
+portfolio/image-viewer.js, portfolio/project.html and portfolio/folio.css extend the existing zoom with scroll/pan, mobile controls, keyboard open, focus containment and restoration. tests/site-audit.spec.mjs covers next-project exclusion, zoom and keyboard navigation. Initial 3/3 failed direct image sizing and passed after switching to a scrollable canvas. Reviewed test-results/project/site-audit-project-lightbox-zoom-pan-focus-and-navigation-{390,1440}/viewer.png. Adjusted canvas sizing for tall covers and excluded duplicate preview captions. Build and node --test scripts/*.test.mjs 296/296 passed. Full Playwright rerun pending. Next inspect final zoom captures and push preview.
+
+## 2026-12-14 — Skills and Tools mobile alignment VERIFIED locally
+
+portfolio/skill-presentation.css, index.html and tests/site-audit.spec.mjs. Baseline heading insets 43/16 and 48/16 at 390px. Corrected to 23/23, aligned copy and grid. Fixed long CMS labels on larger screens after fixture tests exposed overflow. Playwright playwright.site.config.mjs -g "Skills and Tools retain" --output test-results/skills 3/3 covering 320,390,430,820,1440. Reviewed screenshots test-results/skills/site-audit-Skills-and-Tool-f6495-ile-gutters-with-CMS-labels-*/{tools,skills}*.png. Loopback http://127.0.0.1:8832/#tools and /#skills stopped automatically. Hosted data NOT VERIFIED. Next Phase 05 project gallery zoom, keyboard support and navigation.
+
+## 2026-12-14 — Homepage pushed 5a4d207, hosted verification BLOCKED
+
+git ls-remote matched 5a4d207622f70f95f6d419571266e97d18728d7b on codex/preview-2026-12-04. No main changes. Direct HTTP preview redirected to vercel.com sign-in. GitHub status connector unavailable and IAB could not connect. Next verify deployment and actual CMS content on the protected preview when side browser returns. Local verification and screenshot paths below.
+
 ## 2026-12-14 — Homepage presentation IMPLEMENTED, TESTED locally
 
 Phase 04 requested UI subset. portfolio/app.js, index.html, homepage-story.css, editorial-upgrade.js and tests/site-audit.spec.mjs. Hero reserves phrase height, prints move independently, section reveals respect reduced motion, work captions numbered, responsive trust/process/reviews. No hardcoded individual ratings. Summary uses configured average or published count. npm.cmd run build passed, node --test scripts/*.test.mjs 296/296, Playwright site suite 69/69 including intro stability after entrance and preference changes. Follow-up focused keyboard Play/Pause test passed 1/1 after focus adjustment. node --check app.js and editorial-upgrade.js, git diff --check clean. Loopback http://127.0.0.1:8832/ via node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs (auto-stopped). Reviewed local screenshots in test-results/site/site-audit-public-layout--{390,820,1440}/page.png and site-audit-homepage-story-and-motion-preferences-{390,820,1440}/{work,trust,process,testimonials}.png with fixture data. Next verify preview deployment. Live CMS content, saves, external fonts and remote authenticated UI not tested.

@@ -1,5 +1,13 @@
 # Portfolio release history
 
+## 2026-12-14 — Project gallery
+
+- Add Zoom 2× and Fit controls, panning and keyboard navigation. Keep the next project's thumbnail outside the current gallery and restore focus when the viewer closes.
+
+## 2026-12-14 — Skills and Tools spacing
+
+- Align mobile headings with the card edges, wrap long labels and use a single column on narrow phones.
+
 ## 2026-12-14 — Homepage presentation
 
 - Fit the animated introduction to the CMS phrases, preserve mobile spacing and add subtle pointer movement to project prints.

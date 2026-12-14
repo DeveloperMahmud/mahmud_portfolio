@@ -247,3 +247,69 @@ test('testimonial playback resumes from the focused play button',async({page,bas
   await toggle.press('Enter');
   await expect(toggle).toHaveText('PLAY');
 });
+
+test('Skills and Tools retain mobile gutters with CMS labels',async({page,baseURL},info)=>{
+  const skillsConfig=['TOOL','CORE'].flatMap(kind=>['Adobe Photoshop','Visual Identity','LongUnbrokenCustomLabelForNarrowScreens'].map(name=>({name,kind,category:'Design / Production',description:'A short supporting description.'})));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects:rows,settings:{skillsConfig},brands:[],testimonials:[]}});
+    return route.continue();
+  });
+  await page.goto('/');
+  for(const width of info.project.name==='390'?[390,320,430]:[+info.project.name]){
+    await page.setViewportSize({width,height:900});
+    for(const id of ['tools','skills']){
+      const section=page.locator('#'+id);
+      await expect(section.locator('.skill-card')).toHaveCount(3);
+      await section.evaluate(el=>window.scrollTo({top:el.offsetTop-84,behavior:'instant'}));
+      await page.screenshot({path:info.outputPath(id+width+'.png'),animations:'disabled'});
+      const metrics=await section.evaluate(el=>[...el.querySelectorAll('.section-head>div,.section-head>p,.skills-grid,.skill-card,.skill-info')].map(node=>{
+        const rect=node.getBoundingClientRect();
+        return [Math.round(rect.left),Math.round(innerWidth-rect.right),node.scrollWidth-node.clientWidth];
+      }));
+      expect(Math.abs(metrics[2][0]-metrics[2][1])).toBeLessThan(2);
+      if(width<=600){
+        for(const [left,right] of metrics)expect.soft(Math.min(left,right)).toBeGreaterThanOrEqual(18);
+        expect.soft(Math.abs(metrics[0][0]-metrics[2][0])).toBeLessThan(2);
+      }
+      for(const [, ,extra] of metrics.slice(3).filter((_,i)=>i%2===1))expect.soft(extra).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
+test('project lightbox zoom, pan, focus and navigation',async({page,baseURL},info)=>{
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{project:{...rows[0],gallery:rows.slice(1,3).map(item=>({url:item.coverImage,alt:item.title}))},nextProject:rows[3],settings:{}}});
+    if(url.pathname.startsWith('/work/'))return route.fulfill({path:'portfolio/project.html'});
+    return route.continue();
+  });
+  await page.goto('/work/eyeshadow-pink');
+  const hero=page.locator('.project-detail-hero');
+  await hero.press('Enter');
+  const dialog=page.getByRole('dialog',{name:'Image viewer'});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.image-viewer-count')).toHaveText('01 / 03');
+  await expect(dialog.locator('.image-viewer-close')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.locator('.viewer-zoom')).toBeFocused();
+  await page.keyboard.press('Enter');
+  const stage=dialog.locator('.viewer-stage');
+  await expect.poll(()=>stage.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  const top=await stage.evaluate(el=>el.scrollTop);
+  await page.screenshot({path:info.outputPath('zoom.png')});
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(()=>stage.evaluate(el=>el.scrollTop)).toBeGreaterThan(top);
+  await expect(dialog.locator('.image-viewer-count')).toHaveText('01 / 03');
+  await dialog.getByRole('button',{name:'Fit'}).click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(dialog.locator('.image-viewer-count')).toHaveText('03 / 03');
+  await dialog.getByRole('button',{name:'Next image'}).click();
+  await expect(dialog.locator('.image-viewer-count')).toHaveText('01 / 03');
+  await page.screenshot({path:info.outputPath('viewer.png')});
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(hero).toBeFocused();
+});
