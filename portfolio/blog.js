@@ -76,7 +76,7 @@ function readingTools(article,slug){
 function journalIndex(grid){
   const tools=document.createElement('div');
   tools.className='journal-tools';
-  tools.innerHTML='<label>Search journal<input type="search" placeholder="Title, topic or keyword"></label><label>Topic<select><option value="">All topics</option></select></label><output aria-live="polite"></output>';
+  tools.innerHTML='<label>Search journal<input type="search" placeholder="Search stories"></label><label>Topic<select><option value="">All topics</option></select></label><output aria-live="polite"></output>';
   const input=tools.querySelector('input'),select=tools.querySelector('select');
   for(const topic of [...new Set(items.map(c=>c.category).filter(Boolean))].sort()) select.add(new Option(topic,topic));
   const saved=document.createElement('button'),next=document.createElement('button');
@@ -87,7 +87,31 @@ function journalIndex(grid){
   const updates=document.createElement('a');
   updates.href='/?sourcePath=/blog.html&updates=journal#contact';
   updates.textContent='Request email updates ↗';
-  tools.append(saved,next,updates);
+  const reset=document.createElement('button');
+  reset.type='button';
+  reset.textContent='Clear filters';
+  reset.onclick=()=>{
+    input.value=select.value='';
+    bookmarks=false;
+    saved.setAttribute('aria-pressed','false');
+    filter();
+    input.focus();
+  };
+  const summary=document.createElement('div');
+  summary.className='collection-summary';
+  summary.append(tools.querySelector('output'),reset,updates);
+  tools.append(saved,next,summary);
+  grid.addEventListener('click',event=>{
+    const button=event.target.closest('[data-save-story]');
+    if(!button)return;
+    const slug=button.dataset.saveStory;
+    const state=readState(slug);
+    try{
+      localStorage.setItem(readingKey(slug),JSON.stringify({...state,saved:!state.saved}));
+      button.setAttribute('aria-pressed',String(!state.saved));
+      if(bookmarks){filter();saved.focus({preventScroll:true})}
+    }catch{summary.querySelector('output').textContent='Storage unavailable'}
+  });
   let offset=0,bookmarks=false;
   saved.onclick=()=>{bookmarks=!bookmarks;saved.setAttribute('aria-pressed',String(bookmarks));filter()};
   next.onclick=()=>filter(true);
@@ -97,13 +121,30 @@ function journalIndex(grid){
     tools.querySelector('output').textContent=results.length+(results.length===1?' story':' stories');
     offset=advance===true && results.length?(offset+1)%results.length:0;
     next.hidden=results.length<2;
+    reset.hidden=!(query||select.value||bookmarks);
     grid.innerHTML=results.slice(offset).concat(results.slice(0,offset)).map(card).join('')||'<p class="notice">No stories found. Try another topic or keyword.</p>';
   }
   input.oninput=select.onchange=filter;
+  function syncBookmarks(){
+    if(bookmarks){filter();return}
+    grid.querySelectorAll('[data-save-story]').forEach(button=>button.setAttribute('aria-pressed',String(Boolean(readState(button.dataset.saveStory).saved))));
+  }
+  window.addEventListener('pageshow',event=>{if(event.persisted)syncBookmarks()});
+  window.addEventListener('storage',event=>{if(!event.key||event.key.startsWith('mh:journal:'))syncBookmarks()});
   grid.before(tools);
   filter();
 }
-function card(c,index){return `<article class="blog-card"><a href="/journal/${encodeURIComponent(c.slug)}${DEMO_PREVIEW?'?demo=1':''}"><div class="blog-media">${c.coverImage?`<img src="${esc(c.coverImage)}" alt="${esc(c.title)}" loading="${index===0?'eager':'lazy'}" decoding="async">`:''}</div><div class="blog-card-copy"><span>${esc(c.type)} · ${esc(c.category||'JOURNAL')}</span><h2>${esc(c.title)}</h2><p>${esc(c.excerpt||c.body.slice(0,150))}</p><small>${readState(c.slug).saved?"★ ":""}${minutes(c)} min read · ${c.publishedAt?new Date(c.publishedAt).toLocaleDateString():''} ↗</small></div></a></article>`}
+function card(c,index){
+  const date=c.publishedAt?' · '+new Date(c.publishedAt).toLocaleDateString():'';
+  return `<article class="blog-card">
+    <a href="/journal/${encodeURIComponent(c.slug)}${DEMO_PREVIEW?'?demo=1':''}">
+      <div class="blog-media">${c.coverImage?`<img src="${esc(c.coverImage)}" alt="${esc(c.title)}" loading="${index===0?'eager':'lazy'}" decoding="async">`:''}</div>
+      <div class="blog-card-copy"><span>${esc([c.type,c.category].filter(Boolean).join(' · ')||'Journal')}</span><h2>${esc(c.title)}</h2>
+        <p>${esc(c.excerpt||String(c.body||'').slice(0,150))}</p><small>${minutes(c)} min read${date} ↗</small></div>
+    </a>
+    <button type="button" class="collection-save" data-save-story="${esc(c.slug)}" aria-label="Bookmark: ${esc(c.title)}" aria-pressed="${Boolean(readState(c.slug).saved)}"></button>
+  </article>`;
+}
 async function load(){const r=await fetch('/api/public/content',{cache:'no-store'}),d=r.ok?await r.json():{};items=Array.isArray(d.content)&&d.content.length?d.content:(DEMO_PREVIEW?demoContent:[]);const pathSlug=location.pathname.startsWith('/journal/')?decodeURIComponent(location.pathname.split('/').filter(Boolean).pop()||''):'';const slug=pathSlug||new URLSearchParams(location.search).get('slug'),grid=$('#blogGrid');if(slug){const c=items.find(x=>x.slug===slug);if(!c){grid.innerHTML='<div class="public-empty-state is-error"><span>JOURNAL</span><strong>Content not found.</strong><p>This article may have moved or is no longer published.</p></div>';return}document.title=c.seoTitle||c.title+' — Mahmudul Hassan';const mdm=document.querySelector('meta[name=description]');if(mdm)mdm.setAttribute('content',(c.seoDescription||c.excerpt||c.body.slice(0,160)).slice(0,160));let can=document.querySelector('link[rel=canonical]');if(!can){can=document.createElement('link');can.rel='canonical';document.head.appendChild(can)}can.href=new URL('/journal/'+encodeURIComponent(c.slug),location.origin).href;$('.blog-hero').hidden=true;
 grid.classList.add('reading');
 grid.innerHTML=`<article class="article"><a class="article-back" href="/blog.html${DEMO_PREVIEW?'?demo=1':''}">← BACK TO JOURNAL</a><span class="kicker">${minutes(c)} MIN READ · ${esc(c.type)} / ${esc(c.category||'JOURNAL')}</span><h1>${esc(c.title)}</h1>${c.excerpt?`<p class="article-excerpt">${esc(c.excerpt)}</p>`:''}${c.coverImage?`<img class="article-cover" fetchpriority="high" decoding="async" src="${esc(c.coverImage)}" alt="${esc(c.title)}">`:''}<div class="article-body">${md(c.body)}</div><div class="article-meta">${esc(c.author||'Mahmudul Hassan')} · ${c.publishedAt?new Date(c.publishedAt).toLocaleDateString():''}</div></article>`;

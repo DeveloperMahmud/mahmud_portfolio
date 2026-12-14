@@ -34,6 +34,29 @@
   const icon=name=>{const key=iconNames.has(String(name))?String(name):'spark';return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${iconPaths[key]}"/></svg>`};
   const text=(value,fallback='',max=220)=>typeof value==='string'&&value.trim()?value.trim().slice(0,max):fallback;
   const quoteAction='<a class="button button-fill" href="/?intent=CLIENT&amp;sourcePath=/services&amp;quote=1#contact">Request a quote ↗</a>';
+  const jumpSections=[
+    ['servicesCatalogSection','Services'],['servicesProcessSection','Process'],
+    ['servicesWorkSection','Work'],['servicesFaqSection','FAQ']
+  ];
+  let jumpObserver;
+  function renderJump(){
+    const root=$('#servicesJump');if(!root)return;
+    const available=jumpSections.filter(([id])=>!document.getElementById(id)?.hidden);
+    root.hidden=!available.length;
+    root.innerHTML=available.map(([id,label],index)=>`<a href="#${id}"><span>${String(index+1).padStart(2,'0')}</span>${label}</a>`).join('')+`<a class="is-quote" href="/?intent=CLIENT&amp;sourcePath=/services&amp;quote=1#contact">Request a quote ↗</a>`;
+    jumpObserver?.disconnect();
+    if(available.length&&'IntersectionObserver'in window){
+      const links=new Map(available.map(([id])=>[id,root.querySelector(`a[href="#${id}"]`)]));
+      jumpObserver=new IntersectionObserver(entries=>{
+        const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+        if(!visible)return;
+        links.forEach((link,id)=>id===visible.target.id?link.setAttribute('aria-current','location'):link.removeAttribute('aria-current'));
+      },{rootMargin:'-22% 0px -60%',threshold:[0,.1,.4]});
+      available.forEach(([id])=>jumpObserver.observe(document.getElementById(id)));
+    }
+    const target=location.hash&&document.getElementById(location.hash.slice(1));
+    if(target&&!target.hidden)requestAnimationFrame(()=>target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));
+  }
   const defaults={
     heroBadge:'CREATIVE SERVICES / DESIGNED AROUND THE BRIEF',
     heroTitle:'Design systems that make the next decision clearer.',
@@ -81,7 +104,7 @@
     $('#servicesHeading').textContent=text(layout.heroTitle,profile.headline||defaults.heroTitle,260);
     $('#servicesIntroduction').textContent=text(layout.heroDescription,profile.introduction||defaults.heroDescription,700);
     for(const [key,selector] of Object.entries({servicesTitle:'#servicesCatalogSection h2',processTitle:'#servicesProcessSection h2',workTitle:'#servicesWorkSection h2',faqTitle:'#servicesFaqSection h2',closingTitle:'.services-end h2',visualLabel:'#servicesVisualLabel'}))if(typeof layout[key]==='string'&&layout[key].trim())$(selector).textContent=layout[key].trim().slice(0,180);
-    $('#servicesActions').innerHTML=quoteAction;$('#servicesFinalActions').innerHTML=quoteAction;
+    $('#servicesActions').innerHTML=quoteAction+(services.length?'<a class="button services-secondary-action" href="#servicesCatalogSection">Explore services ↓</a>':'');$('#servicesFinalActions').innerHTML=quoteAction;
     const trustAction=$('#servicesTrust .button');
     if(trustAction){trustAction.textContent='Request a quote ↗';trustAction.href='/?intent=CLIENT&sourcePath=/services&quote=1#contact'}
     const primaryProject=projects[0],secondaryProject=projects[1]||primaryProject,tertiaryProject=projects[2]||secondaryProject;
@@ -94,5 +117,9 @@
     $('#servicesTrust').hidden=!(profile.scopeNoteTitle||profile.scopeNote);$('#servicesTrustTitle').textContent=profile.scopeNoteTitle||'';$('#servicesTrustBody').textContent=profile.scopeNote||'';
 
     renderProjects(projects);$('#servicesFaqSection').hidden=!faqs.length;$('#servicesFaq').innerHTML=faqs.map(faq=>`<details><summary>${esc(faq.question)}<span aria-hidden="true">+</span></summary><p>${esc(faq.answer)}</p></details>`).join('');
-  }).catch(()=>{$('#servicesIntroduction').textContent='Services are temporarily unavailable. Please try again shortly.'});
+    $('#servicesFaq').querySelectorAll('details').forEach(opened=>opened.querySelector('summary')?.addEventListener('click',()=>{
+      $('#servicesFaq').querySelectorAll('details[open]').forEach(item=>{if(item!==opened)item.open=false});
+    }));
+    renderJump();
+  }).catch(()=>{$('#servicesIntroduction').textContent='Services are temporarily unavailable. You can still request a quote or try again shortly.';renderJump()});
 })();

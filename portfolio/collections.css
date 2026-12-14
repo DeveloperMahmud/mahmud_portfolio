@@ -1,0 +1,79 @@
+/* Shared library and journal controls */
+.archive-page,.blog-page{padding:clamp(104px,9vw,146px) 5vw 88px}
+.blog-page>.section{padding-inline:0;max-width:none}
+.archive-page .archive-hero,.blog-page .blog-hero{padding:20px 0 30px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:end;gap:14px 4vw}
+.blog-page .blog-hero[hidden]{display:none}
+:is(.archive-hero,.blog-hero) .kicker{grid-column:1/-1}
+:is(.archive-page,.blog-page) :is(.archive-hero,.blog-hero) h1{font-size:clamp(44px,6.9vw,112px);margin:0;letter-spacing:-.065em}
+:is(.archive-hero,.blog-hero) p{max-width:46ch;font-size:clamp(15px,1.2vw,19px);margin:0 0 4px;line-height:1.55}
+.blog-page .section+.section{padding-top:0}
+.archive-page .archive-controls,.journal-tools{padding:22px 0 0;margin:0;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.8fr) auto auto;gap:12px;align-items:end}
+.journal-tools{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto}
+.archive-page .archive-controls button,.journal-tools>button{margin:0;height:50px;padding:0 20px;justify-self:stretch;font-weight:600;line-height:1.2;font-family:inherit;font-size:14px;letter-spacing:0;text-transform:none}
+.archive-controls :is(select,input),.journal-tools :is(select,input){width:100%;min-width:0}
+.collection-summary{display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap;grid-column:1/-1;padding:12px 0;border-bottom:1px solid var(--line)}
+.journal-tools .collection-summary{padding-top:0;margin-bottom:28px}
+.collection-summary output,.journal-tools .collection-summary output{padding:0;color:var(--lime);font-size:14px}
+.collection-summary button,.journal-tools .collection-summary button,.collection-summary a{font:500 14px/1.4 "DM Sans",sans-serif;background:none;color:var(--text);border:0;padding:10px 0;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.collection-summary a{margin-left:auto}
+.collection-summary button:hover,.collection-summary a:hover{color:var(--lime)}
+.archive-entry,.blog-page .blog-card{position:relative;min-width:0}
+.archive-page .archive-year{border:0;padding:32px 0;grid-template-columns:minmax(0,1fr);gap:18px}
+.archive-year-label{display:flex;align-items:center;gap:14px}
+.archive-year-label span{font:600 clamp(24px,2.2vw,36px)/1.1 "Space Grotesk",sans-serif;letter-spacing:-.04em}
+.archive-year-label small{margin:0;font-size:11px;letter-spacing:.08em}
+.archive-year-label:after{content:'';height:1px;flex:1;background:var(--line)}
+.archive-results:not(.by-year) .archive-year-label{display:none}
+.archive-results .archive-card h2,.blog-card-copy h2,.article h1{overflow-wrap:anywhere}
+.archive-results .archive-card img,.blog-media img,.article .article-cover{object-position:50% 30%}
+.archive-results:not(.compact) .archive-card{align-items:center}
+.archive-results:not(.compact) .archive-card>span{border-radius:50%;background:var(--lime);color:#101410;width:44px;height:44px;display:grid;place-items:center;padding:0;font-size:0;line-height:0}
+.archive-results:not(.compact) .archive-card>span:before{content:"↗";font:500 21px/1 system-ui}
+.collection-save{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0b100ee8;border:1px solid #ffffff55;color:white;cursor:pointer;z-index:1}
+.collection-save:before{content:"";width:16px;height:20px;background:currentColor;clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%,0 0,13% 10%,13% 84%,50% 65%,87% 84%,87% 10%,13% 10%)}
+.collection-save[aria-pressed=true]{background:var(--lime);color:#101410}
+.collection-save[aria-pressed=true]:before{clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%)}
+.collection-save:hover{border-color:var(--lime)}
+.compact .archive-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.compact .archive-entry .archive-card{border:0}
+.compact .archive-entry .collection-save{position:static}
+.archive-page .archive-card p,.blog-card-copy small{line-height:1.5;font-size:13px}
+.blog-card-copy>span{color:var(--lime);font-size:11px;letter-spacing:.08em}
+.blog-page .blog-card-copy p{line-height:1.55;font-size:16px}
+.blog-page .blog-card-copy h2{font-family:"Space Grotesk",sans-serif;letter-spacing:-.04em;line-height:1.1}
+.article .article-cover{display:block;aspect-ratio:16/9;margin:28px 0;content-visibility:visible}
+.reading .article-body :is(h2,h3){scroll-margin-top:190px}
+.reading .article .folio-actions{margin-bottom:clamp(22px,3.2vw,48px)}
+.blog-page:has(.reading){padding-top:clamp(108px,9vw,146px)}
+@media(min-width:901px){
+ .blog-page .blog-card:first-child .collection-save{right:calc(45% + 14px)}
+}
+@media(max-width:1000px){
+ .archive-page .archive-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .archive-controls label:first-child{grid-column:1/-1}
+ .archive-page .archive-controls button,.journal-tools>button{padding-inline:10px}
+}
+@media(max-width:800px){
+ .archive-page .archive-hero,.blog-page .blog-hero{grid-template-columns:minmax(0,1fr);padding:10px 0 20px;gap:10px}
+ .archive-page .archive-controls,.journal-tools{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:16px}
+ .journal-tools label{grid-column:auto}
+ .archive-page .archive-controls button,.journal-tools>button{height:44px;font-size:13px}
+ .archive-page .archive-controls :is(input,select),.journal-tools :is(input,select){height:46px;padding:0 10px}
+ .archive-page .archive-year{padding-top:22px}
+ .archive-results.compact .archive-card{grid-template-columns:64px minmax(0,1fr);gap:12px}
+ .archive-results.compact .archive-card img{width:64px}
+ .archive-results.compact .archive-card>span{display:none}
+ .archive-results.compact .archive-card h2{font-size:18px}
+ .reading .article .folio-actions .article-back{flex-basis:auto}
+ .collection-summary{gap:4px 14px}
+ .journal-tools .collection-summary{margin-bottom:18px}
+ .journal-tools .collection-summary a{font-size:13px}
+ .reading .article h1{margin:16px 0}
+ .article .article-cover{aspect-ratio:4/3;margin:20px 0}
+}
+@media(max-width:480px){
+ .archive-page,.blog-page{padding-inline:max(18px,5vw)}
+ .archive-page .archive-controls button,.journal-tools>button{padding-inline:6px;font-size:13px}
+ .archive-page .archive-controls :is(input,select),.journal-tools :is(input,select){padding-inline:8px}
+}
+@media(max-height:540px){.reading-tools{position:relative;top:0}}

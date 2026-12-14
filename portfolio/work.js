@@ -8,7 +8,21 @@ if(categories.includes(category))$('#archiveCategory').value=category;
 render()}catch{$('#archiveResults').innerHTML='<div class="public-empty-state is-error"><span>ARCHIVE STATUS</span><strong>The project archive is temporarily unavailable.</strong><p>Please refresh in a moment or return to the homepage.</p></div>'}}
 let savedOnly=false;
 const saved=new Set();
-try{for(const p of JSON.parse(localStorage.getItem('mh:saved-work')||'[]'))saved.add(p)}catch{}
+function readSaved(){
+  try{
+    const stored=JSON.parse(localStorage.getItem('mh:saved-work')||'[]');
+    saved.clear();
+    if(Array.isArray(stored))stored.forEach(slug=>saved.add(slug));
+  }catch{}
+}
+readSaved();
+function syncSaved(){
+  readSaved();
+  if(savedOnly){render();return}
+  document.querySelectorAll('[data-save-work]').forEach(button=>button.setAttribute('aria-pressed',String(saved.has(button.dataset.saveWork))));
+}
+window.addEventListener('pageshow',event=>{if(event.persisted)syncSaved()});
+window.addEventListener('storage',event=>{if(!event.key||event.key==='mh:saved-work')syncSaved()});
 const savedFilter=document.createElement('button');
 savedFilter.className='folio-switch';
 savedFilter.type='button';
@@ -19,6 +33,40 @@ savedFilter.onclick=()=>{
   savedFilter.setAttribute('aria-pressed',String(savedOnly));
   render();
 };
-document.querySelector('.archive-controls').append(savedFilter);
-function render(){const query=$('#archiveSearch').value.trim().toLowerCase(),category=$('#archiveCategory').value,sort=$('#archiveSort').value;let rows=projects.filter(p=>(!savedOnly||saved.has(p.slug))&&(!category||p.category===category)&&(!query||[p.title,p.client,p.category,p.service,p.year].some(v=>String(v||'').toLowerCase().includes(query))));rows.sort((a,b)=>sort==='newest'?(b.year||0)-(a.year||0):sort==='oldest'?(a.year||0)-(b.year||0):sort==='title'?a.title.localeCompare(b.title):(a.sortOrder||0)-(b.sortOrder||0));const groups=rows.reduce((all,p)=>{const year=sort==='title'?'A–Z':sort==='order'?'Selected':p.year||'UNDATED';(all[year]||=[]).push(p);return all},Object.create(null)),root=$('#archiveResults');root.classList.toggle('compact',compact);let visibleImages=0;root.innerHTML=Object.entries(groups).sort((a,b)=>(sort==='oldest'?1:-1)*String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true})).map(([year,items])=>`<section class="archive-year"><div class="archive-year-label"><span>${esc(year)}</span><small>${items.length} PROJECT${items.length===1?'':'S'}</small></div><div class="archive-grid">${items.map(p=>`<a class="archive-card" href="/work/${encodeURIComponent(p.slug)}${DEMO_PREVIEW?'?demo=1':''}"><img src="${esc(p.homepageImage||p.coverImage||'/assets/amazon-01.svg')}" alt="${esc(p.title)}" loading="${visibleImages++<2?'eager':'lazy'}" decoding="async"><div><h2>${esc(p.homepageTitle||p.title)}</h2><p>${esc(p.category)}${p.service?' · '+esc(p.service):''}</p></div><span>VIEW ↗</span></a>`).join('')}</div></section>`).join('')||'<div class="public-empty-state"><span>NO MATCHES</span><strong>No published projects match these filters.</strong><p>Clear filters or open a project and select Save project.</p></div>'}
-['archiveSearch','archiveCategory','archiveSort'].forEach(id=>$('#'+id).addEventListener(id==='archiveSearch'?'input':'change',render));$('#archiveMode').addEventListener('click',e=>{compact=!compact;e.currentTarget.setAttribute('aria-pressed',String(compact));e.currentTarget.textContent=compact?'CARD GRID':'COMPACT LIST';render()});applyPageExperience().then(load)})();
+const controls=document.querySelector('.archive-controls');
+controls.append(savedFilter);
+const summary=document.createElement('div');
+summary.className='collection-summary';
+summary.innerHTML='<output aria-live="polite"></output><button type="button" hidden>Clear filters</button>';
+controls.after(summary);
+const reset=summary.querySelector('button');
+reset.onclick=()=>{
+  $('#archiveSearch').value='';
+  $('#archiveCategory').value='';
+  $('#archiveSort').value='order';
+  savedOnly=false;
+  savedFilter.setAttribute('aria-pressed','false');
+  render();
+  $('#archiveSearch').focus();
+};
+$('#archiveResults').addEventListener('click',event=>{
+  const button=event.target.closest('[data-save-work]');
+  if(!button)return;
+  const slug=button.dataset.saveWork;
+  try{
+    const current=new Set(JSON.parse(localStorage.getItem('mh:saved-work')||'[]'));
+    if(current.has(slug))current.delete(slug);else current.add(slug);
+    localStorage.setItem('mh:saved-work',JSON.stringify([...current]));
+    saved.clear();
+    current.forEach(item=>saved.add(item));
+    button.setAttribute('aria-pressed',String(saved.has(slug)));
+    if(savedOnly){render();savedFilter.focus({preventScroll:true})}
+  }catch{summary.querySelector('output').textContent='Storage unavailable'}
+});
+function render(){const query=$('#archiveSearch').value.trim().toLowerCase(),category=$('#archiveCategory').value,sort=$('#archiveSort').value;let rows=projects.filter(p=>(!savedOnly||saved.has(p.slug))&&(!category||p.category===category)&&(!query||[p.title,p.client,p.category,p.service,p.year].some(v=>String(v||'').toLowerCase().includes(query))));rows.sort((a,b)=>sort==='newest'?(b.year||0)-(a.year||0):sort==='oldest'?(a.year||0)-(b.year||0):sort==='title'?a.title.localeCompare(b.title):(a.sortOrder||0)-(b.sortOrder||0));const groups=rows.reduce((all,p)=>{const year=sort==='title'?'A–Z':sort==='order'?'Selected':p.year||'UNDATED';(all[year]||=[]).push(p);return all},Object.create(null)),root=$('#archiveResults');root.classList.toggle('compact',compact);
+  summary.querySelector('output').textContent=rows.length+(rows.length===1?' project':' projects');
+  root.classList.toggle('by-year',sort==='oldest'||sort==='newest');
+  reset.hidden=!(query||category||savedOnly||sort!=='order');
+  let visibleImages=0;
+  root.innerHTML=Object.entries(groups).sort((a,b)=>(sort==='oldest'?1:-1)*String(a[0]).localeCompare(String(b[0]),undefined,{numeric:true})).map(([year,items])=>`<section class="archive-year"><div class="archive-year-label"><span>${esc(year)}</span><small>${items.length} PROJECT${items.length===1?'':'S'}</small></div><div class="archive-grid">${items.map(p=>`<div class="archive-entry"><a class="archive-card" href="/work/${encodeURIComponent(p.slug)}${DEMO_PREVIEW?'?demo=1':''}"><img src="${esc(p.homepageImage||p.coverImage||'/assets/amazon-01.svg')}" alt="${esc(p.title)}" loading="${visibleImages++<2?'eager':'lazy'}" decoding="async"><div><h2>${esc(p.homepageTitle||p.title)}</h2><p>${esc(p.category)}${p.service?' · '+esc(p.service):''}</p></div><span>VIEW ↗</span></a><button class="collection-save" type="button" data-save-work="${esc(p.slug)}" aria-label="Save project: ${esc(p.title)}" aria-pressed="${saved.has(p.slug)}"></button></div>`).join('')}</div></section>`).join('')||'<div class="public-empty-state"><span>NO MATCHES</span><strong>No published projects match these filters.</strong><p>Clear filters or open a project and select Save project.</p></div>'}
+['archiveSearch','archiveCategory','archiveSort'].forEach(id=>$('#'+id).addEventListener(id==='archiveSearch'?'input':'change',render));$('#archiveMode').addEventListener('click',e=>{compact=!compact;e.currentTarget.setAttribute('aria-pressed',String(compact));e.currentTarget.textContent=compact?'Card grid':'Compact list';render()});applyPageExperience().then(load)})();

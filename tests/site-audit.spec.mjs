@@ -18,6 +18,7 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
   });
   await page.goto(path);
   if(file==='services'){
+    await page.locator('#servicesDeviceImage[src]').evaluate(img=>img.decode());
     await expect(page.locator('#estimate')).toHaveCount(0);
     await expect(page.locator('#servicesActions a')).toHaveText('Request a quote ↗');
     await expect(page.locator('body')).not.toContainText('USD 15');
@@ -43,6 +44,8 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
   }
   if(file==='index')await expect(page.locator('.hero-prints button')).toHaveCount(2);
   await page.evaluate(()=>document.fonts.ready);
+  if(file==='work')await page.locator('.archive-card img').evaluateAll(images=>Promise.all(images.slice(0,2).map(img=>img.decode())));
+  if(path.startsWith('/journal/'))await page.locator('.article-cover').evaluate(img=>img.decode());
   await page.screenshot({path:info.outputPath('page.png'),animations:'disabled'});
   if(path.startsWith('/journal/')){
     await page.getByRole('button',{name:'Bookmark'}).click();
@@ -353,5 +356,50 @@ test('project breakdown and related work use public CMS content',async({page,bas
   await page.reload();
   await expect(breakdown.getByText('Organise the collection.')).toBeVisible();
   await expect(page.locator('.related-work')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('collection quick saves, filters and service navigation',async({page,baseURL},info)=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname==='/services')return route.fulfill({path:'portfolio/services.html'});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{
+      settings:{},content:rows,projects:rows,services:[{serviceId:'branding',title:'Brand identity',summary:'Visual direction',deliverables:['Guidelines']}],
+      faqs:[{question:'How do we start?',answer:'Send a brief.'},{question:'What should I include?',answer:'Share your timeline.'}]
+    }});
+    return route.continue();
+  });
+  for(const [path,save,filter,card] of [['/work.html','[data-save-work]','Saved projects','.archive-card'],['/blog.html','[data-save-story]','Bookmarks','.blog-card']]){
+    await page.goto(path);
+    const first=page.locator(save).first();
+    await first.click();
+    await expect(first).toHaveAttribute('aria-pressed','true');
+    await page.reload();
+    await expect(first).toHaveAttribute('aria-pressed','true');
+    await page.getByRole('button',{name:filter,exact:true}).click();
+    await expect(page.locator(card)).toHaveCount(1);
+    if(path==='/work.html')await page.locator('#archiveMode').click();
+    await first.click();
+    await expect(page.locator(card)).toHaveCount(0);
+    await page.getByRole('button',{name:'Clear filters'}).click();
+    await expect(page.locator(card)).toHaveCount(rows.length);
+    await expect(first).toHaveAttribute('aria-pressed','false');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.goto('/services');
+  await expect(page.locator('#servicesJump')).toBeVisible();
+  await expect(page.locator('#servicesJump a[href="#servicesProcessSection"]')).toHaveCount(0);
+  await page.locator('#servicesActions a[href="#servicesCatalogSection"]').click();
+  await expect(page.locator('#servicesCatalog h3').first()).toBeInViewport();
+  await page.locator('#servicesJump a[href="#servicesFaqSection"]').click();
+  await page.locator('#servicesFaq summary').first().click();
+  await page.locator('#servicesFaq summary').last().click();
+  await expect(page.locator('#servicesFaq details[open]')).toHaveCount(1);
+  await expect(page.locator('#servicesFaq details[open] p')).toHaveText('Share your timeline.');
+  await expect(page.locator('#servicesJump .is-quote')).toHaveAttribute('href',/quote=1#contact/);
+  await page.screenshot({path:info.outputPath('faq.png'),animations:'disabled'});
   expect(errors).toEqual([]);
 });

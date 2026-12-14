@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## 2026-12-14 — Work, Services and Journal
+
+- Save projects or bookmark stories from their cards. Use the saved filter or clear filters to see all results. Saves stay in the current browser.
+- Fit archive and journal filters into fewer rows on small screens. Improve cover sizing and reading controls.
+- Jump to available Services sections, open one FAQ at a time and request a quote without publishing prices.
+
 ## 2026-12-14 — Interactive case studies
 
 - Open the design decisions for a project, copy hex colours and browse up to three related public projects by category or service. The current and next projects are excluded.

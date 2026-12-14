@@ -1,5 +1,17 @@
 # Project Progress
 
+## 2026-12-14 — Phase 06 public pages TESTED locally
+
+Work and Journal compact layouts, card saving, local persistence, filter reset, reading controls and Services navigation/FAQ/quote flows implemented in portfolio/work.html, work.js, blog.html, blog.js, collections.css, services.html, services-landing.css and services-landing.js. tests/site-audit.spec.mjs covers localStorage reload, removal, reset, hidden section links and FAQ. npm.cmd run build passed, node --test scripts/*.test.mjs 298/298, Playwright site 82 passed and 2 intentional desktop-only skips. Final Services and collection rerun 6/6. git diff --check clean. Reviewed 390 and 1440 captures with fixtures, tested 820 too. test-results/site/site-audit-public-layout-*/page.png and test-results/service-check/*/{page,faq}.png. Loopback http://127.0.0.1:8832/work.html, /blog.html, /journal/eyeshadow-pink and /services via node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs, servers stopped automatically. Device-local saves only. Production data, signed-in CMS and real delivery unverified. Next push preview and check hosted status before Phase 07.
+
+## 2026-12-14 — Phase 06 collections IN_PROGRESS
+
+portfolio/work.html, work.js, blog.html, blog.js and collections.css add shared compact controls, device-local card saves and filter resets, and responsive reading layout. Services work in services.html, services-landing.js and services-landing.css. Playwright site focused archive and journal 9/9, tests/site-audit.spec.mjs quick saves and Services navigation 3/3 passed. Inspected test-results/collections and test-results/actions screenshots. Need recheck after image decoding, review Services and run full regression. No live edits.
+
+## 2026-12-14 — Preview 0d71a7a pushed
+
+git ls-remote matched 0d71a7a8020263b3441cbacba4ab27f9a60bf6e7 on codex/preview-2026-12-04. Protected project.js request redirected to vercel.com sign-in. Live deployment and database remain NOT VERIFIED. No main branch or live CMS changes. Next verify a populated project via authenticated preview, then continue work/services/journal polish.
+
 ## 2026-12-14 — Phase 05 interactive project details TESTED locally
 
 portfolio/project.js, project.html, folio.css, src/routes/public.ts, src/lib/related-projects.ts, scripts/related-projects.test.mjs, tests/site-audit.spec.mjs. npm.cmd run build passed, node --test scripts/*.test.mjs 298/298, Playwright site 79 passed 2 intentional skips. Focused Playwright -g "project breakdown" 3/3 after CSS polish, git diff --check clean. Reviewed local fixtures at http://127.0.0.1:8832/work/eyeshadow-pink (390,820,1440 tests, inspected mobile and desktop screenshots test-results/breakdown/site-audit-project-breakdo-eac1a-work-use-public-CMS-content-*/{design-breakdown,related-work}.png). Server stops automatically after node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs. Clipboard mocked. Database, live CMS edits and deployment NOT VERIFIED. Next check preview and verify a populated case study.
