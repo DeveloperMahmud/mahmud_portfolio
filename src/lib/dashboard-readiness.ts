@@ -18,6 +18,10 @@ export function dashboardUtcRanges(now:Date){
   };
 }
 
+function check(pass:boolean,success:string,failure:string):DashboardReadinessCheck{
+  return {pass,label:pass?success:failure};
+}
+
 /**
  * Keep readiness rules independent from the dashboard UI so the CMS reports
  * the same facts everywhere. A null pass value means the check is informative
@@ -26,27 +30,27 @@ export function dashboardUtcRanges(now:Date){
 export function dashboardReadiness(input:DashboardReadinessInput):DashboardReadinessGroup[]{
   return [
     {label:'Homepage',action:'homepage-studio',checks:[
-      {label:'Homepage Studio initialized',pass:input.homepage.initialized},
-      {label:'A published layout is live',pass:input.homepage.published},
-      {label:'Draft matches the published layout',pass:input.homepage.draftMatchesPublished}
+      check(input.homepage.initialized,'Homepage Studio initialized','Homepage Studio has not been initialized'),
+      check(input.homepage.published,'A published layout is live','No published Studio layout is live'),
+      check(input.homepage.draftMatchesPublished,'Draft matches the published layout',input.homepage.published?'The draft differs from the published layout':'Review the draft before going live')
     ]},
     {label:'Skills',action:'skills',checks:[
-      {label:'Skills and Tools have CMS entries',pass:input.skills.total>0},
-      {label:'At least one entry is visible',pass:input.skills.visible>0}
+      check(input.skills.total>0,'Skills and Tools have CMS entries','No skills or tools have been added'),
+      check(input.skills.visible>0,'At least one entry is visible','No skills or tools are visible')
     ]},
     {label:'Navigation',action:'production-navigation',checks:[
-      {label:'Production navigation is enabled',pass:input.navigation.enabled},
-      {label:'Navigation has managed links',pass:input.navigation.total>0}
+      check(input.navigation.enabled,'Production navigation is enabled','Production navigation is disabled'),
+      check(input.navigation.total>0,'Navigation has managed links','No managed navigation links')
     ]},
     {label:'SEO',action:'seo',checks:[
-      {label:'Global SEO settings exist',pass:input.seo.initialized},
-      {label:'Default title and description are set',pass:input.seo.metadataComplete},
-      {label:'Canonical origin is configured',pass:input.seo.canonicalOrigin}
+      check(input.seo.initialized,'Global SEO settings exist','Global SEO settings are missing'),
+      check(input.seo.metadataComplete,'Default title and description are set','Default title or description is missing'),
+      check(input.seo.canonicalOrigin,'Canonical origin is configured','Canonical origin is missing')
     ]},
     {label:'Projects',action:'projects',checks:[
-      {label:'At least one project is published',pass:input.projects.published>0},
-      {label:'No project drafts are waiting',pass:input.projects.drafts===0},
-      {label:'Published projects have core metadata',pass:input.projects.metadataIssues===0}
+      check(input.projects.published>0,'At least one project is published','No published projects'),
+      check(input.projects.drafts===0,'No project drafts are waiting','Project drafts are waiting for review'),
+      check(input.projects.metadataIssues===0,'Published projects have core metadata','Published projects have missing metadata')
     ]}
   ];
 }

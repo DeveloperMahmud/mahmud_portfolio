@@ -33,6 +33,14 @@ test('dashboard readiness identifies concrete CMS work without inventing a perce
   });
   const failures=groups.flatMap(group=>group.checks.filter(check=>check.pass===false).map(check=>`${group.action}:${check.label}`));
   assert.equal(failures.length,10);
+  assert.ok(failures.includes('homepage-studio:The draft differs from the published layout'));
+  assert.ok(failures.includes('production-navigation:Production navigation is disabled'));
+  assert.ok(failures.includes('seo:Canonical origin is missing'));
+  assert.ok(failures.includes('projects:Project drafts are waiting for review'));
+  const inactive=dashboardReadiness({...ready,homepage:{initialized:true,published:false,draftMatchesPublished:false}});
+  assert.deepEqual(inactive[0].checks.filter(c=>!c.pass).map(c=>c.label),[
+    'No published Studio layout is live','Review the draft before going live'
+  ]);
   assert.ok(failures.some(label=>label.startsWith('homepage-studio:')));
   assert.ok(failures.some(label=>label.startsWith('projects:')));
 });

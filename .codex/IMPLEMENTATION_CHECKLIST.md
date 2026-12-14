@@ -1,5 +1,11 @@
 # V2 Implementation Checklist
 
+## 2026-12-14 — Dashboard messages COMPLETED locally, live audit IN_PROGRESS
+
+Use only the Codex in-app browser for interactive checks per owner. Never take over native Chrome or desktop. In-app tab listing currently unavailable. Earlier authenticated Preview read confirmed 23 published projects, zero published journal entries, email unconfigured and expired backup. Page Studio loaded and QA listed 45 widget types. Homepage Studio switched tablet/mobile/desktop. No live edits. User stopped native interaction.
+
+src/lib/dashboard-readiness.ts now explains failures instead of reporting successful conditions. scripts/dashboard-readiness.test.mjs covers inactive layout and navigation, SEO and drafts. npm.cmd run build passed, node --test scripts/dashboard-readiness.test.mjs passed 4/4. node node_modules/@playwright/test/cli.js test -c playwright.admin-editors.config.mjs dashboard-preview.spec.mjs passed 27/27 on http://127.0.0.1:8811/admin.html (fixtures, auto-stop). git diff --check passed. Updated messages NOT VERIFIED on deployment. Next inspect Preview dashboard and Control Center via side browser when available. Full live widget interactions, draft persistence, provider delivery remain unverified.
+
 ## 2026-12-14 — Ask MH status COMPLETED locally, live audit BLOCKED
 
 portfolio/admin-system-controls.js and .css distinguish missing credentials from saved preference, omit unavailable editor data and align fields. tests/assistant-controls.spec.mjs covers restricted, unavailable and configured responses. Corrected helper scope after initial failures. npm.cmd run build passed, node --test scripts/assistant-controls.test.mjs passed, node node_modules/@playwright/test/cli.js test -c playwright.assistant-controls.config.mjs passed 3/3. Test-only http://127.0.0.1:8851/fixture stops automatically. Chrome screenshots test-results/assistant-{390,820,1440}.png. Desktop and mobile fixture reviewed, no overflow across three sizes. No live changes. In-app browser unavailable after reconnect and native Chrome window in use. Next reconnect signed-in Preview admin.html to verify dashboard, Page Studio, Homepage Studio, draft persistence and real provider response. Prior blockers remain.

@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## 2026-12-14 — Dashboard
+
+Failed readiness checks now describe what needs attention in Homepage, Skills, Navigation, SEO and Projects. Check scores and publication settings stay unchanged.
+
 ## 2026-12-14 — Control Center
 
 Ask MH now explains when Gemini credentials are missing and shows the saved preference separately. The editor respects restricted responses and uses a responsive form with a full-width instructions field.
