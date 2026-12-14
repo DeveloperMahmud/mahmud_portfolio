@@ -21,20 +21,25 @@
 .hero-cinematic-preview .hero-audience-links{margin-top:0}
 .hero-cinematic-preview .visual-caption,.hero-cinematic-preview .portrait-meta{display:none}
 .hero-cinematic-preview .hero-prints{
- display:flex!important;position:absolute;z-index:3;right:7%;bottom:15%;isolation:isolate;
+ display:flex!important;position:absolute;z-index:3;right:clamp(28px,6vw,110px);bottom:clamp(90px,14vh,150px);isolation:isolate;
  animation:print-drift 3.8s ease-in-out 1
+}
+.hero-cinematic-preview .hero-prints::before{
+ content:"SELECTED WORK";position:absolute;right:0;top:-32px;color:#c7cec4;
+ font:600 10px/1 "Space Grotesk",sans-serif;letter-spacing:.16em
 }
 .hero-prints button{
  width:clamp(138px,13vw,230px);padding:7px;border:1px solid #ffffff52;
- background:#f1f2eb;color:#10150e;box-shadow:0 16px 40px #0006;
- border-radius:12px;transform:rotate(-10deg);transition:transform .35s;
+ background:linear-gradient(155deg,#f8f9f3,#dfe4da);color:#10150e;
+ box-shadow:0 20px 60px #0008,0 1px 0 #fff inset;
+ border-radius:14px;transform:rotate(-8deg);transition:transform .35s ease,box-shadow .35s ease;
  cursor:pointer;text-align:left
 }
-.hero-prints button+button{margin-left:-2.5vw;transform:translateY(12%) rotate(9deg);background:var(--lime)}
+.hero-prints button+button{margin-left:-2.3vw;transform:translateY(13%) rotate(7deg);background:linear-gradient(145deg,#d4ff64,var(--lime))}
 .hero-prints img{width:100%;aspect-ratio:1.45;display:block;object-fit:cover;border-radius:7px}
-.hero-prints span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700;padding:9px 4px 3px}
+.hero-prints span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700;padding:10px 5px 4px;letter-spacing:-.01em}
 .hero-prints span::before{content:"↗";float:right;margin-left:6px}
-.hero-prints button:is(:hover,:focus-visible){transform:translateY(-14%) rotate(0);z-index:2}
+.hero-prints button:is(:hover,:focus-visible){transform:translateY(-14%) rotate(0);z-index:2;box-shadow:0 28px 80px #000a,0 0 0 2px var(--lime)}
 .hero-prints:is(:hover,:focus-within){animation-play-state:paused}
 @keyframes print-drift{50%{translate:0 -9px}}
 @media(max-width:950px){
@@ -49,7 +54,27 @@
  .hero-cinematic-preview .hero-bottom .actions .button{width:auto;flex:1;padding:15px 6px;font-size:10px;text-align:center}
  .hero-cinematic-preview .hero-bottom .actions{width:min(100%,390px)}
  .hero.hero-cinematic-preview .hero-prints{margin:26px auto 30px}
+ .hero-cinematic-preview .hero-prints::before{top:-24px;right:4px}
  .hero-cinematic-preview .hero-footer{display:none}
+}
+@media(max-width:800px){
+ .hero.hero-cinematic-preview .hero-prints{
+  align-self:center;justify-content:center;width:min(100%,330px);
+  margin:32px auto 16px;padding:0 10px
+ }
+ .hero-prints button{width:min(42vw,156px);border-radius:13px}
+ .hero-prints button+button{margin-left:-18px;transform:translateY(12%) rotate(6deg)}
+ .hero-cinematic-preview .hero-copy .hero-title{margin-bottom:16px}
+ .hero-cinematic-preview .hero-copy .hero-typewriter{min-height:1.9em;line-height:.97}
+ .hero-cinematic-preview .hero-bottom p{font-size:clamp(15px,4.2vw,18px);line-height:1.45}
+}
+@media(max-width:420px){
+ .hero-cinematic-preview .hero-copy .hero-index{margin-bottom:14px}
+ .hero-cinematic-preview .hero-copy .hero-title{letter-spacing:-.065em}
+ .hero-cinematic-preview .hero-copy .hero-typewriter{font-size:clamp(26px,7.5vw,34px)}
+ .hero-cinematic-preview .hero-bottom .actions .button{min-height:46px}
+ .hero-cinematic-preview .hero-audience-links{gap:2px 14px}
+ .hero-cinematic-preview .hero-audience-links a{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){
  .hero .hero-prints,.hero-prints button{animation:none;transition:none}

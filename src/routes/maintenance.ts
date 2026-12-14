@@ -14,6 +14,7 @@ import { presentationConfigSchema } from '../lib/presentation.js';
 import { isDeepStrictEqual } from 'node:util';
 import { HOMEPAGE_STUDIO_KEY, parseHomepageStudioState } from '../lib/homepage-studio.js';
 import { storageConfigured } from "../lib/storage.js";
+import { storedBackupHealth } from '../lib/backup-restore.js';
 import { dashboardReadiness, dashboardUtcRanges } from '../lib/dashboard-readiness.js';
 
 const router=Router(); router.use(requireAuth);
@@ -63,7 +64,7 @@ router.get('/dashboard', async (_req, res) => {
   const emailConfigured = Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL && (process.env.INQUIRY_NOTIFICATION_EMAIL || settings?.inquiryRecipientEmail || settings?.email));
   const externalStorageConfigured = storageConfigured() || Boolean(process.env.GITHUB_TOKEN && process.env.GITHUB_OWNER && process.env.GITHUB_REPO);
   const backupExpired = Boolean(backup?.expiresAt && backup.expiresAt <= now);
-  const backupRecent = Boolean(backup?.completedAt && now.getTime()-backup.completedAt.getTime()<=30*86400000 && !backupExpired);
+  const backupRecent = storedBackupHealth(backup,now).status==='HEALTHY';
   function galleryRows(rows: Array<{title:string;gallery:unknown}>,kind:string){
     return rows.map(row=>{
       const images=(Array.isArray(row.gallery)?row.gallery:[]).flatMap(item=>{
@@ -94,7 +95,7 @@ router.get('/dashboard', async (_req, res) => {
       storage: externalStorageConfigured ? 'External storage configured' : 'Local storage',
       email: emailConfigured,
       backup,
-      whatsapp: Boolean(whatsapp && whatsapp.enabled !== false && /^\d{7,15}$/.test(String(whatsapp.phoneNumber || '').replace(/\D/g,''))),
+      whatsapp: Boolean(whatsapp && whatsapp.enabled !== false && /^[1-9]\d{6,14}$/.test(String(whatsapp.phoneNumber || '').replace(/\D/g,''))),
       homepage: state?.updatedAt && !isDeepStrictEqual(state.draft,state.published) ? 'Draft changes' : state?.live && state.published ? 'Published' : 'Default layout',
       skills:skills.length,
       navigation:featureFlags.productionNavigation ? navigation.length : 0,

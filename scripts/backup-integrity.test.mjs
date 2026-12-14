@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {backupManifestErrors,storedBackupHealth} from '../dist/src/lib/backup-restore.js';
+
+const now=new Date('2026-12-14T12:00:00.000Z');
+
+test('stored backup health requires a current completed checksummed export',()=>{
+  const current={completedAt:new Date('2026-12-13T12:00:00.000Z'),expiresAt:new Date('2027-01-13T12:00:00.000Z'),checksum:'sha256'};
+  assert.deepEqual(storedBackupHealth(current,now),{status:'HEALTHY',reason:'CURRENT'});
+  assert.deepEqual(storedBackupHealth({...current,expiresAt:now},now),{status:'DEGRADED',reason:'EXPIRED'});
+  assert.deepEqual(storedBackupHealth({...current,expiresAt:null,completedAt:new Date('2026-11-01T00:00:00.000Z')},now),{status:'DEGRADED',reason:'STALE'});
+  assert.deepEqual(storedBackupHealth({...current,checksum:''},now),{status:'DEGRADED',reason:'MISSING_CHECKSUM'});
+  assert.deepEqual(storedBackupHealth(null,now),{status:'UNKNOWN',reason:'MISSING'});
+});
+
+test('backup manifest validation detects count, privacy and media inconsistencies',()=>{
+  const body={manifest:{createdAt:'2026-12-14T00:00:00.000Z',includedSections:['projects','content','media'],recordCounts:{projects:1,content:0,media:1},includesPrivateData:false,mediaManifestIncluded:true,mediaFilesIncluded:false},data:{projects:[{id:'p1'}],content:[],media:[{id:'m1'}]},mediaManifest:[{id:'m1'}]};
+  assert.deepEqual(backupManifestErrors(body),[]);
+  assert.match(backupManifestErrors({...body,manifest:{...body.manifest,recordCounts:{...body.manifest.recordCounts,projects:2}}}).join(' '),/projects/);
+  assert.match(backupManifestErrors({...body,data:{...body.data,inquiries:[]}}).join(' '),/not declared/);
+  assert.match(backupManifestErrors({...body,mediaManifest:[]}).join(' '),/Media manifest count/);
+});

@@ -181,7 +181,7 @@ test('admin navigation remains discoverable and keyboard accessible on mobile',a
   assert.match(runtime,/id=\"adminMenuToggle\"/);
   assert.match(runtime,/aria-controls=\"adminSidebar\"/);
   assert.match(runtime,/admin-mobile-nav\.css/);
-  assert.match(html,/admin\.js\?v=20261211-slider-editor/);
+  assert.match(html,/admin\.js\?v=20261214-fit-preview/);
   assert.match(runtime,/admin-mobile-nav\.css\?v=20261102-1/);
   assert.match(css,/@media\(max-width:1050px\)/);
   assert.match(css,/body\.admin-menu-open \.admin-sidebar\{transform:translateX\(0\)/);
@@ -207,7 +207,7 @@ test('admin destinations use delegated navigation and versioned shell assets',as
   assert.match(runtime,/#admin-/);
   assert.match(runtime,/function openInitialAdminTab\(attempt=0\)/);
   assert.doesNotMatch(runtime,/\$\$\('\.tab'\)\.forEach\(t=>t\.onclick/);
-  assert.match(html,/admin\.js\?v=20261211-slider-editor/);
+  assert.match(html,/admin\.js\?v=20261214-fit-preview/);
   assert.match(html,/admin-page-studio\.js\?v=20261211-workspace-1/);
   assert.match(await read('portfolio/admin-page-studio.js'),/20261127-settings-appearance-1/);
   assert.match(html,/admin-navigation-runtime\.js\?v=20261027-4/);
@@ -467,7 +467,7 @@ test('project and journal workspaces open on their libraries and reveal editors 
   assert.match(styles,/#projectsTab>section:first-child,#contentTab>section:first-child\{display:none\}/);
   assert.match(styles,/\.is-editor-open>section:first-child/);
   assert.match(styles,/\.is-editor-open>section:nth-child\(2\)/);
-  assert.match(html,/admin\.js\?v=20261211-slider-editor/);
+  assert.match(html,/admin\.js\?v=20261214-fit-preview/);
   assert.match(html,/styles\.css\?v=20261114-analytics-hero-2/);
 });
 
@@ -576,7 +576,7 @@ test('preview homepage uses a capsule navigation and CMS-compatible full-bleed h
   ]);
   assert.match(html,/class="hero hero-cinematic-preview"/);
   assert.match(html,/assets\/hero-portrait\.png/);
-  assert.match(html,/homepage-cinematic-preview\.css\?v=20261114-scrollbar-1/);
+  assert.match(html,/homepage-cinematic-preview\.css\?v=20261214-hero/);
   assert.match(styles,/border-radius:\s*999px/);
   assert.match(styles,/\.hero-cinematic-preview \.hero-visual\s*\{[\s\S]*?position:\s*absolute/);
   assert.match(styles,/\.hero-cinematic-preview \.hero-visual img[\s\S]*?object-fit:\s*cover/);

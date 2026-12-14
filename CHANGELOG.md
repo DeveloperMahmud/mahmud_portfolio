@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## 2026-12-14 — Recovery, media and homepage
+
+- Check backup age, expiry and manifest consistency. Scan media references including Homepage Studio once per request and show active and trash counts separately.
+- Suppress invalid WhatsApp destinations beginning with zero. Use a country code in CMS settings.
+- Tighten mobile hero spacing and update interactive project cards.
+
 ## 2026-12-14 — Slider Control
 
 Stacked slider previews adapt to the space in the editor so both arrow controls stay reachable on narrow screens in all three preview modes.
