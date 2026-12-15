@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>Client Portal Manager</title><link rel="stylesheet" href="/client-portal-admin.css"></head>
+<body><main class="portal-admin">
+  <header><a href="/admin.html#admin-dashboard">← CMS dashboard</a><span>CLIENT RELATIONSHIPS</span><h1>Portal manager.</h1><p>Create a private review workspace, publish progress and share time-limited access.</p></header>
+  <section class="portal-grid">
+    <aside><form data-create><h2>New workspace</h2><label>Workspace title<input name="title" required maxlength="140"></label><label>Project<select name="projectId"><option value="">No linked project</option></select></label><button>Create workspace</button></form><nav data-list aria-label="Client portals"></nav></aside>
+    <article data-detail hidden>
+      <div class="portal-heading"><div><span data-state></span><h2 data-title></h2></div><button data-close type="button">Close portal</button></div>
+      <form data-progress><h3>Client-visible progress</h3><div class="two"><label>Phase<select name="phase"><option value="PLANNING">Planning</option><option value="IN_PROGRESS">In progress</option><option value="CLIENT_REVIEW">Client review</option><option value="DELIVERY">Delivery</option><option value="COMPLETE">Complete</option></select></label><label>Progress<input name="progress" type="number" min="0" max="100" required></label></div><label>Summary<textarea name="summary" maxlength="1000" rows="4"></textarea></label><div class="section-head"><h3>Milestones</h3><button data-add-milestone type="button">+ Add milestone</button></div><div data-milestones></div><button>Save progress</button></form>
+      <section><h3>Add a review version</h3><form data-version><div class="two"><label>Label<input name="label" required maxlength="120"></label><label>Media asset<select name="mediaId" required><option value="">Choose a public asset</option></select></label></div><label>Version note<textarea name="note" maxlength="1200"></textarea></label><button>Add immutable version</button></form><div data-versions></div></section>
+      <section><h3>Create private access</h3><form data-token><div class="two"><label>Label<input name="label" maxlength="80" placeholder="Client / stakeholder"></label><label>Expires in days<input name="expiresInDays" type="number" min="1" max="30" value="7"></label></div><label><input name="canComment" type="checkbox" checked> Can comment</label><label><input name="canDecide" type="checkbox"> Can approve/request changes</label><button>Create access link</button></form><output data-share></output><div data-tokens></div></section>
+    </article>
+  </section><p data-message role="status"></p>
+</main><script src="/client-portal-admin.js" defer></script></body></html>

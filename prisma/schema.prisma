@@ -704,6 +704,7 @@ model ReviewWorkspace {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   closedAt    DateTime?
+  portalConfig Json     @default("{}")
   versions    ReviewVersion[]
   tokens      ReviewAccessToken[]
   comments    ReviewComment[]

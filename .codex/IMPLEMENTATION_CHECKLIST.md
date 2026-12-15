@@ -1,5 +1,22 @@
 # V2 Implementation Checklist
 
+## 2026-12-15 — Preview integration 09–15 TESTED, release IN_PROGRESS
+
+- 09 · PostgreSQL 127.0.0.1:55892, 28 migrations, node test-results/pg-qa/integration.mjs passed 52 checks (integration-report.json), pg_ctl stopped. Login and Viewer enforcement, both Studio publish paths, backup validation/SKIP_EXISTING, manual and repeated scheduled storage, portal persistence and closed-state rejection passed. No live restore/publish.
+- 10–11 · src/app.ts and routes/seo, admin-insights, index and hero WebP. Sitemap excludes foreign origins, preview indexing blocked, Search Console query report and inspection for four section URLs. Static asset CDN header, 150458-byte portrait, function CPU and RAM samples. Google responses, cache hits and host-wide load NOT VERIFIED.
+- 12–13 · CMS AI selected-field consent, review-before-apply and provider fallback fixtures. Client portal progress, migration 0028, review DTO, links and role boundaries. No external prompts or client messages.
+- 14–15 · scheduled-care, operations, vercel.json and .env.example, daily protected CMS recovery plus incident counts, analytics first observed session attribution. Same database, excludes media binaries, review workspaces and inquiries. Production schedule, email and actual secondary key NOT VERIFIED.
+- npm run release:check passed with schema-only local URL. node --test --test-concurrency=2 scripts/*.test.mjs passed 322/322 after correcting portableSnapshot export placement for the test harness. Playwright admin-editors 47 passed, site 82 passed (2 desktop-only skips), client-portal 4 passed. Static browser fixtures http://127.0.0.1:8811/admin.html (390/1440 insights, test-results/insights-390.png and insights-1440.png), http://127.0.0.1:8832/ (390/820/1440), http://127.0.0.1:8801/client-portal-admin.html and /creative-review.html (390/1440). Rerun with node node_modules/@playwright/test/cli.js test -c playwright.<name>.config.mjs --output test-results/<name>. Servers stop with tests. No live Google inspection UI result verified.
+- Next push preview only and check GitHub, Vercel and signed-in side browser. Main awaits separate approval.
+
+## 2026-12-15 — Phases 09–15 IN_PROGRESS
+
+Signed-in preview a5504b2 dashboard, SEO, media and recovery opened. Backup expired, email unconfigured. Isolated loopback PostgreSQL 55892 migrations through 0028 and test-results/pg-qa/qa.mjs passed 40 checks including login, Page and Homepage Studio save/publish, Viewer restrictions, export, validation and SKIP_EXISTING restore. Cluster stopped. Portal schema/routes and creative-review, CMS AI, scheduled-care and admin integration in progress. Next finish conversion and search reports, image delivery, tests and preview verification. No live publish or restore.
+
+## 2026-12-15 — Phase 09 preview deployed a5504b2
+
+git ls-remote confirmed a5504b2a072a7f94c17d6b413a7ac837b69e7c00 on codex/preview-2026-12-04. GitHub status API reported Vercel success AqfApGBmKNTE6AWySsmVEnS8oq1J. No main changes. Release remains IN_PROGRESS. Next check signed-in preview dashboard, media and role access via side browser when available, rehearse migrations and restore with an isolated PostgreSQL copy, verify inquiry delivery after deferred email configuration. No live writes or automatic release.
+
 ## 2026-12-15 — Phase 09 local release checks TESTED
 
 src/lib/backup-restore.ts and src/routes/operations.ts now hash recursively sorted JSON object keys, preserve array order, accept original v2 file checksums and reject malformed collections. Updated docs/operations-release-guide.md, scripts/backup-integrity.test.mjs and scripts/backup-roundtrip.test.mjs. Isolated fixture covers export, validation, SKIP_EXISTING, pre-restore download, simulated JSONB reorder and tamper rejection. Legacy copies already reordered without their original serialization cannot be verified automatically. No DB writes or migrations.

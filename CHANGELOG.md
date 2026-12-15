@@ -1,5 +1,14 @@
 # Portfolio release history
 
+## 2026-12-15 — CMS operations, insights and client progress
+
+- In Projects and Journal, choose one field, consent to Gemini processing and review its suggestion before applying. Save manually.
+- Open Client portal under Client relationships. Set progress and milestones, attach public-safe work and share a revocable review link. Requires migration 0028. Linked media is not confidential storage.
+- Analytics now groups inquiry conversion by first observed source and landing page within the period. Earlier referrals are not backfilled. SEO includes top queries, impression-weighted position and Google URL inspection for main public sections when connected.
+- Reduced homepage portrait transfer size and added a CDN policy for static assets. System Health reports process measurements, not total server utilization.
+- Backup offers a manual CMS recovery copy. Production schedule runs daily at 20:15 UTC with CRON_SECRET (24+ random characters) and backup export enabled. Default retention 30 days. Keep independent off-site database and media backups. Recovery copies exclude uploaded binaries, client review records and inquiries.
+- For incident counts by email configure ERROR_MONITORING_ENABLED=true, OPS_ALERT_EMAIL, RESEND_API_KEY, RESEND_FROM_EMAIL and enable email notifications. Preview rejects scheduled jobs.
+
 ## 2026-12-15 — Release audit and backup integrity
 
 - Stabilize new v2 backup checksums across JSON object key reordering. Preserve original export validation and detect modified values or gallery order.

@@ -267,3 +267,20 @@ for(const width of [390,1440])test('bulk media notice reflects server decisions 
   await expect(page.locator('#toast')).toHaveCSS('opacity','1');
   await page.locator('#toast').screenshot({path:info.outputPath('notice.png')});
 });
+
+for(const width of [390,1440])test('editor tools and conversion breakdown '+width,async({page})=>{
+  await openSettings(page,width);
+  await expect(page.locator('[data-cms-ai]')).toHaveCount(2);
+  await expect(page.locator('#clientPortalLink')).toHaveAttribute('href','/client-portal-admin.html');
+  await page.evaluate(()=>{
+    const row={label:'/work/<img>',sessions:4,starts:2,converted:1};
+    window.dispatchEvent(new CustomEvent('cms:conversions',{detail:{sources:[{...row,label:'SEARCH'}],landings:[row]}}));
+    document.querySelector('#maintenanceTab').prepend(document.querySelector('#sessionResults'));
+  });
+  const section=page.locator('#sessionResults');
+  await expect(section).toBeVisible();
+  await expect(section).toContainText('25.0%');
+  await expect(section.locator('img')).toHaveCount(0);
+  expect(await section.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await section.screenshot({path:'test-results/insights-'+width+'.png'});
+});

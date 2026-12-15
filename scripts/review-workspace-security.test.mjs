@@ -10,6 +10,21 @@ test('review schema separates immutable versions, access, comments and decisions
   assert.match(schema,/tokenHash\s+String\s+@unique/);
   assert.match(schema,/expiresAt\s+DateTime/);
   assert.match(schema,/revokedAt\s+DateTime\?/);
+  assert.match(schema,/portalConfig\s+Json\s+@default\("\{\}"\)/);
+});
+
+test('client portal progress is additive, validated and editable only while open',async()=>{
+  const [migration,contract,admin]=await Promise.all([
+    read('prisma/migrations/0028_client_portal_progress/migration.sql'),
+    read('src/lib/client-portal.ts'),
+    read('src/routes/review-workspaces.ts')
+  ]);
+  assert.match(migration,/ADD COLUMN "portalConfig" JSONB NOT NULL DEFAULT '\{\}'::jsonb/);
+  assert.match(contract,/progress:z\.number\(\)\.int\(\)\.min\(0\)\.max\(100\)/);
+  assert.match(contract,/milestones:z\.array\(portalMilestoneSchema\)\.max\(30\)/);
+  assert.match(admin,/router\.patch\('\/:id\/portal'/);
+  assert.match(admin,/existing\.status!=='OPEN'/);
+  assert.match(admin,/CLIENT_PORTAL_PROGRESS_UPDATED/);
 });
 
 test('raw token is exchanged for a strict HttpOnly scoped session',async()=>{
@@ -21,10 +36,24 @@ test('raw token is exchanged for a strict HttpOnly scoped session',async()=>{
 
 test('public DTO is redacted and decisions bind to an existing workspace version',async()=>{
   const route=await read('src/routes/public-reviews.ts');
-  assert.match(route,/select:\{id:true,title:true,status:true,updatedAt:true,versions:/);
+  assert.match(route,/select:\{id:true,title:true,status:true,updatedAt:true,portalConfig:true,versions:/);
   assert.doesNotMatch(route,/select:\{[^}]*tokenHash:true/);
   assert.match(route,/id:parsed\.data\.versionId,workspaceId:access\.token\.workspaceId/);
   assert.match(route,/canDecide/);assert.match(route,/canComment/);
+});
+
+test('portal UI exposes only API-backed progress and preserves token hygiene',async()=>{
+  const [publicClient,publicHtml,manager]=await Promise.all([
+    read('portfolio/creative-review.js'),
+    read('portfolio/creative-review.html'),
+    read('portfolio/client-portal-admin.js')
+  ]);
+  assert.match(publicHtml,/data-progress-panel/);
+  assert.match(publicClient,/renderProgress\(workspace\.portalConfig\)/);
+  assert.match(publicClient,/textContent=item\.label/);
+  assert.match(manager,/\/admin\/review-workspaces\/'\+active\.id\+'\/portal/);
+  assert.match(manager,/\/admin\/review-workspaces\/'\+active\.id\+'\/tokens/);
+  assert.doesNotMatch(manager,/tokenHash/);
 });
 
 test('review delivery is public-media-only and public routes set privacy headers',async()=>{

@@ -74,6 +74,8 @@ router.get('/health',async(_req,res)=>{
     {service:'Image weight',status:heavy===null?'UNKNOWN':heavy?'DEGRADED':'HEALTHY',message:heavy===null?'Media counts unavailable.':`${heavy} library images above 2 MiB. Review originals and delivery sizes in Media.`},
     {service:'Project SEO',status:missing===null?'UNKNOWN':missing?'DEGRADED':'HEALTHY',message:missing===null?'Project counts unavailable.':`${missing} public projects without a custom search description.`}
   );
+  const {operationsReadiness}=await import('../lib/scheduled-care.js');
+  checks.push(...operationsReadiness());
   res.json({checks,checkedAt,release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||null,deployment:process.env.VERCEL_ENV||null});
 });
 
@@ -90,6 +92,10 @@ router.get('/backups',async(_req,res)=>{
   res.json({backups});
 });
 router.get('/backups/:id/download',async(req,res)=>{const row=await db.backupRecord.findUnique({where:{id:req.params.id}});if(!row?.payload)return res.status(404).json({error:'Stored recovery payload is unavailable.'});if(row.expiresAt&&row.expiresAt<new Date())return res.status(410).json({error:'Stored recovery payload has expired.'});res.setHeader('Content-Type','application/json');res.setHeader('Content-Disposition',`attachment; filename="pre-restore-${row.createdAt.toISOString().replace(/[:.]/g,'-')}.json"`);res.send(JSON.stringify(row.payload,null,2));});
+router.post('/backups/store',async(_req,res)=>{
+  const {storeRecovery}=await import('../lib/scheduled-care.js');
+  res.set('Cache-Control','no-store').json(await storeRecovery(portableSnapshot,false));
+});
 router.post('/backups/export',async(req,res)=>{
   if(!await featureEnabled('backupExport'))return res.status(503).json({error:'Backup export is disabled in Control Center.'});
   const p=z.object({includePrivateData:z.boolean().default(false),confirmation:z.string().optional()}).safeParse(req.body||{});if(!p.success)return res.status(400).json({error:'Invalid export request.'});
@@ -198,4 +204,5 @@ router.get('/publish-checklist',async(_req,res)=>{const [projects,content]=await
 router.get('/accessibility',async(_req,res)=>{const files=['index.html','work.html','project.html','blog.html','share.html','admin.html','preview.html'];const issues:any[]=[];for(const file of files){const html=await fs.readFile(path.join(frontend,file),'utf8').catch(()=>'');if(!html){issues.push({page:file,severity:'ERROR',code:'MISSING_PAGE',message:'Page file is missing.'});continue}if(!/<html[^>]+lang=/i.test(html))issues.push({page:file,severity:'ERROR',code:'LANG',message:'Document language is missing.'});const ids=[...html.matchAll(/\sid=["']([^"']+)["']/gi)].map(x=>x[1]);for(const id of new Set(ids))if(ids.filter(x=>x===id).length>1)issues.push({page:file,severity:'WARNING',code:'DUPLICATE_ID',message:`Duplicate id: ${id}`});if(!/<h1[\s>]/i.test(html))issues.push({page:file,severity:'WARNING',code:'H1',message:'No static H1 detected; confirm runtime output.'});for(const img of html.matchAll(/<img\b[^>]*>/gi))if(!/\salt=/i.test(img[0]))issues.push({page:file,severity:'ERROR',code:'IMAGE_ALT',message:'Image is missing an alt attribute.'});}const media=await db.media.findMany({where:{deletedAt:null,decorative:false,OR:[{alt:null},{alt:''}]},take:100,select:{id:true,filename:true}});for(const m of media)issues.push({page:'Media Library',resourceId:m.id,severity:'ERROR',code:'MEDIA_ALT',message:`${m.filename} needs alternative text or decorative status.`});res.json({issues,summary:{errors:issues.filter(x=>x.severity==='ERROR').length,warnings:issues.filter(x=>x.severity==='WARNING').length},manualReview:['Keyboard-only use','Visible focus','200% zoom','Screen-reader smoke test','Touch targets','Reduced motion','Status announcements','Color-independent states'],notice:'Automated checks do not prove WCAG conformance. Manual review is required.',target:'WCAG 2.2 AA'});});
 router.get('/release',async(_req,res)=>res.json({checks:[{name:'Dependency install',command:'npm ci',required:true},{name:'Prisma generation',command:'npx prisma generate',required:true},{name:'Typecheck',command:'npm run typecheck',required:true},{name:'Production build',command:'npm run build',required:true},{name:'Migration deployment',command:'npx prisma migrate deploy',required:true},{name:'Read-only smoke tests',command:'npm run test:smoke',required:true}],environment:{required:{DATABASE_URL:Boolean(process.env.DATABASE_URL),JWT_SECRET:Boolean(process.env.JWT_SECRET)},optional:{ERROR_MONITORING_ENABLED:process.env.ERROR_MONITORING_ENABLED==='true',SENTRY_DSN:Boolean(process.env.SENTRY_DSN),RESEND:Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL),INDEXNOW:Boolean(process.env.INDEXNOW_KEY),SEARCH_CONSOLE:Boolean(process.env.GOOGLE_SEARCH_CONSOLE_CLIENT_ID)},release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||null},rollbackWarning:'Application code can be rolled back independently. Database changes may require a provider restore or forward-fix; never use migrate reset in production.'}));
 
+export {portableSnapshot};
 export default router;

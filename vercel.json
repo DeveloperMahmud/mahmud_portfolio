@@ -9,6 +9,7 @@
       "maxDuration": 60
     }
   },
+  "crons": [{"path":"/api/cron/daily-care","schedule":"15 20 * * *"}],
   "rewrites": [
     {
       "source": "/(.*)",

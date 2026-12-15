@@ -16,6 +16,7 @@ const eventSchema = z.object({
   eventType: z.enum(eventTypes),
   path: z.string().min(1).max(500),
   pageTitle: z.string().max(180).optional(),
+  entryHost:z.string().max(253).regex(/^[a-z0-9.-]*$/i).optional(),
   projectId: z.string().max(80).optional(),
   visitorId: z.string().min(16).max(128),
   sessionId: z.string().min(16).max(128),
@@ -30,12 +31,12 @@ const eventSchema = z.object({
 async function enabled() { return (process.env.ANALYTICS_SALT?.trim().length || 0) >= 16 && await featureEnabled('analytics'); }
 function localHost(req: Request) { return ['localhost','127.0.0.1','::1'].includes(req.hostname.toLowerCase()); }
 function normalizePath(value: string) { try { const url=new URL(value,'https://portfolio.local'); return (`/${url.pathname}`).replace(/\/{2,}/g,'/').replace(/\/$/,'') || '/'; } catch { return '/'; } }
-function excludedPath(path: string) { return path.startsWith('/admin') || path.startsWith('/api') || path.startsWith('/health') || path.startsWith('/share/'); }
+function excludedPath(path: string) { return /^\/(creative-review|client-portal-admin|preview)([./]|$)/i.test(path) || path.startsWith('/admin') || path.startsWith('/api') || path.startsWith('/health') || path.startsWith('/share/'); }
 function hash(value: string) { return createHash('sha256').update(`${process.env.ANALYTICS_SALT}:${value}`).digest('hex'); }
 function device(ua: string) { return /tablet|ipad/i.test(ua) ? 'TABLET' : /mobile|android|iphone/i.test(ua) ? 'MOBILE' : 'DESKTOP'; }
 function bot(ua: string) { return /bot|crawler|spider|headless|preview|lighthouse|uptime|monitor|facebookexternalhit|slurp/i.test(ua); }
 function referrer(req: Request) { try { const value=req.get('referer'); return value ? new URL(value).hostname.toLowerCase().replace(/^www\./,'').slice(0,180) : null; } catch { return null; } }
-function source(host: string | null) { if(!host)return 'DIRECT'; if(/google|bing|duckduckgo|yahoo/.test(host))return 'SEARCH'; if(/linkedin|behance|dribbble|instagram|facebook|x\.com|twitter/.test(host))return 'SOCIAL'; return 'REFERRAL'; }
+import {classifySource,sessionConversions} from '../lib/session-conversions.js';
 
 publicAnalytics.get('/config', async(req,res)=>res.json({enabled:await enabled() && (!localHost(req) || process.env.ANALYTICS_TRACK_LOCAL === 'true'),respectDnt:true}));
 publicAnalytics.post('/events', async (req,res) => {
@@ -51,10 +52,11 @@ publicAnalytics.post('/events', async (req,res) => {
   if(excludedPath(path)) return res.status(202).json({ok:true,tracked:false,reason:'excluded'});
   let projectId:string|undefined;
   if(parsed.data.projectId){const exists=await db.project.findUnique({where:{id:parsed.data.projectId},select:{id:true}});projectId=exists?.id;}
-  const host=referrer(req);
+  const ref=(parsed.data.entryHost??referrer(req))?.toLowerCase().replace(/^www\./,'');
+  const host=ref && ref!==req.hostname.toLowerCase().replace(/^www\./,'') ? ref.slice(0,180):null;
   const country=(req.get('x-vercel-ip-country')||req.get('cf-ipcountry')||'').toUpperCase();
   const metadata={...(parsed.data.ctaId?{ctaId:parsed.data.ctaId}:{}),...(parsed.data.targetType?{targetType:parsed.data.targetType}:{}),...(parsed.data.sourceContext?{sourceContext:parsed.data.sourceContext}:{}),...(parsed.data.presentationStep?{presentationStep:parsed.data.presentationStep}:{}),...(parsed.data.projectCount!==undefined?{projectCount:parsed.data.projectCount}:{})};
-  await db.analyticsEvent.create({data:{eventType:parsed.data.eventType,path,normalizedPath:path,pageTitle:parsed.data.pageTitle||null,projectId,visitorHash:hash(parsed.data.visitorId),sessionHash:hash(parsed.data.sessionId),referrerHost:host,source:source(host),deviceType:device(ua),countryCode:/^[A-Z]{2}$/.test(country)?country:null,engagementMs:parsed.data.engagementMs||0,metadata:metadata as Prisma.InputJsonValue}});
+  await db.analyticsEvent.create({data:{eventType:parsed.data.eventType,path,normalizedPath:path,pageTitle:parsed.data.pageTitle||null,projectId,visitorHash:hash(parsed.data.visitorId),sessionHash:hash(parsed.data.sessionId),referrerHost:host,source:classifySource(host),deviceType:device(ua),countryCode:/^[A-Z]{2}$/.test(country)?country:null,engagementMs:parsed.data.engagementMs||0,metadata:metadata as Prisma.InputJsonValue}});
   res.status(202).json({ok:true,tracked:true});
 });
 
@@ -82,7 +84,7 @@ async function report(query:unknown){
   const projectGroups=new Map<string,{projectId:string;title:string;slug:string;views:number;visitors:Set<string>;engagement:number;inquiryAssists:number}>();for(const row of current.filter(x=>x.projectId)){const key=row.projectId!;const item=projectGroups.get(key)||{projectId:key,title:row.project?.title||'Deleted project',slug:row.project?.slug||'',views:0,visitors:new Set(),engagement:0,inquiryAssists:0};if(row.eventType==='project_view')item.views++;if(row.visitorHash)item.visitors.add(row.visitorHash);item.engagement+=row.engagementMs;if(row.eventType==='inquiry_submit_success')item.inquiryAssists++;projectGroups.set(key,item)}
   const projects=[...projectGroups.values()].sort((a,b)=>b.views-a.views).slice(0,25).map(x=>({...x,visitors:x.visitors.size,avgEngagementMs:x.views?Math.round(x.engagement/x.views):0}));
   const statusCount=Object.fromEntries(statuses.map(x=>[x.status,x._count._all]));
-  return{enabled:true,partial,range:{from:r.from.toISOString(),to:r.to.toISOString(),timezone:'UTC'},overview:currentSummary,comparisons,timeseries,projects,pages:groups(x=>x.normalizedPath,x=>x.eventType==='page_view'),events:groups(x=>x.eventType),referrers:groups(x=>x.referrerHost),sources:groups(x=>x.source),devices:groups(x=>x.deviceType),countries:groups(x=>x.countryCode),inquiryIntents:[...intentCounts].map(([intent,count])=>({intent,count})).sort((a,b)=>b.count-a.count),funnel:{contactViews:current.filter(x=>x.eventType==='contact_view').length,formStarts:current.filter(x=>x.eventType==='form_start').length,submissions:inquiries,qualified:statusCount.QUALIFIED||0,won:statusCount.WON||0}};
+  return{enabled:true,partial,conversions:sessionConversions(current),range:{from:r.from.toISOString(),to:r.to.toISOString(),timezone:'UTC'},overview:currentSummary,comparisons,timeseries,projects,pages:groups(x=>x.normalizedPath,x=>x.eventType==='page_view'),events:groups(x=>x.eventType),referrers:groups(x=>x.referrerHost),sources:groups(x=>x.source),devices:groups(x=>x.deviceType),countries:groups(x=>x.countryCode),inquiryIntents:[...intentCounts].map(([intent,count])=>({intent,count})).sort((a,b)=>b.count-a.count),funnel:{contactViews:current.filter(x=>x.eventType==='contact_view').length,formStarts:current.filter(x=>x.eventType==='form_start').length,submissions:inquiries,qualified:statusCount.QUALIFIED||0,won:statusCount.WON||0}};
 }
 
 adminAnalytics.get('/report',async(req,res)=>{if(!await enabled())return res.json({enabled:false,reason:'Enable Analytics in Control Center and configure a 16+ character ANALYTICS_SALT.'});try{res.json(await report(req.query))}catch(e){res.status(400).json({error:e instanceof Error?e.message:'Invalid analytics request'})}});

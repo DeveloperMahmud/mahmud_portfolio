@@ -3,7 +3,7 @@ import { db } from './db.js';
 
 const readMethod=(method:string)=>['GET','HEAD','OPTIONS'].includes(method);
 const readScopes:Record<string,RegExp[]>={
-  EDITOR:[
+  EDITOR:[/^\/ai-content(?:\/|$)/,
     /^\/(?:projects|content|brands|media|import|export)(?:\/|$)/,
     /^\/maintenance\/(?:settings|brand-assets|homepage)(?:\/|$)/,
     /^\/creative-tools(?:\/|$)/,
@@ -12,7 +12,7 @@ const readScopes:Record<string,RegExp[]>={
     /^\/seo(?:\/|$)/,
     /^\/operations\/(?:revisions|trash|previews|media\/maintenance)(?:\/|$)/
   ],
-  WRITER:[/^\/(?:projects|content|brands)(?:\/|$)/],
+  WRITER:[/^\/ai-content(?:\/|$)/,/^\/(?:projects|content|brands)(?:\/|$)/],
   MODERATOR:[
     /^\/(?:projects|content|brands)(?:\/|$)/,
     /^\/maintenance(?:\/|$)/,
@@ -27,7 +27,7 @@ const readScopes:Record<string,RegExp[]>={
     ,/^\/review-workspaces(?:\/|$)/
   ]
 };
-const editorWriteScopes=[
+const editorWriteScopes=[/^\/ai-content(?:\/|$)/,
   /^\/(?:projects|content|brands|media|import)(?:\/|$)/,
   /^\/maintenance\/(?:brand-assets|homepage|testimonials|reviews|recruiter-profile|studio-profile|presentation-profile)(?:\/|$)/,
   /^\/creative-tools(?:\/|$)/,
@@ -51,6 +51,7 @@ export async function enforceAdminAccess(req:Request,res:Response,next:NextFunct
     if(readMethod(req.method))return mayRead(user.role,path)?next():res.status(403).json({error:'This account cannot view that CMS area.'});
     if(user.role==='VIEWER')return res.status(403).json({error:'Viewer accounts have read-only access.'});
     if(user.role==='WRITER'){
+      if(path==='/ai-content'||path.startsWith('/ai-content/'))return next();
       if(!/^\/(projects|content)(?:\/|$)/.test(path))return res.status(403).json({error:'Writer accounts can edit project and journal drafts only.'});
       if(req.method==='DELETE'||path.endsWith('/bulk')||path.includes('/share-link'))return res.status(403).json({error:'Writer accounts cannot delete, bulk-publish or share records.'});
       const match=path.match(/^\/(projects|content)\/([^/]+)$/);
