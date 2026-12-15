@@ -1,5 +1,17 @@
 # Project Progress
 
+## 2026-12-15 — Bengali CMS guide and release index COMPLETED
+
+README.md links to the dated CHANGELOG.md preview summary and docs/CMS_GUIDE_BN.md. Twelve sections cover the operator workflow, examples, access boundaries, provider setup, recovery and troubleshooting. Node checks passed on 37 local links/anchors, unique section IDs, JSON example and referenced environment variable names. git diff --check passed. Documentation only, no UI changes, app tests not repeated. Prior 0b2f562 verification and external provider limitations still apply. Next confirm remote preview commit and file integrity. Main remains unchanged.
+
+## 2026-12-15 — Bengali operator documentation IN_PROGRESS
+
+README and CHANGELOG now link to docs/CMS_GUIDE_BN.md. Reviewed 0b2f562 source for real labels and constraints. First four guide sections drafted. Next cover content, media, AI, portal, reporting, recovery, environment and troubleshooting, validate links and push only to preview.
+
+## 2026-12-15 — 0b2f562 preview deployed and checked
+
+git ls-remote confirmed 0b2f56246a5158137c4381131448e6c3f279a208 on codex/preview-2026-12-04. GitHub reported Vercel success CKzuiCBgLzhmLWT8KLwFyxJwRZbg. Signed-in side browser at https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/admin.html confirmed deployment 0b2f56246a51, runtime readings, both Gemini key indicators, conversion table, portal manager and Search Console disconnected. New manual CMS copy COMPLETE with download action, no private inquiries. Gemini returned a suggestion for a synthetic sentence, discarded and cleared without publishing. No live restore, client record creation or main changes. Next connect Search Console and email with owner credentials when available, verify secondary provider and production daily care after explicit release approval. Keep external database and binary backups separate. Production readiness IN_PROGRESS.
+
 ## 2026-12-15 — Preview integration 09–15 TESTED, release IN_PROGRESS
 
 - 09 · PostgreSQL 127.0.0.1:55892, 28 migrations, node test-results/pg-qa/integration.mjs passed 52 checks (integration-report.json), pg_ctl stopped. Login and Viewer enforcement, both Studio publish paths, backup validation/SKIP_EXISTING, manual and repeated scheduled storage, portal persistence and closed-state rejection passed. No live restore/publish.

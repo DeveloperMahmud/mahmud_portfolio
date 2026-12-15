@@ -1,5 +1,7 @@
 # Mahmudul Hassan Portfolio V2
 
+**বাংলা নির্দেশিকা** · [সাম্প্রতিক পরিবর্তন](CHANGELOG.md#preview-2026-12-15) · [CMS ব্যবহার ও সেটআপ](docs/CMS_GUIDE_BN.md) · [সমস্যা সমাধান](docs/CMS_GUIDE_BN.md#help)
+
 A dark editorial portfolio and production CMS for Mahmudul Hassan, positioned as a Visual Designer, E-commerce Designer, and Art Director. The existing vanilla frontend, Express 5 API, Prisma, and PostgreSQL architecture is preserved.
 
 For versioned implementation notes, compatibility details, verification results, and rollback references, see [CHANGELOG.md](CHANGELOG.md).
