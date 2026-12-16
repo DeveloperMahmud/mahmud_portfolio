@@ -172,7 +172,9 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
     if(!url.pathname.startsWith('/api/'))return route.continue();
     return route.fulfill({json:{settings:{},content:rows,brands:[],testimonials:[],projects,
       tools:[{publishedSlug:'palette',title:'Palette',productStatus:'LIVE'}],
-      services:[{serviceId:'amazon-commerce',title:'Amazon design'}]}});
+      services:[{serviceId:'amazon-commerce',title:'Amazon & e-commerce creative'},
+        {serviceId:'brand-systems',title:'Brand visual systems'},
+        {serviceId:'digital-experiences',title:'Digital experiences'}]}});
   });
   await page.goto('/');
   await expect(page.locator('#grid .project-card')).toHaveCount(6);
@@ -182,11 +184,23 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
   expect(order.filter(id=>sequence.includes(id))).toEqual(sequence);
   for(const key of ['#why-work','#editorialModules','.statement'])await expect(page.locator(key)).toBeHidden();
   await expect(page.locator('.desktop-nav a[href="/services"]')).toHaveCount(1);
-  if(info.project.name==='1440'){
+  await page.locator('body:not([data-nav-pending]) .desktop-nav[data-managed] .services-expand').waitFor({state:'attached'});
+  await page.locator('.services-expand:visible, .menu-toggle:visible').first().waitFor();
+  if(await page.locator('.services-expand').isVisible()){
     await page.locator('.services-expand').click();
     await expect(page.locator('#serviceShortcuts a[href="/services/amazon-ecommerce"]')).toBeVisible();
+    await expect(page.locator('#serviceShortcuts a')).toHaveCount(5);
+    const label=await page.locator('.services-group a').boundingBox();
+    const arrow=await page.locator('.services-expand svg').boundingBox();
+    expect(Math.abs(label.y+label.height/2-arrow.y-arrow.height/2)).toBeLessThan(2);
+    await page.screenshot({path:'test-results/services-menu-'+info.project.name+'.png',clip:{x:0,y:0,width:page.viewportSize().width,height:364}});
     await page.keyboard.press('Escape');
     await expect(page.locator('#serviceShortcuts')).toBeHidden();
+  }else{
+    await page.locator('.menu-toggle').click();
+    await expect(page.locator('.mobile-menu a[href="/services"]')).toBeVisible();
+    await page.screenshot({path:'test-results/services-menu-'+info.project.name+'.png'});
+    await page.locator('.menu-toggle').click();
   }
   await page.locator('#faq summary').nth(1).click();
   await expect(page.locator('#faq details[open] p')).toBeVisible();

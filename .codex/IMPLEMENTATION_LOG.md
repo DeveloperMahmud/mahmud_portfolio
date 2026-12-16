@@ -1,5 +1,13 @@
 # Implementation Log
 
+## 2026-12-17 — Services dropdown VERIFIED locally
+
+Reviewed prior conversion release. Compact shared Services trigger with centered SVG, direct link and separate disclosure, reduced panel spacing and quote action. Updated portfolio/production-navigation.js, public-capsule-nav.css, responsive.js and ten HTML cache references, scripts/frontend-regressions.test.mjs and tests/site-audit.spec.mjs. Initial failures from old version assertion and early mobile detection at 820/1440 resolved by updating versions and waiting for a visible control. node --test scripts/frontend-regressions.test.mjs 49 passed, npm.cmd run test:performance-budget 477107 measured bytes, git diff --check clean. VISUALLY VERIFIED Chrome test-results/services-menu-{390,820,1440}.png on http://127.0.0.1:8832/ with fixtures. Resume node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs -g "conversion order" --workers=3 --output test-results/nav-new (3 passed, preview stops automatically). No live CMS writes or field performance verification. Next release if authorized then verify deployed menu.
+
+## 2026-12-17 — Work category navigation VERIFIED on main
+
+User-authorized main updates 7fdbf28, 62bda5d and 6c9fefe. git push and git ls-remote confirmed 6c9fefe964755c87ec4b78fa641b125a2a26cfb2 on origin/main. Headless Chrome mobile tap and mouse click at 390 and 1440 selected Amazon / E-commerce on https://mahmudportfolio-azure.vercel.app/work.html?category=Amazon+%2F+E-commerce#archiveResults. All 13 matching results verified at both widths with no page errors. First two covers decoded as 808x632 on both. Visually verified single and double column layouts in test-results/filter-decoded-{390,1440}.png previews. Initial captures test-results/work-live-filter-{390,1440}.png. No pending push for application code. Authenticated production imports, DB writes, Studio save/publish/restore NOT VERIFIED live, fixture checks only. Next include this local verification note in the next docs commit.
+
 ## 2026-12-16 — Work category navigation IN_PROGRESS
 
 62bda5d pushed and verified on production at 390/1440. Work, Blog, article, Studio, Hire and individual Service returned 200, relevant content present and no browser errors (test-results/release-*.png). Additional Work category click timed out because shared fragment navigation ignored query changes. Fixed portfolio/responsive.js, versioned portfolio/work.html and added tests/site-audit.spec.mjs regression. Playwright site focused 12/12 and frontend-regressions 49/49 passed. Next push and check live category value and results.

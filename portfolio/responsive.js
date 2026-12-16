@@ -6,7 +6,7 @@
     if (!document.querySelector('link[data-public-capsule-nav]')) {
       const navStyle = document.createElement('link');
       navStyle.rel = 'stylesheet';
-      navStyle.href = '/public-capsule-nav.css?v=20261207-fit-1-journey';
+      navStyle.href = '/public-capsule-nav.css?v=20261217-menu';
       navStyle.dataset.publicCapsuleNav = 'true';
       document.head.appendChild(navStyle);
     }
@@ -23,7 +23,7 @@
       document.body.appendChild(mobileMenu);
     }
     const runtime = document.createElement('script');
-    runtime.src = '/production-navigation.js?v=20261214-services-brief-journey';
+    runtime.src = '/production-navigation.js?v=20261217-menu';
     runtime.defer = true;
     runtime.onerror = () => document.body.removeAttribute('data-nav-pending');
     document.head.appendChild(runtime);

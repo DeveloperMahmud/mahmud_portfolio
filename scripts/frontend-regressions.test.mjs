@@ -766,7 +766,7 @@ test('admin homepage previews stay live and long workspaces expose contextual na
   assert.match(capsuleStyles,/@media\(prefers-reduced-motion:reduce\)/);
   assert.match(capsuleStyles,/transition:none!important/);
   assert.match(capsuleStyles,/main:not\(#top\)\{padding-top:96px\}/);
-  assert.match(await read('portfolio/responsive.js'),/public-capsule-nav\.css\?v=20261207-fit-1/);
+  assert.match(await read('portfolio/responsive.js'),/public-capsule-nav\.css\?v=20261217-menu/);
   assert.match(capsuleStyles,/mobile-menu-inner\{width:100%;min-width:0;display:grid/);
   assert.match(capsuleStyles,/max-height:600px\) and \(orientation:landscape\)/);
 });
@@ -804,7 +804,7 @@ test('all public shells version the shared responsive navigation runtime',async(
       return;
     }
     assert.match(shell,/responsive\.js\?v=20261207-nav-1/,publicShells[index]);
-    assert.match(shell.split('<link rel="stylesheet" href="/admin-project-list.css?v=20261207-1"><link rel="stylesheet" href="/admin-settings-layout.css?v=20261207-1"></head>')[0],/public-capsule-nav\.css\?v=20261207-fit-1(?:&flow=20261216)?" data-public-capsule-nav/);
+    assert.match(shell.split('<link rel="stylesheet" href="/admin-project-list.css?v=20261207-1"><link rel="stylesheet" href="/admin-settings-layout.css?v=20261207-1"></head>')[0],/public-capsule-nav\.css\?v=20261217-menu" data-public-capsule-nav/);
     assert.match(shell,/<body[^>]*nav-always-visible[^>]*data-nav-pending/);
     assert.match(shell,/dataset.navFallback/);
   });
