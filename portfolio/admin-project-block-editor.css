@@ -54,11 +54,33 @@
   max-width: 360px;
 }
 
-.admin-page #projectBlocksEditor > .project-block-editor > .item-actions label {
+.admin-page #projectBlocksEditor > .project-block-editor > .item-actions .block-toggle {
   display: flex;
   align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding-inline: 8px;
+  margin: 0;
+  box-sizing: border-box;
+  cursor: pointer;
+  line-height: 1;
   min-height: 44px;
   white-space: nowrap;
+}
+
+#projectBlocksEditor .block-toggle input[data-block-enabled] {
+  flex: none;
+  margin: 0;
+}
+
+#projectBlocksEditor .block-toggle [data-block-state] {
+  min-width: 3ch;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+#projectBlocksEditor .block-toggle input:checked + [data-block-state] {
+  color: var(--lime);
 }
 
 @media (max-width: 900px) {

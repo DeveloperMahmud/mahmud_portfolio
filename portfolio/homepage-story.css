@@ -142,11 +142,11 @@ main :is(#work,#trust,#process,#testimonials) .section-head>p{font-size:clamp(15
  }
 }
 @media(pointer:fine) and (min-width:951px) and (prefers-reduced-motion:no-preference){
- html:not([data-motion=off]) .hero .hero-prints:not([data-motion=STILL]) button{
+ html:not([data-motion=off]) .hero .hero-prints:not([data-motion=STILL]) a{
   translate:calc(var(--print-x,0px) + var(--card-dx,0px)) calc(var(--print-y,0px) + var(--card-dy,0px));
   transition:translate .42s ease-out,transform .35s ease,box-shadow .35s ease
  }
- html:not([data-motion=off]) .hero .hero-prints:not([data-motion=STILL]) button+button{
+ html:not([data-motion=off]) .hero .hero-prints:not([data-motion=STILL]) a+a{
   translate:calc(var(--print-x,0px) - var(--card-dx,0px) * .55) calc(var(--print-y,0px) - var(--card-dy,0px) * .55)
  }
  html:not([data-motion=off]) #work #grid .project-media-wrap:after{transition:translate .3s ease}

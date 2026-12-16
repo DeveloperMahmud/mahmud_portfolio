@@ -42,7 +42,7 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
     await expect(page.locator('.brand-logo a').first()).toHaveAttribute('href','/work/eyeshadow-pink');
     await expect(page.locator('html')).toHaveAttribute('data-motion','off');
   }
-  if(file==='index')await expect(page.locator('.hero-prints button')).toHaveCount(2);
+  if(file==='index')await expect(page.locator('.hero-prints a')).toHaveCount(2);
   await page.evaluate(()=>document.fonts.ready);
   if(file==='work')await page.locator('.archive-card img').evaluateAll(images=>Promise.all(images.slice(0,2).map(img=>img.decode())));
   if(path.startsWith('/journal/'))await page.locator('.article-cover').evaluate(img=>img.decode());
@@ -131,6 +131,37 @@ test('services editor round trips a package without changing sibling settings',a
   await expect(page.locator('[data-estimator-field="days"]')).toHaveValue('7');
 });
 
+test.describe('Selected work links',()=>{
+test.use({hasTouch:true});
+test('hero cards open the matching project from the image and caption',async({page,baseURL},info)=>{
+  const touch=page.viewportSize().width===390;
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/work/'))return route.fulfill({path:'portfolio/project.html'});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{
+      projects:rows,project:rows.find(row=>url.pathname.endsWith('/'+row.slug)),
+      brands:[],testimonials:[],content:[],settings:{heroConfig:{printFirst:'3',printSecond:'2'}}
+    }});
+    return route.continue();
+  });
+  for(const [index,project] of [rows[2],rows[1]].entries()){
+    for(const part of ['img','span']){
+      await page.goto('/');
+      const card=page.locator('.hero-prints a').nth(index);
+      await expect(card).toHaveAttribute('href','/work/'+project.slug);
+      await card.scrollIntoViewIfNeeded();
+      if(!index&&part==='img')await page.locator('.hero-prints').screenshot({path:info.outputPath('cards.png')});
+      const target=card.locator(part);
+      if(touch)await target.tap({timeout:4000});
+      else await target.click({timeout:4000});
+      await expect(page).toHaveURL('/work/'+project.slug);
+      await expect(page.locator('#projectDetail')).toContainText(project.title);
+    }
+  }
+});
+
+});
 test('hero cards respect the saved display controls',async({page,baseURL})=>{
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
@@ -141,11 +172,11 @@ test('hero cards respect the saved display controls',async({page,baseURL})=>{
   await page.goto('/');
   const cards=page.locator('.hero-prints');
   await expect(cards).toHaveAttribute('data-label','Design shelf');
-  await expect(cards.locator('button')).toHaveCount(1);
-  await expect(cards.locator('button')).toContainText('Eyelash collection');
+  await expect(cards.locator('a')).toHaveCount(1);
+  await expect(cards.locator('a')).toContainText('Eyelash collection');
   await expect(cards.locator('.print-symbol')).toHaveText('✦');
   await expect(cards.locator('img')).toHaveAttribute('src','/admin-cover-placeholder.svg');
-  await expect(cards.locator('button')).toHaveCSS('--print-rotation','12deg');
+  await expect(cards.locator('a')).toHaveCSS('--print-rotation','12deg');
   await expect(cards).toHaveCSS('animation-name','none');
   if(page.viewportSize().width<=800)await expect(cards).toBeHidden();
   else await expect(cards).toBeVisible();
@@ -192,7 +223,7 @@ test('homepage story and motion preferences',async({page,baseURL},info)=>{
     return route.continue();
   });
   await page.goto('/');
-  await expect(page.locator('.hero-prints button')).toHaveCount(2);
+  await expect(page.locator('.hero-prints a')).toHaveCount(2);
   await expect(page.locator('.type-caret')).toBeHidden();
   await expect(page.locator('#grid .project-card').first()).toBeVisible();
   await expect(page.locator('#testimonials .testimonial-card').first()).toBeVisible();
@@ -220,7 +251,7 @@ test('homepage story and motion preferences',async({page,baseURL},info)=>{
   if(info.project.name==='1440'){
     await page.mouse.move(245,285);
     await expect(page.locator('.hero')).toHaveAttribute('style',/--card-dx/);
-    await expect.poll(()=>page.locator('.hero-prints button').first().evaluate(el=>parseFloat(getComputedStyle(el).translate))).toBeLessThan(-1);
+    await expect.poll(()=>page.locator('.hero-prints a').first().evaluate(el=>parseFloat(getComputedStyle(el).translate))).toBeLessThan(-1);
   }
   await page.evaluate(()=>window.PortfolioTheme.apply({motionScale:0}));
   await expect(intro).toHaveText('ONE');
@@ -402,4 +433,39 @@ test('collection quick saves, filters and service navigation',async({page,baseUR
   await expect(page.locator('#servicesJump .is-quote')).toHaveAttribute('href',/quote=1#contact/);
   await page.screenshot({path:info.outputPath('faq.png'),animations:'disabled'});
   expect(errors).toEqual([]);
+});
+
+test('About and Skills land below the header from Work and after layout shifts',async({page,baseURL})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{settings:{},projects:rows,content:rows,brands:[],testimonials:[]}});
+    return route.continue();
+  });
+  async function navigate(id){
+    const mobile=page.locator('.menu-toggle').first();
+    await page.locator('body:not([data-nav-pending]) .desktop-nav[data-managed]').waitFor({state:'attached'});
+    await page.locator('.header').waitFor({state:'visible'});
+    const small=await mobile.isVisible();
+    if(small)await mobile.click();
+    const link=page.locator((small?'.mobile-menu nav':'.desktop-nav')+' a[href$="#'+id+'"]').first();
+    await link.click();
+    await expect(page).toHaveURL(baseURL+'/#'+id);
+    await page.locator('body:not([data-nav-pending]) .desktop-nav[data-managed]').waitFor({state:'attached'});
+    await expect(page.locator('body')).toHaveAttribute('data-nav-section',id);
+    await page.mouse.move(0,0);
+    const gap=()=>page.locator('#'+id+' .section-head').evaluate(el=>Math.round(el.getBoundingClientRect().top-document.querySelector('.header').getBoundingClientRect().bottom));
+    await expect.poll(gap,{timeout:6000}).toBeGreaterThanOrEqual(17);
+    await expect.poll(gap,{timeout:6000}).toBeLessThanOrEqual(23);
+    await page.evaluate(()=>{const spacer=document.createElement('div');spacer.style.height='240px';document.querySelector('main').prepend(spacer)});
+    await expect.poll(async()=>Math.abs(await gap()-20),{timeout:5000}).toBeLessThanOrEqual(3);
+    if(!small)await expect(page.locator('.desktop-nav a[href="/"]').first()).not.toHaveCSS('background-color','rgba(198, 255, 76, 0.1)');
+  }
+  await page.goto('/work.html');
+  await navigate('about');
+  await navigate('skills');
+  await navigate('about');
+  await page.mouse.wheel(0,480);
+  await expect.poll(()=>page.locator('#about .section-head').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(0);
 });

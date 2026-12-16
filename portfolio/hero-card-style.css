@@ -1,10 +1,10 @@
-.hero-prints button,.print-sample {
+.hero-prints a,.print-sample {
  position:relative;
  translate:var(--print-x,0px) var(--print-y,0px);
  scale:var(--print-scale,1);
  transform:rotate(var(--print-rotation,-8deg));
 }
-.hero-prints button+button,.print-sample+.print-sample {
+.hero-prints a+a,.print-sample+.print-sample {
  transform:translateY(12%) rotate(var(--print-rotation,7deg));
 }
 .print-symbol {
@@ -14,8 +14,8 @@
 }
 @media(max-width:480px){
  .hero.hero-cinematic-preview .hero-prints{margin-block:54px 32px}
- .hero-prints button{width:min(36vw,150px);min-width:0}
- .hero-prints button+button{margin-left:-10px}
+ .hero-prints a{width:min(36vw,150px);min-width:0}
+ .hero-prints a+a{margin-left:-10px}
 }
 #heroPrintSettings details{grid-column:1/-1;border-top:1px solid var(--line);padding:14px 0 0}
 #heroPrintSettings summary{cursor:pointer;font-size:15px;font-weight:600}

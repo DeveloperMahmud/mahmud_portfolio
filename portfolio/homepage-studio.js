@@ -31,13 +31,13 @@ const homepagePresets=[
   ['neon-grid','Neon Grid Portfolio','A dark technical grid with luminous accents and interactive work.',['ANNOUNCEMENT','hero','BENTO_SNAPSHOT','brands','PROJECT_EXPLORER','PROOF_STRIP','capabilities','PROCESS_STEPS','contact']],
   ['signal-bento','Signal Bento','A compact card-led overview of expertise, proof and availability.',['hero','BENTO_SNAPSHOT','PROOF_STRIP','selected_work','tools','TESTIMONIAL_CAROUSEL','SOCIAL_LINKS','contact']],
   ['case-file','Case File Editorial','A proof-first numbered story built around decisions and results.',['hero','PROJECT_EXPLORER','CASE_STORY','PROOF_STRIP','featured_slider','clients','FAQ','contact']],
-  ['soft-future','Soft Future','A bright editorial direction with restrained color and soft geometry.',['hero','brands','BENTO_SNAPSHOT','selected_work','CASE_STORY','TESTIMONIAL_CAROUSEL','about','contact']]
+  ['soft-future','Soft Future','Dark surfaces with soft accent lighting and rounded cards.',['hero','brands','BENTO_SNAPSHOT','selected_work','CASE_STORY','TESTIMONIAL_CAROUSEL','about','contact']]
 ];
 const homepagePresetThemes={
  'neon-grid':{visualStyle:'NEON_GRID',backgroundStyle:'GRID',backgroundColor:'#080b09',accentColor:'#c6ff4c',textColor:'#f6f7f2'},
  'signal-bento':{visualStyle:'SIGNAL_BENTO',backgroundStyle:'ACCENT_GLOW',backgroundColor:'#0b0e0d',accentColor:'#8dffcf',textColor:'#f6f7f2'},
  'case-file':{visualStyle:'CASE_FILE',backgroundStyle:'SOLID',backgroundColor:'#0d0d0c',accentColor:'#ff695c',textColor:'#f7f2e8'},
- 'soft-future':{visualStyle:'SOFT_FUTURE',backgroundStyle:'SOLID',backgroundColor:'#f1f0eb',accentColor:'#225c4b',textColor:'#111714'}
+ 'soft-future':{visualStyle:'SOFT_FUTURE',backgroundStyle:'INHERIT',backgroundColor:'',accentColor:'',textColor:''}
 };
 let presetRollback=null;
 const sectionFields={

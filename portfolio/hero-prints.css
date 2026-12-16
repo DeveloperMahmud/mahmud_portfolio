@@ -28,25 +28,26 @@
  content:attr(data-label);text-transform:uppercase;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;position:absolute;right:0;top:-32px;color:#c7cec4;
  font:600 10px/1 "Space Grotesk",sans-serif;letter-spacing:.16em
 }
-.hero-prints button{
+.hero-prints a{
+ text-decoration:none;
  width:clamp(138px,13vw,230px);padding:7px;border:1px solid #ffffff52;
  background:linear-gradient(155deg,#f8f9f3,#dfe4da);color:#10150e;
  box-shadow:0 20px 60px #0008,0 1px 0 #fff inset;
  border-radius:14px;transform:rotate(-8deg);transition:transform .35s ease,box-shadow .35s ease;
  cursor:pointer;text-align:left
 }
-.hero-prints button+button{margin-left:-2.3vw;transform:translateY(13%) rotate(7deg);background:linear-gradient(145deg,#d4ff64,var(--lime))}
+.hero-prints a+a{margin-left:-2.3vw;transform:translateY(13%) rotate(7deg);background:linear-gradient(145deg,#d4ff64,var(--lime))}
 .hero-prints img{width:100%;aspect-ratio:1.45;display:block;object-fit:cover;border-radius:7px}
 .hero-prints span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700;padding:10px 5px 4px;letter-spacing:-.01em}
 .hero-prints span::before{content:"↗";float:right;margin-left:6px}
-.hero-prints button:is(:hover,:focus-visible){transform:translateY(-14%) rotate(0);z-index:2;box-shadow:0 28px 80px #000a,0 0 0 2px var(--lime)}
+.hero-prints a:is(:hover,:focus-visible){z-index:2;box-shadow:0 28px 80px #000a,0 0 0 2px var(--lime)}
 .hero-prints:is(:hover,:focus-within){animation-play-state:paused}
 @keyframes print-drift{50%{translate:0 -9px}}
 @media(max-width:950px){
  .hero.hero-cinematic-preview .hero-prints{position:relative;right:auto;bottom:auto;margin:28px 0 28px 10px;width:fit-content}
  .hero-cinematic-preview .hero-copy{padding-bottom:0}
- .hero-prints button{width:min(36vw,155px);padding:5px}
- .hero-prints button+button{margin-left:-14px}
+ .hero-prints a{width:min(36vw,155px);padding:5px}
+ .hero-prints a+a{margin-left:-14px}
  .hero-prints span{font-size:11px}
  .hero-cinematic-preview .hero-copy .hero-typewriter{font-size:clamp(27px,7.6vw,44px)}
  .hero-cinematic-preview .hero-copy .eyebrow{display:none}
@@ -62,8 +63,8 @@
   align-self:center;justify-content:center;width:min(100%,330px);
   margin:32px auto 16px;padding:0 10px
  }
- .hero-prints button{width:min(42vw,156px);border-radius:13px}
- .hero-prints button+button{margin-left:-18px;transform:translateY(12%) rotate(6deg)}
+ .hero-prints a{width:min(42vw,156px);border-radius:13px}
+ .hero-prints a+a{margin-left:-18px;transform:translateY(12%) rotate(6deg)}
  .hero-cinematic-preview .hero-copy .hero-title{margin-bottom:16px}
  .hero-cinematic-preview .hero-copy .hero-typewriter{min-height:1.9em;line-height:.97}
  .hero-cinematic-preview .hero-bottom p{font-size:clamp(15px,4.2vw,18px);line-height:1.45}
@@ -77,7 +78,7 @@
  .hero-cinematic-preview .hero-audience-links a{font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){
- .hero .hero-prints,.hero-prints button{animation:none;transition:none}
+ .hero .hero-prints,.hero-prints a{animation:none;transition:none}
 }
 @media(pointer:fine) and (prefers-reduced-motion:no-preference){.hero-cinematic-preview .hero-visual img{transition:transform .45s ease-out}}
 .hero-cinematic-preview .hero-prints[data-motion="STILL"] { animation:none }

@@ -7,7 +7,7 @@ export default defineConfig({
   workers:1,
   reporter:'list',
   outputDir:'test-results/client-portal',
-  webServer:{command:'node scripts/static-preview-server.mjs',url:'http://127.0.0.1:8801/api/health',reuseExistingServer:true,env:{PORT:'8801'}},
-  use:{baseURL:'http://127.0.0.1:8801',channel:'chrome',reducedMotion:'reduce'},
-  projects:[390,1440].map(width=>({name:String(width),use:{viewport:{width,height:900}}}))
+  globalSetup:'./tests/admin-preview-setup.mjs',
+  use:{baseURL:'http://127.0.0.1:'+(process.env.PORTAL_TEST_PORT||'8874'),channel:'chrome',reducedMotion:'reduce'},
+  projects:[390,820,1440].map(width=>({name:String(width),use:{viewport:{width,height:900}}}))
 });

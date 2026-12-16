@@ -361,7 +361,7 @@ function renderHeroPrints(){
   if(!hero)return;
   hero.querySelector('.hero-prints')?.remove();
   if(printSettings.showPrints===false)return;
-  const available=projects.filter(p=>p.showOnHomepage!==false && p.thumbnail && p.title)
+  const available=projects.filter(p=>p.showOnHomepage!==false && p.slug && p.thumbnail && p.title)
     .sort((a,b)=>Number(!!b.featured)-Number(!!a.featured));
   const items=[];
   for(const id of [printSettings.printFirst,printSettings.printSecond]){
@@ -378,8 +378,8 @@ function renderHeroPrints(){
   prints.dataset.motion=printSettings.printMotion||'ONCE';
   prints.dataset.mobile=String(printSettings.showMobilePrints!==false);
   for(const project of items){
-    const card=document.createElement('button');
-    card.type='button';
+    const card=document.createElement('a');
+    card.href='/work/'+encodeURIComponent(project.slug)+(DEMO_PREVIEW?'?demo=1':'');
     card.setAttribute('aria-label','Open project: '+project.title);
     const image=new Image();
     image.alt='';
@@ -389,7 +389,6 @@ function renderHeroPrints(){
     const caption=document.createElement('span');
     caption.textContent=project.title;
     card.append(image,caption);
-    card.onclick=()=>openProject(project.id);
     prints.append(card);
   }
   hero.insertBefore(prints,hero.querySelector(':scope > .hero-footer'));

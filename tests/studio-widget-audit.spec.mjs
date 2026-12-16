@@ -245,3 +245,34 @@ for(const [name,viewport] of Object.entries(sizes))test(`public homepage renders
   await expectNoPageOverflow(page,`public homepage ${name}`);
   expect(failures).toEqual([]);
 });
+
+for(const [name,viewport] of Object.entries(sizes))test('legacy Soft Future stays dark in both Studios '+name,async({page})=>{
+  await page.setViewportSize(viewport);
+  await page.route('**/api/**',r=>r.fulfill({json:{settings:{},projects:[],brands:[],content:[],testimonials:[]}}));
+  await page.route('**/missing-logo.svg',r=>r.fulfill({status:404,body:''}));
+  await page.goto('/page-studio-frame.html');
+  const blocks=['HERO','TRUST_STRIP'].map((kind,i)=>{
+    const block=baseBlock(kind,i);
+    if(kind==='HERO')block.data={eyebrow:'PREVIEW',heading:'Design direction',text:'A focused introduction.',ctaUrl:'/#contact',ctaLabel:'Start a conversation'};
+    Object.assign(block.style,{customClass:'ps-theme-soft',backgroundColor:'#f1f0eb',textColor:'#111714',borderRadius:24});
+    return block;
+  });
+  await page.evaluate(blocks=>window.PageStudioRenderer.render({page:{blocks},editor:true,
+    navigationPreset:{items:Array.from({length:11},(_,i)=>({label:'Section '+i,url:'/'}))},
+    dynamic:{brands:[{name:'Studio sample',logoAsset:'/missing-logo.svg'}],settings:{siteName:'Test studio'}}}),blocks);
+  const section=page.locator('.ps-theme-soft').first();
+  await expect(section).toBeVisible();
+  await expect(section).not.toHaveCSS('background-color','rgb(241, 240, 235)');
+  await expect(page.locator('.ps-trust-track strong').first()).toHaveText('Studio sample');
+  await expectNoPageOverflow(page,name);
+  await page.screenshot({path:'test-results/soft-page-'+name+'.png'});
+  await page.goto('/?homepage-studio-preview=1');
+  await page.evaluate(()=>window.HomepageStudioRuntime.applyLayout({preview:true,layout:{blocks:[
+    {type:'HOME_SECTION',id:'soft-skills',enabled:true,data:{sectionKey:'skills',visualStyle:'SOFT_FUTURE',backgroundStyle:'SOLID',backgroundColor:'#f1f0eb',accentColor:'#225c4b',textColor:'#111714'}}
+  ]}}));
+  const skills=page.locator('#skills[data-home-visual=SOFT_FUTURE]');
+  await expect(skills).toBeVisible();
+  await expect(skills).not.toHaveCSS('background-color','rgb(241, 240, 235)');
+  await skills.scrollIntoViewIfNeeded();
+  await page.screenshot({path:'test-results/soft-home-'+name+'.png'});
+});

@@ -284,3 +284,49 @@ for(const width of [390,1440])test('editor tools and conversion breakdown '+widt
   expect(await section.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
   await section.screenshot({path:'test-results/insights-'+width+'.png'});
 });
+
+for(const width of [390,820,1440])test('project block toggle spacing and state '+width,async({page})=>{
+  await openSettings(page,width);
+  await page.route('**/api/admin/projects',r=>r.fulfill({json:{projects:[{
+    id:'one',title:'Sample work',slug:'sample',status:'DRAFT',gallery:[],
+    projectBlocks:[{id:'sample-block',type:'TEXT',enabled:true,data:{}}]
+  }]}}));
+  await page.locator('[data-tab="projects"]').first().evaluate(el=>el.click());
+  await page.locator('#projectList .js-edit').first().click({timeout:7000});
+  const block=page.locator('#projectBlocksEditor .project-block-editor').first();
+  const toggle=block.getByRole('checkbox',{name:'Enable block 1'});
+  const state=block.locator('[data-block-state]');
+  await expect(toggle).toBeChecked();
+  await expect(state).toHaveText('ON');
+  await toggle.scrollIntoViewIfNeeded();
+  const a=await toggle.boundingBox(),b=await state.boundingBox();
+  expect(b.x-a.x-a.width).toBeGreaterThanOrEqual(8);
+  expect(Math.abs(b.y+b.height/2-a.y-a.height/2)).toBeLessThan(2);
+  await block.locator('.item-actions').screenshot({path:'test-results/block-actions-'+width+'.png'});
+  await state.click();
+  await expect(toggle).not.toBeChecked();
+  await expect(state).toHaveText('OFF');
+  await expect(block.locator('[data-block-status]')).toHaveText('DISABLED');
+  await toggle.press('Space');
+  await expect(block.locator('[data-block-status]')).toHaveText('ENABLED');
+});
+
+for(const width of [390,1440])test('CV hover preserves navigation position '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.route('**/api/**',r=>r.fulfill({json:{projects:[],content:[],brands:[],testimonials:[],settings:{aboutConfig:{cvUrl:'/cv.pdf'}}}}));
+  await page.goto('/');
+  const mobile=width===390;
+  if(mobile)await page.locator('.menu-toggle').first().click();
+  const link=page.locator((mobile?'.mobile-menu':'.desktop-nav')+' .nav-cv');
+  await expect(link).toBeVisible();
+  await link.scrollIntoViewIfNeeded();
+  await link.evaluate(async el=>{await document.fonts.ready;await Promise.allSettled(el.getAnimations().map(a=>a.finished))});
+  const before=await link.boundingBox();
+  await link.hover();
+  await expect(link).toHaveCSS('transform','none');
+  await link.screenshot({path:'test-results/cv-hover-'+width+'.png',animations:'disabled'});
+  const after=await link.boundingBox();
+  expect(Math.abs(before.y-after.y)).toBeLessThan(1);
+  await expect(link).toHaveAttribute('href','/api/public/cv');
+});

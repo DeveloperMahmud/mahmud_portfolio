@@ -330,8 +330,10 @@ test('public theme and anchor runtimes are loaded without replacing existing pag
   assert.match(responsive,/anchor-runtime\.js/);
   assert.match(theme,/--grain-size/);
   assert.match(anchor,/getBoundingClientRect/);
-  assert.match(anchor,/const offset=\(header\?\.getBoundingClientRect\(\)\.height\|\|0\)\+\(banner\?\.getBoundingClientRect\(\)\.height\|\|0\)/);
-  assert.match(anchor,/MutationObserver/);
+  assert.match(anchor,/header\?\.getBoundingClientRect\(\)\.bottom/);
+  assert.match(anchor,/banner\?\.getBoundingClientRect\(\)\.bottom/);
+  assert.match(anchor,/ResizeObserver/);
+  assert.match(responsive,/__portfolioAnchorRuntime\.navigate\(\)/);
 });
 
 test('Homepage Studio hydrates managed content without duplicating canonical CMS records',()=>{

@@ -108,7 +108,6 @@
 .why-work-grid .why-work-card>span{font-size:13px;color:var(--lime);letter-spacing:.1em}
 .why-work-grid .why-work-card:nth-child(2){background:linear-gradient(135deg,#c7ff3d16,transparent);border-color:#c7ff3d55}
 #journal-preview .journal-preview-copy{padding:22px}
-#contact .inquiry-form{border-radius:22px;background:linear-gradient(140deg,#c7ff3d0d,transparent 65%)}
 #contact .inquiry-form :is(input,textarea,select){border-radius:12px}
 #contact .inquiry-submit{border-radius:40px}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
@@ -120,7 +119,7 @@
 @media(max-width:640px){#contact .inquiry-form .inquiry-submit{margin-inline:auto;justify-self:center;width:min(260px,calc(100% - 86px));padding-inline:12px;justify-content:center}}
 
 /* Keep the CMS radius and palette consistent across the public gallery. */
-html[data-custom-radius=true] :is(#grid .project-card,.blog-page .blog-card,.article .article-cover,.archive-year .archive-card img,.project-detail .project-detail-hero-frame,#services .service-accordion-item,#about .about-grid,.why-work-grid .why-work-card,#contact .inquiry-form){
+html[data-custom-radius=true] :is(#grid .project-card,.blog-page .blog-card,.article .article-cover,.archive-year .archive-card img,.project-detail .project-detail-hero-frame,#services .service-accordion-item,#about .about-grid,.why-work-grid .why-work-card){
  border-radius:var(--radius-md)
 }
 .hero-availability{display:inline-flex;gap:10px;align-items:center;color:inherit;text-transform:uppercase}
@@ -140,7 +139,7 @@ html[data-custom-radius=true] :is(#grid .project-card,.blog-page .blog-card,.art
  html:not([data-motion=off]) .project-card:hover .project-image{transform:scale(1.045);transition:transform .55s}
 }
 @keyframes mh-turn{50%{transform:rotate(-12deg) scale(1.1);background:var(--lime);color:var(--bg)}}
-html[data-motion=off] :is(.hero-prints,.brand-track,.hero-prints button,.project-image,.process-icon){animation:none!important;transition:none!important}
+html[data-motion=off] :is(.hero-prints,.brand-track,.hero-prints a,.project-image,.process-icon){animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){
  .hero-prints,.brand-track{animation:none!important}
 }

@@ -62,7 +62,12 @@ body.nav-always-visible .desktop-nav a {
   transition: color .2s ease,background .2s ease,border-color .2s ease;
 }
 
-body.nav-always-visible .desktop-nav a:first-child {
+body.nav-always-visible:not([data-nav-section]) .desktop-nav a[href="/"],
+body.nav-always-visible[data-nav-section=""] .desktop-nav a[href="/"],
+body.nav-always-visible[data-nav-section="skills"] .desktop-nav a[href$="#skills"],
+body.nav-always-visible[data-nav-section="about"] .desktop-nav a[href$="#about"],
+body.nav-always-visible[data-nav-section="contact"] .desktop-nav a[href$="#contact"],
+body.nav-always-visible[data-nav-section="tools"] .desktop-nav a[href$="#tools"] {
   border-color: rgba(198,255,76,.22);
   background: rgba(198,255,76,.1);
   color: var(--lime);

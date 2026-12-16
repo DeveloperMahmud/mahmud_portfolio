@@ -1,4 +1,4 @@
-(()=>{[['/theme-runtime.js?v=20261027-studio-v3','themeRuntime'],['/anchor-runtime.js?v=20261016-1','anchorRuntime']].forEach(([src,key])=>{if(document.querySelector(`script[data-${key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}]`))return;const script=document.createElement('script');script.src=src;script.defer=true;script.dataset[key]='true';document.head.appendChild(script)})})();
+(()=>{[['/theme-runtime.js?v=20261027-studio-v3','themeRuntime'],['/anchor-runtime.js?v=20261215-sections','anchorRuntime']].forEach(([src,key])=>{if(document.querySelector(`script[data-${key.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}]`))return;const script=document.createElement('script');script.src=src;script.defer=true;script.dataset[key]='true';document.head.appendChild(script)})})();
 (() => {
   const isBuilder = location.pathname.endsWith('/admin.html') || location.pathname.includes('page-studio');
   if (!isBuilder) {
@@ -90,12 +90,18 @@
     const currentPath = location.pathname.replace(/\/$/, '') || '/';
     const linkPath = url.pathname.replace(/\/$/, '') || '/';
     if (url.origin !== location.origin || linkPath !== currentPath) return null;
-    const id = decodeURIComponent(url.hash.slice(1));
+    let id;
+    try { id = decodeURIComponent(url.hash.slice(1)); } catch { return null; }
     return document.getElementById(id) || (id === 'top' ? document.body : null);
   }
 
   function scrollToTarget(target, hash, updateHistory = true) {
     if (!target) return;
+    if (updateHistory && hash && location.hash !== hash) history.pushState(null, '', hash);
+    if (window.__portfolioAnchorRuntime?.navigate && target !== document.body) {
+      window.__portfolioAnchorRuntime.navigate();
+      return;
+    }
     const headerHeight = header?.getBoundingClientRect().height || 0;
     const demoOffset = document.body.classList.contains('demo-preview-active')
       ? (document.querySelector('.demo-preview-banner')?.getBoundingClientRect().height || 0)
@@ -105,7 +111,6 @@
       : Math.max(0, target.getBoundingClientRect().top + window.scrollY - headerHeight - demoOffset - 12);
     const behavior = reduceMotion() || matchMedia('(max-width: 800px)').matches ? 'auto' : 'smooth';
     window.scrollTo({ top, behavior });
-    if (updateHistory && hash && location.hash !== hash) history.pushState(null, '', hash);
   }
 
   button?.addEventListener('click', () => setMenu(!menu?.classList.contains('open')));
@@ -150,7 +155,7 @@
   }, { passive: true });
 
   addEventListener('load', () => {
-    if (!location.hash) return;
+    if (!location.hash || window.__portfolioAnchorRuntime?.navigate) return;
     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (target) requestAnimationFrame(() => scrollToTarget(target, location.hash, false));
   }, { once: true });

@@ -25,5 +25,40 @@ test('CMS portal manager renders real endpoint data responsively',async({page})=
   await expect(page.getByRole('heading',{name:'Portal manager.'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Client-visible progress'})).toBeVisible();
   await expect(page.locator('textarea[name=summary]')).toHaveValue('Reviewing the final visual direction.');
+  await expect(page.locator('.milestone label')).toHaveCount(8);
+  await expect(page.locator('[data-share]')).toBeHidden();
+  await expect(page.getByText('No private access link has been issued.')).toBeVisible();
+  await expect(page.locator('[data-count]')).toHaveText('1 total');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+});
+
+test('portal manager clears a previous share URL when another workspace is selected',async({page})=>{
+  const second={...workspace,id:'workspace-2',title:'Second project',portalConfig:{...portalConfig,progress:20},versions:[]};
+  await page.route(new RegExp('/api/auth/me$'),route=>route.fulfill({json:{user:{id:'admin'}}}));
+  await page.route(new RegExp('/api/admin/review-workspaces$'),route=>route.fulfill({json:{workspaces:[workspace,second]}}));
+  await page.route(new RegExp('/api/admin/review-workspaces/workspace-(1|2)$'),route=>route.fulfill({json:{workspace:route.request().url().endsWith('2')?second:workspace}}));
+  await page.route(new RegExp('/api/admin/review-workspaces/workspace-1/tokens$'),route=>route.fulfill({json:{shareUrl:'https://example.test/private'}}));
+  await page.route(new RegExp('/api/admin/projects$'),route=>route.fulfill({json:{projects:[]}}));
+  await page.route(new RegExp('/api/admin/media\\?'),route=>route.fulfill({json:{media:[]}}));
+  await page.goto('/client-portal-admin.html');
+  await page.getByRole('button',{name:'Create access link'}).click();
+  await expect(page.locator('[data-share]')).toContainText('/private');
+  await page.getByRole('button',{name:'Second project'}).click();
+  await expect(page.locator('[data-share]')).toBeHidden();
+  await expect(page.locator('input,textarea,select,button').first()).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+});
+
+test('moderators can manage progress without requesting restricted media',async({page})=>{
+  let media=false;
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.endsWith('/media'))media=true;
+    const data=path.endsWith('/me')?{user:{role:'MODERATOR'}}:path.endsWith('/review-workspaces')?{workspaces:[workspace]}:path.endsWith('/workspace-1')?{workspace}:{projects:[]};
+    return route.fulfill({json:data});
+  });
+  await page.goto('/client-portal-admin.html');
+  await expect(page.getByRole('button',{name:'Save progress'})).toBeEnabled();
+  await expect(page.locator('[data-version]')).toBeHidden();
+  expect(media).toBe(false);
 });

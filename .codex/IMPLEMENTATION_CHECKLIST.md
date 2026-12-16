@@ -1,5 +1,51 @@
 # V2 Implementation Checklist
 
+## 2026-12-16 — Main release IN_PROGRESS
+
+Owner authorized main for the pending homepage, CMS, Studio and portal fixes. Local and remote main both at 323d04b before release. git diff --check clean, prior build and 322 tests passed. Updated CHANGELOG.md for release. Next push and check GitHub, Vercel and live hero navigation.
+
+## 2026-12-15 — Selected Work destination and release checks
+
+TESTED current local changes with npm.cmd run build, node --test --test-concurrency=2 scripts/*.test.mjs (322 passed) and git diff --check. Read-only HTTPS GET on https://mahmudportfolio-azure.vercel.app at /work/ and /api/public/projects/ for brand-identity-northline and product-motion-launch-film returned 200, detail container and matching API titles. No deployed click verification yet. Updated CHANGELOG.md with unreleased fixes and prior merge. No commit, push or deployment. Next await owner branch authorization, then verify deployed homepage links.
+
+## 2026-12-15 — Hero Selected Work navigation VERIFIED locally
+
+Replaced modal buttons with native /work/:slug links in portfolio/app.js, retaining authorized demo query handling and skipping missing slugs. Updated portfolio/{hero-prints,hero-card-style,homepage-story,folio}.css and index.html for link styles, stable hover and cache refresh. Added image and caption navigation coverage in tests/site-audit.spec.mjs.
+TESTED and VISUALLY VERIFIED with Chrome fixtures at http://127.0.0.1:8832/ (390 touch, 820 and 1440 mouse, screenshots test-results/prints/*caption-*/cards.png). Re-run node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs --workers=2 --output test-results/prints -g "hero cards|homepage story|public layout /$" (12 passed, automatic teardown). node --check portfolio/app.js and git diff --check clean. Additional Chrome check with saved public data on http://127.0.0.1:8848/ confirmed mouse click on brand-identity-northline and Enter on product-motion-launch-film opened matching detail headings. Both loopback servers stopped. Next after authorized release check live project destinations with actual API. No commit, push or deploy.
+
+## 2026-12-15 — Edit Project toggle and CV hover VISUALLY VERIFIED locally
+
+Updated portfolio/admin-project-block-editor.css, admin.js and admin.html for 9px checkbox spacing and immediate ON/OFF and ENABLED/DISABLED status changes. Removed CV link hover translation in portfolio/styles.css, refreshed homepage CSS URL in index.html. Added tests/admin-editors-preview.spec.mjs cases. node --check portfolio/admin.js and git diff --check passed. node --test scripts/frontend-regressions.test.mjs passed 49/49. Playwright admin-editors config -g "block toggle|CV hover" --output test-results/toggles passed 5/5. Chrome loopback fixtures http://127.0.0.1:8811/admin.html at 390/820/1440 and http://127.0.0.1:8811/ at 390/1440 checked click, keyboard, hover position and link destination. Reviewed test-results/block-actions-{390,820,1440}.png and cv-hover-{390,1440}.png. Server stopped automatically. No live writes, persistence or file download tested. Next release pending user authorization.
+
+## 2026-12-15 — Admin, Studio and portal UI VISUALLY VERIFIED locally
+
+Final coverage: 7 Playwright admin workspace/SEO/project checks (390–1920), 20 Studio audit checks (including desktop, tablet, mobile legacy Soft Future), 3 theme checks rerun after hero line-height adjustment, 12 portal checks (390,820,1440). Portal manager HTML/CSS/JS and client-portal spec/config now use labeled responsive fields, empty states, clearing of stale share links on workspace switch, and skip restricted media for moderators. Fixed CSS overriding hidden fields. No role or database changes. npm run build and 322 Node tests passed. git diff --check clean.
+Local fixtures: http://127.0.0.1:8811/admin.html, http://127.0.0.1:8821/page-studio.html, http://127.0.0.1:8821/homepage-studio.html, http://127.0.0.1:8874/client-portal-admin.html. Playwright configs admin-editors, studio-audit, client-portal use loopback and stop automatically. Screenshots test-results/portal-link.png, projects-fix-{390,1440}.png, seo-nav-{390,1440}.png, soft-{page,home}-{desktop,tablet,mobile}.png and portal-polish-{390,820,1440}.png. Review versions, link creation and CMS data used fixtures only. Light default Soft Future styling changes in shared renderers including published pages on release, no saved records rewritten. Next review and publish pending owner authorization.
+
+## 2026-12-15 — Admin and Studio polish IN_PROGRESS
+
+Updated admin-insights.css, admin.html/js for SEO hover, grip, portal link, project availability reasons and scheduled links. Updated Soft Future starter and legacy colors in src/lib/page-studio.ts, portfolio page-studio renderer/public styles, homepage-studio templates/runtime and HTML asset versions. Added brand fallback and compact Studio navigation. Initial 2 admin and 3 Soft Future Playwright checks passed. npm run build and node --test --test-concurrency=2 scripts/*.test.mjs passed 322. Next verify final admin, Studio and client portal browser checks. No release.
+
+## 2026-12-15 — About and Skills VISUALLY VERIFIED locally
+
+Final Work → About → Skills → About Playwright run with managed menu readiness, section highlight, delayed spacer and wheel checks passed all three widths. Run node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs --workers=1 --output test-results/anchors-final -g "About and Skills". Loopback servers stopped. To preview use $env:PORT=8848 then node scripts/static-preview-server.mjs, http://127.0.0.1:8848/#skills or /#about, Ctrl+C to stop. Next release Contact and navigation fixes only when authorized, then repeat on deployment.
+
+## 2026-12-15 — About and Skills navigation IN_PROGRESS
+
+Reproduced first-click displacement at 820/1440 using public settings and project fixtures. Updated portfolio/anchor-runtime.js, responsive.js, homepage-cinematic-preview.css, index.html, scripts/page-studio.test.mjs and tests/site-audit.spec.mjs. Local Chrome http://127.0.0.1:8848/#about and /#skills at 390,820,1440 placed section headings 20–21px below the header. Screenshots test-results/nav-{390,820,1440}{skills,about}.png. Manual scrolling remained free. 98 Node tests passed. Work-to-home regression passed initially but two checks timed out under three workers during menu startup. Next verify readiness-aware Playwright run. No deployment.
+
+## 2026-12-15 — Contact form surface VISUALLY VERIFIED locally
+
+Removed wrapper gradient and radius including custom theme selector from portfolio/folio.css, bumped stylesheet in portfolio/index.html. Loopback Playwright Chrome fixtures at http://127.0.0.1:8849/#contact with custom theme at 390/820/1440 verified transparent wrapper, 0px radius, dark input, focus, no horizontal form overflow and optional details expansion. Reviewed test-results/contact-{390,820,1440}.png. Server stopped. Restart with $env:PORT=8849 then node scripts/static-preview-server.mjs and Ctrl+C to stop. node --test scripts/frontend-regressions.test.mjs passed 49/49, git diff --check clean. No live submission or deployment. Next release only when authorized for this styling change.
+
+## 2026-12-15 — Production checks, provider verification BLOCKED
+
+Verified on mahmudportfolio-azure.vercel.app with HTTPS checks and signed-in side browser. All 47 unique sitemap URLs returned 200 without redirects or explicit robots noindex. Hero WebP CDN HIT twice. Public Gemini responded to a sample quote question and contact matched CMS public settings. Both keys present, no live forced failover. Production CMS reported no prior exports. Stored one manual recovery copy excluding private inquiries, saw COMPLETE and download action and confirmed Dec 15 backup after dashboard reload. No restore, downloads or outbound email. Search Console disconnected. Email provider, daily recovery, monitoring and digest not configured. One image over 2 MiB and nine missing custom project search descriptions. No source changes. Next verify after owner configures providers and scheduled run. Local audit only.
+
+## 2026-12-15 — Main fast-forward and production delivery VERIFIED
+
+Owner approved merge. git fetch, git merge --ff-only and git push origin main moved f3683ad to 323d04beeceb7b86c40cdab4997b6c082e203c56 (78 commits, no conflict). git ls-remote confirmed identical main and preview. GitHub status API rate limited. Direct production HTTPS at https://mahmudportfolio-azure.vercel.app confirmed admin-insights.js matched source after propagation, plus HTTP 200 and expected markers on /, /api/health, /services, /work.html, /blog.html, /client-portal-admin.html, /admin.html, /assets/hero-portrait.webp and /robots.txt. No new UI edits or production mutations tested. Prior preview-only release notes are historical. Next check production backup after scheduled run if configured and provider integrations separately. Local post-release record only.
+
 ## 2026-12-15 — Bengali CMS guide and release index COMPLETED
 
 README.md links to the dated CHANGELOG.md preview summary and docs/CMS_GUIDE_BN.md. Twelve sections cover the operator workflow, examples, access boundaries, provider setup, recovery and troubleshooting. Node checks passed on 37 local links/anchors, unique section IDs, JSON example and referenced environment variable names. git diff --check passed. Documentation only, no UI changes, app tests not repeated. Prior 0b2f562 verification and external provider limitations still apply. Next confirm remote preview commit and file integrity. Main remains unchanged.

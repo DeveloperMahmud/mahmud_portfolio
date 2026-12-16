@@ -1,18 +1,71 @@
-(()=>{'use strict';
-  if(window.__portfolioAnchorRuntime)return;window.__portfolioAnchorRuntime=true;
-  const decode=value=>{try{return decodeURIComponent(value)}catch{return value}};
-  function target(){const id=decode(location.hash.slice(1));return id?document.getElementById(id):null}
-  function align(behavior='auto'){
-    const node=target();if(!node||node.hidden)return;
-    const header=document.querySelector('.header'),banner=document.querySelector('.demo-preview-banner');
-    const offset=(header?.getBoundingClientRect().height||0)+(banner?.getBoundingClientRect().height||0);
-    const top=Math.max(0,node.getBoundingClientRect().top+scrollY-offset);
-    if(Math.abs(scrollY-top)>3)scrollTo({top,behavior});
+(() => {
+  'use strict';
+  if (window.__portfolioAnchorRuntime) return;
+  let cancel = () => {};
+
+  function destination(node) {
+    const header = document.querySelector('.header');
+    const banner = document.querySelector('.demo-preview-banner');
+    const bottom = Math.max(0, header?.getBoundingClientRect().bottom || 0,
+      banner?.getBoundingClientRect().bottom || 0);
+    // The reveal animation transforms the heading. Measure its stable section instead.
+    const inset = ['skills', 'tools', 'about'].includes(node.id)
+      ? (parseFloat(getComputedStyle(node).paddingTop) || 0) - 20 : 0;
+    return Math.max(0, node.getBoundingClientRect().top + scrollY + inset - bottom);
   }
-  function schedule(behavior='auto'){requestAnimationFrame(()=>align(behavior));setTimeout(()=>align(behavior),120);setTimeout(()=>align('auto'),650)}
-  addEventListener('hashchange',()=>schedule('smooth'));
-  addEventListener('load',()=>{if(location.hash)schedule()});
-  document.addEventListener('click',event=>{const link=event.target.closest('a[href^="#"]');if(link&&link.getAttribute('href').length>1)setTimeout(()=>schedule('smooth'))});
-  ['homepage:base-ready','homepage-studio:applied','portfolio:content-ready'].forEach(name=>document.addEventListener(name,()=>location.hash&&schedule()));
-  if(location.hash){let changes=0;const observer=new MutationObserver(()=>{if(++changes<12)schedule();else observer.disconnect()});observer.observe(document.documentElement,{childList:true,subtree:true});setTimeout(()=>observer.disconnect(),3500)}
+
+  function navigate() {
+    cancel();
+    const hash = location.hash;
+    document.body.dataset.navSection = hash.slice(1);
+    if (!hash) return;
+    let id;
+    try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
+    const controller = new AbortController();
+    const options = {signal: controller.signal, passive: true};
+    let frame, quiet, expiry;
+    function align(behavior) {
+      if (controller.signal.aborted || hash !== location.hash) return;
+      const node = document.getElementById(id);
+      if (!node || node.hidden || !node.getClientRects().length) return;
+      const top = destination(node);
+      if (Math.abs(scrollY - top) > 2) window.scrollTo({top, behavior});
+    }
+
+    // pushState does not fire hashchange. Recheck after scrolling settles and
+    // when late CMS sections or lazy media change the landing position.
+    function settle() {
+      clearTimeout(quiet);
+      quiet = setTimeout(() => align('instant'), 150);
+    }
+    const observer = new ResizeObserver(settle);
+    observer.observe(document.body);
+    const header = document.querySelector('.header');
+    if (header) observer.observe(header);
+    cancel = () => {
+      controller.abort();
+      observer.disconnect();
+      clearTimeout(quiet);
+      clearTimeout(expiry);
+      cancelAnimationFrame(frame);
+    };
+    for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+      addEventListener(type, cancel, options);
+    }
+    addEventListener('scroll', settle, options);
+    addEventListener('scrollend', settle, options);
+    addEventListener('load', settle, options);
+    for (const type of ['homepage:base-ready','homepage-studio:applied','portfolio:content-ready']) {
+      document.addEventListener(type, settle, options);
+    }
+    frame = requestAnimationFrame(() => {
+      const instant = matchMedia('(prefers-reduced-motion: reduce), (max-width: 800px)').matches;
+      align(instant ? 'instant' : 'smooth');
+      settle();
+    });
+    expiry = setTimeout(cancel, 6000);
+  }
+  window.__portfolioAnchorRuntime = {navigate};
+  addEventListener('hashchange', navigate);
+  if (location.hash) navigate();
 })();

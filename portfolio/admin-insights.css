@@ -13,6 +13,22 @@
  .cms-insights td{text-align:left}
 }
 
-body:not(:is([data-cms-role="ADMIN"],[data-cms-role="EDITOR"],[data-cms-role="MODERATOR"])) #clientPortalLink{display:none}
+body:not(:is([data-cms-role="ADMIN"],[data-cms-role="EDITOR"],[data-cms-role="MODERATOR"])) #clientPortalLink{display:none!important}
 
 .inspection-actions{display:flex;gap:10px;flex-wrap:wrap}.inspection-actions select{max-width:16rem}.cms-insights p{overflow-wrap:anywhere}
+
+/* Leave room in the horizontal scrollport for hover and keyboard focus. */
+.admin-page #seoTab .seo-nav{padding:6px 5px 12px;scroll-padding-inline:5px}
+.admin-page #cms .admin-sidebar #clientPortalLink{display:flex;align-items:center;text-align:left;text-decoration:none}
+.admin-page #cms :is(#projectList,#contentList) .project-item>.project-drag-handle{
+  width:100%!important;min-width:0!important;max-width:34px;height:38px!important;min-height:0!important;
+  display:flex;align-items:center;justify-content:center;align-self:center;justify-self:center;line-height:1;
+  margin:0;padding:0!important;letter-spacing:0;font-size:0!important;transform:none;
+}
+.admin-page #cms .project-drag-handle::before{
+  content:"";width:12px;height:18px;background:radial-gradient(circle,currentColor 1.4px,transparent 1.6px) 0 0/6px 6px;
+}
+.admin-page #cms :is(#projectList,#contentList) .project-item>input[type=checkbox]{align-self:center;margin:0}
+@container(min-width:981px){.admin-page #cms #projectList .project-item>.item-actions{max-width:none}}
+#projectList .project-view-reason{display:inline-flex;align-items:center;justify-content:center;align-self:center;
+  padding:5px 8px;border:1px dashed var(--line);border-radius:6px;color:#b8c1b6;font-size:12px;line-height:1.3;white-space:nowrap}

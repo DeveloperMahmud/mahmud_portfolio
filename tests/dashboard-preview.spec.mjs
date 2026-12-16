@@ -333,3 +333,32 @@ test('dashboard requests only six activity rows, full feed retains its default',
   await expect(page.locator('#activityFeed')).toContainText('Example edit');
   expect(limits).toEqual(['6',null]);
 });
+
+for(const width of [1440,390])test('project actions and SEO hover align '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await dashboard(page);
+  const click=selector=>page.locator(selector).first().evaluate(el=>el.click());
+  await page.route('**/api/admin/projects*',r=>r.fulfill({json:{projects:['Public work','Private work','Draft work'].map((title,i)=>({id:String(i),slug:'sample-'+i,title,visibility:'PUBLIC',status:i===2?'DRAFT':'PUBLISHED',clientOnly:i===1}))}}));
+  await page.reload();
+  await page.locator('#clientPortalLink').waitFor({state:'attached'});
+  if(width>1000){
+    const portal=page.locator('#clientPortalLink');
+    await portal.scrollIntoViewIfNeeded();
+    await portal.screenshot({path:'test-results/portal-link.png'});
+    await expect(portal).toHaveCSS('display','flex');
+  }
+  await click('[data-tab=projects]');
+  const list=page.locator('#projectList');
+  await expect(list.locator('a[href="/work/sample-0"]')).toHaveCount(1);
+  await expect(list.locator('.project-view-reason')).toHaveText(['Client only','Draft']);
+  await list.scrollIntoViewIfNeeded();
+  await list.locator('.project-drag-handle').first().hover();
+  await list.screenshot({path:'test-results/projects-fix-'+width+'.png'});
+  const centers=await list.locator('.project-item').first().evaluate(el=>[...el.querySelectorAll('.project-drag-handle,.project-select')].map(e=>{const b=e.getBoundingClientRect();return b.top+b.height/2}));
+  expect(Math.abs(centers[0]-centers[1])).toBeLessThan(2);
+  await click('[data-tab=seo]');
+  const nav=page.locator('.seo-nav'),first=nav.locator('button').first();
+  await first.hover();
+  await nav.screenshot({path:'test-results/seo-nav-'+width+'.png'});
+  expect((await first.boundingBox()).y-(await nav.boundingBox()).y).toBeGreaterThan(1);
+});
