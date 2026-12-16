@@ -17,6 +17,17 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
     return route.continue();
   });
   await page.goto(path);
+  if(info.project.name==='1440'&&file!=='404'){
+    const trigger=page.locator('.services-group a');
+    const panel=page.locator('#serviceShortcuts');
+    await trigger.hover({timeout:8000});
+    await expect(trigger).toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
+    await expect(trigger).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+    await expect(panel).toBeVisible();
+    await panel.locator('a').first().hover();
+    await page.mouse.move(10,350);
+    await expect(panel).toBeHidden();
+  }
   if(file==='services'){
     await page.locator('#servicesDeviceImage[src]').evaluate(img=>img.decode());
     await expect(page.locator('#estimate')).toHaveCount(0);
@@ -187,13 +198,18 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
   await page.locator('body:not([data-nav-pending]) .desktop-nav[data-managed] .services-expand').waitFor({state:'attached'});
   await page.locator('.services-expand:visible, .menu-toggle:visible').first().waitFor();
   if(await page.locator('.services-expand').isVisible()){
-    await page.locator('.services-expand').click();
+    await page.locator('.services-group a').hover();
     await expect(page.locator('#serviceShortcuts a[href="/services/amazon-ecommerce"]')).toBeVisible();
     await expect(page.locator('#serviceShortcuts a')).toHaveCount(5);
     const label=await page.locator('.services-group a').boundingBox();
     const arrow=await page.locator('.services-expand svg').boundingBox();
     expect(Math.abs(label.y+label.height/2-arrow.y-arrow.height/2)).toBeLessThan(2);
     await page.screenshot({path:'test-results/services-menu-'+info.project.name+'.png',clip:{x:0,y:0,width:page.viewportSize().width,height:364}});
+    await page.locator('#serviceShortcuts a').nth(1).hover();
+    await page.mouse.move(10,360);
+    await expect(page.locator('#serviceShortcuts')).toBeHidden();
+    await page.locator('.services-expand').click();
+    await expect(page.locator('#serviceShortcuts')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('#serviceShortcuts')).toBeHidden();
   }else{

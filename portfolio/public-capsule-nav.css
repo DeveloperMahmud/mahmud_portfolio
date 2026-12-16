@@ -98,7 +98,8 @@ body.feature-motion-off .nav-cv::after {
 
 .desktop-nav .services-group{display:inline-flex;align-items:center;flex:none;border-radius:999px}
 .desktop-nav .services-group:is(:hover,:focus-within,.expanded){background:#c6ff4c14}
-body .header .desktop-nav .services-group a{background:transparent;padding-right:0}
+body .header .desktop-nav .services-group a{background:transparent;border-color:transparent;padding-right:0}
+body .header .desktop-nav .services-group :focus-visible{outline:2px solid var(--nav-lime,#c6ff4c);outline-offset:1px}
 body .header .desktop-nav .services-group:is(:hover,:focus-within,.expanded) a{color:var(--nav-lime,#c6ff4c)}
 body .desktop-nav button.services-expand{
  display:grid;place-items:center;flex:none;width:26px;height:32px;padding:0 4px 0 0;

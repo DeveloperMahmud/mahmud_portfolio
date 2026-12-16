@@ -1,5 +1,13 @@
 # Session Handoff
 
+## 2026-12-17 — Services hover VERIFIED locally
+
+Fixed nested homepage hover border and mouse entry/exit with 240ms grace period in portfolio/public-capsule-nav.css and production-navigation.js. Versioned responsive.js and ten public HTML shells. scripts/frontend-regressions.test.mjs 49 passed via node --test. tests/site-audit.spec.mjs checks hover across nine desktop routes plus click/Escape and responsive checks. VISUALLY VERIFIED screenshots test-results/services-menu-{390,820,1440}.png at http://127.0.0.1:8832/ with fixtures. Resume node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs -g "conversion order|public layout" --workers=3 --output test-results/nav-hover (33 passed, server stops automatically). git diff --check clean. Live hover and physical touch devices NOT VERIFIED. Next push when authorized then verify production.
+
+## 2026-12-17 — Services menu release VERIFIED
+
+User authorized push. git diff --cached --check passed, git push origin main and git ls-remote confirmed ea078b32a7fcc2cbe52fe29f3c95534687a6e8ed. Playwright headless Chrome on https://mahmudportfolio-azure.vercel.app/ confirmed new CSS version, opened all five menu entries at 1440 and 820 and verified mobile Services link at 390. No pending release work. Include local evidence in next docs update.
+
 ## 2026-12-17 — Services dropdown VERIFIED locally
 
 Reviewed prior conversion release. Compact shared Services trigger with centered SVG, direct link and separate disclosure, reduced panel spacing and quote action. Updated portfolio/production-navigation.js, public-capsule-nav.css, responsive.js and ten HTML cache references, scripts/frontend-regressions.test.mjs and tests/site-audit.spec.mjs. Initial failures from old version assertion and early mobile detection at 820/1440 resolved by updating versions and waiting for a visible control. node --test scripts/frontend-regressions.test.mjs 49 passed, npm.cmd run test:performance-budget 477107 measured bytes, git diff --check clean. VISUALLY VERIFIED Chrome test-results/services-menu-{390,820,1440}.png on http://127.0.0.1:8832/ with fixtures. Resume node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs -g "conversion order" --workers=3 --output test-results/nav-new (3 passed, preview stops automatically). No live CMS writes or field performance verification. Next release if authorized then verify deployed menu.

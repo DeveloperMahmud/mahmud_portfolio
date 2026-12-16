@@ -74,10 +74,41 @@ function renderNavigation(settings) {
     group.className='services-group';
     serviceLink.before(group);
     group.append(serviceLink,toggle);
-    panel.addEventListener('toggle',()=>group.classList.toggle('expanded',panel.matches(':popover-open')));
+    let closeTimer,hoverOpened=false;
+    const isOpen=()=>panel.matches(':popover-open');
+    const cancelClose=()=>clearTimeout(closeTimer);
+    const scheduleClose=event=>{
+      if(event.pointerType!=='mouse'||!hoverOpened)return;
+      cancelClose();
+      closeTimer=setTimeout(()=>{
+        if(hoverOpened&&isOpen()&&!panel.matches(':focus-within')&&!toggle.matches(':focus-visible'))panel.hidePopover();
+      },240);
+    };
+    group.addEventListener('pointerenter',event=>{
+      cancelClose();
+      if(event.pointerType!=='mouse'||isOpen())return;
+      hoverOpened=true;
+      panel.showPopover({source:toggle});
+    });
+    group.addEventListener('pointerleave',scheduleClose);
+    panel.addEventListener('pointerenter',cancelClose);
+    panel.addEventListener('pointerleave',scheduleClose);
+    // Keep the first click on a hovered disclosure from toggling it shut.
+    toggle.addEventListener('click',event=>{
+      if(hoverOpened&&isOpen()){
+        event.preventDefault();
+        hoverOpened=false;
+        cancelClose();
+      }
+    });
+    panel.addEventListener('toggle',()=>group.classList.toggle('expanded',isOpen()));
     let loaded=false;
     panel.addEventListener('beforetoggle',event=>{
-      if(event.newState!=='open')return;
+      if(event.newState!=='open'){
+        cancelClose();
+        hoverOpened=false;
+        return;
+      }
       const rect=group.getBoundingClientRect();
       const top=Math.max(rect.bottom,group.closest('.header')?.getBoundingClientRect().bottom||0)+8;
       panel.style.top=top+'px';
