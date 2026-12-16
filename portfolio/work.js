@@ -1,10 +1,61 @@
 import('/public-media.js');
+const enhanceCollection=(()=>{
+  'use strict';
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+
+  function imageUrl(project) {
+    const raw = String(project.homepageImage || project.coverImage || '').trim();
+    return /^(?:https:\/\/|\/(?!\/))/.test(raw) ? raw : '';
+  }
+
+function enhance(projects,demo,editorial) {
+    const controls = document.querySelector('.archive-controls');
+    const results = document.querySelector('#archiveResults');
+    if (!controls || !results || document.querySelector('.archive-featured')) return;
+    const candidates=projects.filter(item=>item.slug && imageUrl(item) && !/^test$/i.test(item.title?.trim()));
+      const project=candidates.find(item=>item.featured)||candidates[0];
+      if(!project)return;
+      const section = document.createElement('section');
+      section.className = 'archive-featured';
+      section.setAttribute('aria-labelledby', 'archiveFeaturedTitle');
+      section.innerHTML = `<a href="/work/${encodeURIComponent(project.slug)}${demo ? '?demo=1' : ''}"><div><span>FEATURED CASE STUDY</span><h2 id="archiveFeaturedTitle">${escapeHtml(project.homepageTitle || project.title)}</h2><p>${escapeHtml(project.projectSubtitle || project.description || [project.category, project.service].filter(Boolean).join(' · '))}</p><strong>VIEW CASE STUDY ↗</strong></div><img src="${escapeHtml(imageUrl(project))}" alt="${escapeHtml(project.title)}" decoding="async"></a>`;
+      if(!new URLSearchParams(location.search).has('category'))controls.before(section);
+      const categories=new Map();
+      for(const item of candidates){
+        if(item.category&&!categories.has(item.category))categories.set(item.category,item);
+      }
+      if(editorial.enabled!==false && categories.size>1 && !new URLSearchParams(location.search).has('category')){
+        const directions=document.createElement('section');
+        directions.className='work-directions';
+        directions.innerHTML='<span>'+escapeHtml(editorial.eyebrow||'Selected directions')+'</span><h2>'+escapeHtml(editorial.heading||'Explore by discipline.')+'</h2>';
+        const grid=document.createElement('div');
+        for(const [category,item] of [...categories].slice(0,3)){
+          const link=document.createElement('a');
+          const target=new URL('/work.html',location.origin);
+          target.searchParams.set('category',category);
+          if(demo)target.searchParams.set('demo','1');
+          link.href=target.href+'#archiveResults';
+          link.innerHTML='<img loading="lazy" alt="" src="'+escapeHtml(imageUrl(item))+'"><strong>'+escapeHtml(category)+' ↗</strong>';
+          grid.append(link);
+        }
+        directions.append(grid);
+        controls.before(directions);
+      }
+      const next = document.createElement('aside');
+      next.className = 'collection-next-step';
+      next.innerHTML = '<span>HAVE A PROJECT IN MIND?</span><h2>Start with the goal, audience and deliverables.</h2><div><a class="button button-fill" href="/?intent=CLIENT&sourcePath=/work.html&quote=1#contact">REQUEST A QUOTE ↗</a><a class="button" href="/services">EXPLORE SERVICES</a></div>';
+      results.after(next);
+}
+
+return enhance;
+})();
 
 (()=>{const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),DEMO_REQUESTED=new URLSearchParams(location.search).get('demo')==='1';let DEMO_PREVIEW=false,projects=[],compact=false;
 let editorial={};
 async function applyPageExperience(){if(DEMO_REQUESTED){try{DEMO_PREVIEW=(await fetch('/api/auth/me',{credentials:'include',cache:'no-store'})).ok}catch{}}if(DEMO_PREVIEW){const bar=document.createElement('div');bar.className='demo-preview-banner';bar.innerHTML='<strong>ADMIN DEMO PREVIEW</strong><span>Sample content is private to this preview URL.</span><nav><a href="/?demo=1">HOME</a><a href="/blog.html?demo=1">JOURNAL</a><a href="/">EXIT</a></nav>';document.body.prepend(bar);document.body.classList.add('demo-preview-active')}try{const r=await fetch('/api/public/settings',{cache:'no-store'}),d=r.ok?await r.json():{},s=d.settings||{},footer=s.footerConfig||{},about=s.aboutConfig||{};editorial=s.sliderConfig?.editorialHome||{};document.body.classList.toggle('nav-always-visible',footer.stickyNavigation!==false);if(about.cvUrl)document.querySelector('.desktop-nav:not([data-managed])')?.insertAdjacentHTML('beforeend',`<a data-public-cv class="nav-cv" href="/api/public/cv" aria-label="${esc(about.cvLabel||'DOWNLOAD CV')}" title="${esc(about.cvLabel||'DOWNLOAD CV')}">CV</a>`)}catch{}}
 const demoProjects=[['demo-premium-a-plus','Premium A+ — Outdoor Hydration','Amazon / E-commerce','Premium A+','2026','/assets/demo-a-plus.svg'],['demo-amazon-listing','Amazon Listing — Smart Kitchen Tool','Amazon / E-commerce','Listing Images','2026','/assets/demo-listing.svg'],['demo-brand-identity','Brand Identity — Northline','Branding','Identity','2025','/assets/demo-brand.svg'],['demo-amazon-storefront','Amazon Storefront — Home & Living','Amazon / E-commerce','Storefront','2025','/assets/demo-store.svg'],['demo-product-motion','Product Motion — Launch Film','Motion','Product Film','2024','/assets/demo-motion.svg'],['demo-landing-page','Landing Page — Product Launch','Web','Landing Page','2024','/assets/demo-web.svg']].map((x,i)=>({slug:x[0],title:x[1],homepageTitle:x[1],category:x[2],service:x[3],year:x[4],coverImage:x[5],sortOrder:i}));
-async function load(){try{const response=await fetch('/api/public/projects',{cache:'no-store'}),data=response.ok?await response.json():{};projects=Array.isArray(data.projects)&&data.projects.length?data.projects:(DEMO_PREVIEW?demoProjects:[]);import('/work-hierarchy.js?v=20261216').then(module=>module.enhance(projects,DEMO_PREVIEW,editorial));const categories=[...new Set(projects.map(p=>p.category).filter(Boolean))].sort();$('#archiveCategory').innerHTML='<option value="">ALL CATEGORIES</option>'+categories.map(x=>`<option>${esc(x)}</option>`).join('');
+async function load(){try{const response=await fetch('/api/public/projects',{cache:'no-store'}),data=response.ok?await response.json():{};projects=Array.isArray(data.projects)&&data.projects.length?data.projects:(DEMO_PREVIEW?demoProjects:[]);enhanceCollection(projects,DEMO_PREVIEW,editorial);const categories=[...new Set(projects.map(p=>p.category).filter(Boolean))].sort();$('#archiveCategory').innerHTML='<option value="">ALL CATEGORIES</option>'+categories.map(x=>`<option>${esc(x)}</option>`).join('');
 const category=new URLSearchParams(location.search).get('category');
 if(categories.includes(category))$('#archiveCategory').value=category;
 render()}catch{$('#archiveResults').innerHTML='<div class="public-empty-state is-error"><span>ARCHIVE STATUS</span><strong>The project archive is temporarily unavailable.</strong><p>Please refresh in a moment or return to the homepage.</p></div>'}}

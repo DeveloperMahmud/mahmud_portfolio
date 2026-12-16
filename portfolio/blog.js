@@ -1,4 +1,47 @@
 import('/public-media.js');
+const enhanceCollection=(()=>{
+  'use strict';
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+
+  function enhance(items,slug,demo) {
+    const grid = document.querySelector('#blogGrid');
+    if (!grid) return;
+      if (slug) {
+        const current = items.find(item => item.slug === slug);
+        const next=items[(items.indexOf(current)+1)%items.length];
+        const related = items.filter(item => item.slug !== slug && item.category === current?.category).concat(items.filter(item => item.slug !== slug && item.category !== current?.category)).filter(item=>item!==next).slice(0, 2);
+        if (!related.length || !current) return;
+        const insertRelated = () => {
+          const article = grid.querySelector('.article');
+          if (!article || article.querySelector('.journal-related')) return false;
+          const section = document.createElement('section');
+          section.className = 'journal-related';
+          section.innerHTML = `<span>KEEP READING</span><h2>Related journal notes.</h2><div>${related.map(item => `<a href="/journal/${encodeURIComponent(item.slug)}${demo ? '?demo=1' : ''}"><small>${escapeHtml(item.category || item.type || 'JOURNAL')}</small><strong>${escapeHtml(item.title)}</strong><span>READ ↗</span></a>`).join('')}</div>`;
+          const next = article.querySelector('.folio-next');
+          article.insertBefore(section, next || null);
+          return true;
+        };
+        const observer = new MutationObserver(() => { if (insertRelated()) observer.disconnect(); });
+        if (insertRelated()) return;
+        observer.observe(grid, { childList: true, subtree: true });
+        return;
+      }
+      const insertNextStep = () => {
+        if (!grid.querySelector('.blog-card') || document.querySelector('.journal-next-step')) return false;
+        const section = document.createElement('aside');
+        section.className = 'collection-next-step journal-next-step';
+        section.innerHTML = '<span>FROM INSIGHT TO APPLICATION</span><h2>See the thinking applied to published work.</h2><div><a class="button button-fill" href="/work.html">EXPLORE WORK ↗</a><a class="button" href="/?sourcePath=/blog.html&updates=journal#contact">REQUEST UPDATES</a></div>';
+        grid.after(section);
+        return true;
+      };
+      const observer = new MutationObserver(() => { if (insertNextStep()) observer.disconnect(); });
+      if (!items.length || insertNextStep()) return;
+      observer.observe(grid, { childList: true, subtree: true });
+}
+
+return enhance;
+})();
 
 const $=s=>document.querySelector(s),DEMO_REQUESTED=new URLSearchParams(location.search).get('demo')==='1';let DEMO_PREVIEW=false,items=[];const esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
 async function applyPageExperience(){if(DEMO_REQUESTED){try{DEMO_PREVIEW=(await fetch('/api/auth/me',{credentials:'include',cache:'no-store'})).ok}catch{}}if(DEMO_PREVIEW){const bar=document.createElement('div');bar.className='demo-preview-banner';bar.innerHTML='<strong>ADMIN DEMO PREVIEW</strong><span>Sample content is private to this preview URL.</span><nav><a href="/?demo=1">HOME</a><a href="/work.html?demo=1">WORK</a><a href="/">EXIT</a></nav>';document.body.prepend(bar);document.body.classList.add('demo-preview-active')}try{const r=await fetch('/api/public/settings',{cache:'no-store'}),d=r.ok?await r.json():{},s=d.settings||{},footer=s.footerConfig||{},about=s.aboutConfig||{};document.body.classList.toggle('nav-always-visible',footer.stickyNavigation!==false);if(about.cvUrl)document.querySelector('.desktop-nav:not([data-managed])')?.insertAdjacentHTML('beforeend',`<a data-public-cv class="nav-cv" href="/api/public/cv" aria-label="${esc(about.cvLabel||'DOWNLOAD CV')}" title="${esc(about.cvLabel||'DOWNLOAD CV')}">CV</a>`)}catch{}}
@@ -146,7 +189,7 @@ function card(c,index){
     <button type="button" class="collection-save" data-save-story="${esc(c.slug)}" aria-label="Bookmark: ${esc(c.title)}" aria-pressed="${Boolean(readState(c.slug).saved)}"></button>
   </article>`;
 }
-async function load(){const r=await fetch('/api/public/content',{cache:'no-store'}),d=r.ok?await r.json():{};items=Array.isArray(d.content)&&d.content.length?d.content:(DEMO_PREVIEW?demoContent:[]);const pathSlug=location.pathname.startsWith('/journal/')?decodeURIComponent(location.pathname.split('/').filter(Boolean).pop()||''):'';const slug=pathSlug||new URLSearchParams(location.search).get('slug'),grid=$('#blogGrid');import('/journal-hierarchy.js?v=20261216').then(m=>m.enhance(items,slug,DEMO_PREVIEW));if(slug){const c=items.find(x=>x.slug===slug);if(!c){grid.innerHTML='<div class="public-empty-state is-error"><span>JOURNAL</span><strong>Content not found.</strong><p>This article may have moved or is no longer published.</p></div>';return}document.title=c.seoTitle||c.title+' — Mahmudul Hassan';const mdm=document.querySelector('meta[name=description]');if(mdm)mdm.setAttribute('content',(c.seoDescription||c.excerpt||c.body.slice(0,160)).slice(0,160));let can=document.querySelector('link[rel=canonical]');if(!can){can=document.createElement('link');can.rel='canonical';document.head.appendChild(can)}can.href=new URL('/journal/'+encodeURIComponent(c.slug),location.origin).href;$('.blog-hero').hidden=true;
+async function load(){const r=await fetch('/api/public/content',{cache:'no-store'}),d=r.ok?await r.json():{};items=Array.isArray(d.content)&&d.content.length?d.content:(DEMO_PREVIEW?demoContent:[]);const pathSlug=location.pathname.startsWith('/journal/')?decodeURIComponent(location.pathname.split('/').filter(Boolean).pop()||''):'';const slug=pathSlug||new URLSearchParams(location.search).get('slug'),grid=$('#blogGrid');enhanceCollection(items,slug,DEMO_PREVIEW);if(slug){const c=items.find(x=>x.slug===slug);if(!c){grid.innerHTML='<div class="public-empty-state is-error"><span>JOURNAL</span><strong>Content not found.</strong><p>This article may have moved or is no longer published.</p></div>';return}document.title=c.seoTitle||c.title+' — Mahmudul Hassan';const mdm=document.querySelector('meta[name=description]');if(mdm)mdm.setAttribute('content',(c.seoDescription||c.excerpt||c.body.slice(0,160)).slice(0,160));let can=document.querySelector('link[rel=canonical]');if(!can){can=document.createElement('link');can.rel='canonical';document.head.appendChild(can)}can.href=new URL('/journal/'+encodeURIComponent(c.slug),location.origin).href;$('.blog-hero').hidden=true;
 grid.classList.add('reading');
 grid.innerHTML=`<article class="article"><a class="article-back" href="/blog.html${DEMO_PREVIEW?'?demo=1':''}">← BACK TO JOURNAL</a><span class="kicker">${minutes(c)} MIN READ · ${esc(c.type)} / ${esc(c.category||'JOURNAL')}</span><h1>${esc(c.title)}</h1>${c.excerpt?`<p class="article-excerpt">${esc(c.excerpt)}</p>`:''}${c.coverImage?`<img class="article-cover" fetchpriority="high" decoding="async" src="${esc(c.coverImage)}" alt="${esc(c.title)}">`:''}<div class="article-body">${md(c.body)}</div><div class="article-meta">${esc(c.author||'Mahmudul Hassan')} · ${c.publishedAt?new Date(c.publishedAt).toLocaleDateString():''}</div></article>`;
 readingTools(grid.querySelector('.article'),c.slug);

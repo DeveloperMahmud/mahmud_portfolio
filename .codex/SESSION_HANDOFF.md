@@ -1,5 +1,9 @@
 # Session Handoff
 
+## 2026-12-16 — Production follow-up IN_PROGRESS
+
+Pushed 7fdbf28 to main and verified https://mahmudportfolio-azure.vercel.app/ at 390 and 1440 (six projects, CMS tool URL, Services menu, FAQ, no page errors, test-results/journey-live-*.png) plus downloaded templates readable via ExcelJS (23/13 columns). Production inner route checks found exports undefined in the separate Work/Journal scripts and a missing booking action broke Studio on HTTPS. Folded helpers into portfolio/work.js and blog.js, guarded empty URLs in hire/service/studio.js and versioned these five HTML pages. tests/site-audit.spec.mjs now exercises HTTPS with null booking. 21 focused Chrome checks passed (test-results/flow-repair.txt), all 322 Node tests passed. Next push repair then repeat live route checks.
+
 ## 2026-12-16 — Conversion release locally VERIFIED
 
 Final clean Playwright site run node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs --workers=3 --output test-results/flow-public-final passed 91 with 2 desktop-only interactions skipped on mobile/tablet. Admin 56 and Studios 23 passed separately, Node 322 passed, build succeeded. Next push authorized main and check Vercel, public FAQ/menu and downloads.

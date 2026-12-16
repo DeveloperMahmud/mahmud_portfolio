@@ -200,6 +200,23 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
   expect(errors).toEqual([]);
 });
 
+test('HTTPS studio keeps rendering when optional booking is absent',async({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!=='https://portfolio.test')return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{profile:{bookingAction:null},projects:rows,services:[],testimonials:[],settings:{}}});
+    if(url.pathname==='/studio')return route.fulfill({path:'portfolio/studio.html'});
+    if(/^\/[\w.-]+\.(js|css)$/.test(url.pathname))return route.fulfill({path:'portfolio'+url.pathname});
+    return route.abort();
+  });
+  await page.goto('https://portfolio.test/studio');
+  await expect(page.locator('#studioFaqs details')).toHaveCount(4);
+  await expect(page.locator('#studioProjects .recruiter-project')).toHaveCount(3);
+  expect(errors).toEqual([]);
+});
+
 test('hero cards respect the saved display controls',async({page,baseURL})=>{
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());

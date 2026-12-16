@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=selector=>document.querySelector(selector),esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const safeUrl=value=>{const raw=String(value||'').trim();if(/^\/(?!\/)/.test(raw)||raw.startsWith('#'))return raw;try{const url=new URL(raw,location.origin);return url.protocol==='https:'?url.href:''}catch{return''}};
+const safeUrl=value=>{const raw=String(value||'').trim();if(!raw)return '';if(/^\/(?!\/)/.test(raw)||raw.startsWith('#'))return raw;try{const url=new URL(raw,location.origin);return url.protocol==='https:'?url.href:''}catch{return''}};
 const fallbackServices=[
   {title:'Amazon & e-commerce creative',summary:'Clear listing visuals, A+ modules and campaign assets built around product benefits and marketplace context.',deliverables:['Listing image systems','A+ content direction','Campaign creative']},
   {title:'Brand visual systems',summary:'Flexible identity and campaign systems that keep growing content recognizable, consistent and practical to use.',deliverables:['Visual direction','Campaign systems','Reusable brand assets']},
