@@ -89,7 +89,7 @@
     try { url = new URL(link.href, location.href); } catch { return null; }
     const currentPath = location.pathname.replace(/\/$/, '') || '/';
     const linkPath = url.pathname.replace(/\/$/, '') || '/';
-    if (url.origin !== location.origin || linkPath !== currentPath) return null;
+    if (url.origin !== location.origin || linkPath !== currentPath || url.search !== location.search) return null;
     let id;
     try { id = decodeURIComponent(url.hash.slice(1)); } catch { return null; }
     return document.getElementById(id) || (id === 'top' ? document.body : null);
@@ -116,6 +116,7 @@
   button?.addEventListener('click', () => setMenu(!menu?.classList.contains('open')));
 
   document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const link = event.target.closest('a[href]');
     if (!link) return;
     const target = samePageTarget(link);

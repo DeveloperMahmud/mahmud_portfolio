@@ -200,6 +200,21 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
   expect(errors).toEqual([]);
 });
 
+test('work directions preserve the category query before scrolling to results',async({page,baseURL})=>{
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{settings:{},projects:rows}});
+    return route.continue();
+  });
+  await page.goto('/work.html');
+  const category=page.locator('.work-directions a').filter({hasText:'Amazon'});
+  await category.click();
+  await expect(page).toHaveURL(/work\.html\?category=Amazon#archiveResults/);
+  await expect(page.locator('#archiveCategory')).toHaveValue('Amazon');
+  await expect(page.locator('#archiveResults .archive-card')).toHaveCount(3);
+});
+
 test('HTTPS studio keeps rendering when optional booking is absent',async({page})=>{
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));

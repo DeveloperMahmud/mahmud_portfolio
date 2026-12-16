@@ -1,5 +1,9 @@
 # V2 Implementation Checklist
 
+## 2026-12-16 — Work category navigation IN_PROGRESS
+
+62bda5d pushed and verified on production at 390/1440. Work, Blog, article, Studio, Hire and individual Service returned 200, relevant content present and no browser errors (test-results/release-*.png). Additional Work category click timed out because shared fragment navigation ignored query changes. Fixed portfolio/responsive.js, versioned portfolio/work.html and added tests/site-audit.spec.mjs regression. Playwright site focused 12/12 and frontend-regressions 49/49 passed. Next push and check live category value and results.
+
 ## 2026-12-16 — Production follow-up IN_PROGRESS
 
 Pushed 7fdbf28 to main and verified https://mahmudportfolio-azure.vercel.app/ at 390 and 1440 (six projects, CMS tool URL, Services menu, FAQ, no page errors, test-results/journey-live-*.png) plus downloaded templates readable via ExcelJS (23/13 columns). Production inner route checks found exports undefined in the separate Work/Journal scripts and a missing booking action broke Studio on HTTPS. Folded helpers into portfolio/work.js and blog.js, guarded empty URLs in hire/service/studio.js and versioned these five HTML pages. tests/site-audit.spec.mjs now exercises HTTPS with null booking. 21 focused Chrome checks passed (test-results/flow-repair.txt), all 322 Node tests passed. Next push repair then repeat live route checks.
