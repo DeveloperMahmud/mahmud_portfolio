@@ -368,7 +368,8 @@ test('Homepage Studio includes twelve non-destructive layout presets',()=>{
   const source=read('portfolio/homepage-studio.js');
   assert.match(source,/const homepagePresets=\[/);
   assert.ok((source.match(/^\s+\['[^']+','[^']+'/gm)||[]).length>=12);
-  assert.match(source,/top\.forEach\(block=>\{if\(!used\.has\(block\.id\)\)ordered\.push\(block\)\}\)/);
+  assert.match(source,/const extras=top\.filter\(block=>!used\.has\(block\.id\)\)/);
+  assert.match(source,/ordered\.splice\(contactIndex<0\?ordered\.length:contactIndex,0,\.\.\.extras\)/);
   assert.match(source,/presetRollback/);
 });
 

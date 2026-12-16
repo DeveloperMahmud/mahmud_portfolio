@@ -6,7 +6,7 @@ const internalOrHttps=z.string().max(1000).refine(value=>{
 },'Use a site-relative path or HTTPS URL.');
 
 const action=z.object({label:z.string().trim().min(1).max(80),url:internalOrHttps}).strict();
-const experience=z.object({role:z.string().trim().min(1).max(160),company:z.string().trim().min(1).max(160),start:z.string().trim().max(60),end:z.string().trim().max(60),summary:z.string().trim().max(700),verified:z.boolean()}).strict();
+const experience=z.object({kind:z.enum(['WORK','EDUCATION','CERTIFICATION']).optional(),role:z.string().trim().min(1).max(160),company:z.string().trim().min(1).max(160),start:z.string().trim().max(60),end:z.string().trim().max(60),summary:z.string().trim().max(700),verified:z.boolean()}).strict();
 const pillar=z.object({pillarId:z.string().trim().regex(/^[a-z0-9-]{1,60}$/),title:z.string().trim().min(1).max(160),summary:z.string().trim().max(700),evidenceProjectSlugs:z.array(z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(8),toolIds:z.array(z.string().regex(/^[FM]0[1-6]$/)).max(8),sortOrder:z.number().int().min(0).max(1000),isPublished:z.boolean()}).strict();
 
 export const recruiterConfigSchema=z.object({

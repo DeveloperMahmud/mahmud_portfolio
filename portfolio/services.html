@@ -10,9 +10,10 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/typography-system.css?v=20261113-typography-1">
-  <link rel="stylesheet" href="/experience-pages.css">
-  <link rel="stylesheet" href="/services-landing.css?v=20261213-visual-2">
-  <link rel="stylesheet" href="/public-capsule-nav.css?v=20261207-fit-1" data-public-capsule-nav>
+  <link rel="stylesheet" href="/experience-pages.css?flow=20261216">
+  <link rel="stylesheet" href="/services-landing.css?v=20261213-visual-2&flow=20261216">
+  <link rel="stylesheet" href="/public-capsule-nav.css?v=20261207-fit-1&flow=20261216" data-public-capsule-nav>
+<script src="/home-structure.js?v=1"></script>
 </head>
 <body class="experience-page services-page nav-always-visible" data-nav-pending>
   <div class="grain" aria-hidden="true"></div>
@@ -64,9 +65,9 @@
       <div class="services-cards" id="servicesCatalog"></div>
     </section>
 
-    <section class="services-panel" id="servicesProcessSection" hidden>
-      <div class="services-title"><div><span class="kicker">02 / PROCESS</span><h2>From brief to handoff.</h2></div><p>A visible working rhythm keeps decisions, feedback and delivery clear.</p></div>
-      <div class="services-process" id="servicesProcess"></div>
+    <section class="services-panel" id="servicesWorkSection" hidden>
+      <div class="services-title"><div><span class="kicker">02 / SELECTED WORK</span><h2>Published work in context.</h2></div><p>See the relevant evidence before choosing a scope.</p></div>
+      <div class="services-work" id="servicesWork"></div>
     </section>
 
     <div class="services-ribbon" id="servicesRibbon" hidden aria-label="Creative capabilities"></div>
@@ -78,12 +79,12 @@
         <span id="servicesVisualLabel">MH / CREATIVE STUDIO</span>
         <strong>CLARITY<br>IN EVERY<br><em>DETAIL.</em></strong>
       </div>
-      <div><span class="kicker">03 / WHY WORK TOGETHER</span><h2 id="servicesTrustTitle"></h2><p id="servicesTrustBody"></p><a href="/#contact" class="button button-fill">START A CONVERSATION ↗</a></div>
+      <div><span class="kicker">03 / WHY WORK TOGETHER</span><h2 id="servicesTrustTitle"></h2><p id="servicesTrustBody"></p><a href="/?intent=CLIENT&amp;sourcePath=/services&amp;quote=1#contact" class="button button-fill">REQUEST A QUOTE ↗</a></div>
     </section>
 
-    <section class="services-panel" id="servicesWorkSection" hidden>
-      <div class="services-title"><div><span class="kicker">04 / SELECTED WORK</span><h2>Published work in context.</h2></div><p>Explore selected projects and see how each challenge became a considered creative system.</p></div>
-      <div class="services-work" id="servicesWork"></div>
+    <section class="services-panel" id="servicesProcessSection" hidden>
+      <div class="services-title"><div><span class="kicker">04 / PROCESS</span><h2>From brief to handoff.</h2></div><p>A visible working rhythm keeps decisions, feedback and delivery clear.</p></div>
+      <div class="services-process" id="servicesProcess"></div>
     </section>
 
     <section class="services-panel" id="servicesFaqSection" hidden>
@@ -94,7 +95,7 @@
     <section class="services-end"><span class="kicker">READY WHEN YOU ARE</span><h2>Tell me what you are building.</h2><p>Share the goal, deliverables and preferred timeline. A finished brief is optional.</p><div class="services-actions" id="servicesFinalActions"><a class="button button-fill" href="/?intent=CLIENT&amp;sourcePath=/services&amp;quote=1#contact">Request a quote ↗</a></div></section>
   </main>
   <script src="/analytics.js"></script>
-  <script src="/services-landing.js?v=20261214-navigation-1" defer></script>
-  <script src="/responsive.js?v=20261207-nav-1" defer onerror="document.documentElement.dataset.navFallback='true'"></script>
+  <script src="/services-landing.js?v=20261214-navigation-1&flow=20261216" defer></script>
+  <script src="/responsive.js?v=20261207-nav-1&flow=20261216" defer onerror="document.documentElement.dataset.navFallback='true'"></script>
 </body>
 </html>

@@ -189,6 +189,97 @@ test('Homepage Studio adds every library module and previews each device',async(
   expect(failures.filter(failure=>!failure.includes('Homepage Studio audit sentinel'))).toEqual([]);
 });
 
+test('Homepage Studio controls responsive spacing, duplicate review and revision recovery',async({page})=>{
+  await page.setViewportSize(sizes.desktop);
+  const bootstrap=homepageStudioBootstrap(),revisionLayout={version:1,blocks:[{...bootstrap.state.draft.blocks[0],data:{sectionKey:'hero',label:'Recovered hero'}}]};
+  await page.route('**/api/admin/page-studio/**',async route=>{
+    const url=new URL(route.request().url()),path=url.pathname,method=route.request().method();
+    if(path.endsWith('/homepage-studio/revisions/revision-1/restore')&&method==='POST')return route.fulfill({json:{state:{...bootstrap.state,draft:revisionLayout,updatedAt:'2026-12-16T10:00:00.000Z'},notice:'Revision restored to draft. Publish when the preview is ready.'}});
+    if(path.endsWith('/homepage-studio/revisions'))return route.fulfill({json:{revisions:[{id:'revision-1',revision:3,createdAt:'2026-12-16T09:00:00.000Z',summary:'Published Homepage Studio layout'}]}});
+    if(path.endsWith('/homepage-studio'))return route.fulfill({json:bootstrap});
+    return route.fulfill({json:{}});
+  });
+  await page.goto('/homepage-studio.html',{waitUntil:'domcontentloaded'});
+  const heroCard=page.locator('#structureTree [data-block="home-hero"]');
+  await heroCard.locator('[data-action="edit"]').click();
+  await page.locator('[data-field="paddingTop"]').fill('77');
+  await page.locator('[data-layout-flag="hideMobile"]').check();
+  const frame=page.frameLocator('#homepagePreview');
+  await expect(frame.locator('main > .hero')).toHaveCSS('padding-top','77px');
+  await page.locator('[data-device="mobile"]').click();
+  await expect(frame.locator('main > .hero')).toBeHidden();
+  await page.locator('[data-device="desktop"]').click();
+  await expect(frame.locator('main > .hero')).toBeVisible();
+
+  await page.locator('#blockLibrary [data-add="PROOF_STRIP"]').click();
+  const proof=page.locator('#structureTree [data-block]').filter({has:page.locator('.hs-card-copy small').filter({hasText:'TRUST / OUTCOMES STRIP'})}).last();
+  await proof.locator(':scope > .hs-card-actions [data-action="duplicate"]').click();
+  await page.locator('#structureTree [data-block].is-selected [data-action="edit"]').click();
+  await expect(page.locator('[data-duplicate-warning]')).toContainText('POSSIBLE DUPLICATE CONTENT');
+
+  await page.locator('#homepageRevisions').click();
+  await expect(page.locator('#homepageRevisionDialog')).toBeVisible();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('[data-restore-homepage-revision="revision-1"]').click();
+  await expect(page.locator('#saveState')).toHaveText('REVISION RESTORED');
+  await expect(page.locator('#structureTree')).toContainText('Recovered hero');
+});
+
+test('Homepage Studio edits each native section and saves the conversion preset to draft',async({page},info)=>{
+  const source=await readFile(new URL('../src/lib/homepage-studio.ts',import.meta.url),'utf8');
+  const keys=[...source.match(/HOMEPAGE_SECTION_KEYS=\[([^\]]+)]/) [1].matchAll(/'([a-z_]+)'/g)].map(m=>m[1]);
+  expect(keys.length).toBeGreaterThanOrEqual(20);
+  const bootstrap=homepageStudioBootstrap(),failures=captureRuntimeFailures(page);
+  bootstrap.state.draft.blocks=keys.map(sectionKey=>({id:'home-'+sectionKey,type:'HOME_SECTION',widgetVersion:1,enabled:true,data:{sectionKey,label:sectionKey},children:[]}));
+  let saved;
+  await page.route('**/api/**',route=>{
+    if(!route.request().url().endsWith('/api/admin/page-studio/homepage-studio'))return route.fulfill({json:{}});
+    if(route.request().method()==='PATCH'){
+      saved=route.request().postDataJSON().layout;
+      bootstrap.state.draft=saved;
+    }
+    return route.fulfill({json:bootstrap});
+  });
+  await page.setViewportSize(sizes.desktop);
+  await page.goto('/homepage-studio.html');
+  for(const key of keys){
+    await page.locator('#structureTree [data-block="home-'+key+'"] [data-action="edit"]').first().click();
+    await page.locator('#inspectorForm [data-field="label"]').fill('Edited '+key);
+    await page.locator('[data-field="paddingBottom"]').fill('32');
+    await expect(page.locator('[data-layout-flag]')).toHaveCount(3);
+  }
+  await page.locator('#homepagePresetSelect').selectOption('client-conversion');
+  page.once('dialog',d=>d.accept());
+  await page.locator('#applyHomepagePreset').click();
+  await page.locator('#saveDraft').click();
+  await expect(page.locator('#saveState')).toHaveText('DRAFT SAVED');
+  expect(saved.blocks.at(-1).data.sectionKey).toBe('contact');
+  for(const key of keys)expect(saved.blocks.find(b=>b.data.sectionKey===key).data).toMatchObject({label:'Edited '+key,paddingBottom:32});
+  const frame=page.frameLocator('#homepagePreview');
+  await expect(frame.locator('main > [data-home-studio-block]')).toHaveCount(keys.length);
+  await page.screenshot({path:info.outputPath('studio-inspector.png')});
+  expect(failures).toEqual([]);
+});
+
+test('legacy proof appears only when explicitly enabled',async({page})=>{
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname==='/api/public/page-studio/homepage-layout')return route.fulfill({json:{live:false,homepageSections:[]}});
+    return route.fulfill({json:{settings:{},projects:[],brands:[],content:[],testimonials:[]}});
+  });
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await page.waitForTimeout(500);
+  await expect(page.locator('[data-home-studio-legacy-proof]')).toHaveCount(0);
+  await page.unroute('**/api/**');
+  await page.route('**/api/**',route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname==='/api/public/page-studio/homepage-layout')return route.fulfill({json:{live:false,homepageSections:[{key:'proof',enabled:true,sortOrder:2,config:{heading:'Explicit proof'}}]}});
+    return route.fulfill({json:{settings:{},projects:[],brands:[],content:[],testimonials:[]}});
+  });
+  await page.goto('/',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('[data-home-studio-legacy-proof]')).toContainText('Explicit proof');
+});
+
 test('Homepage Studio hides custom-code error details outside Studio preview',async({page})=>{
   await page.setViewportSize(sizes.desktop);
   await page.route('**/api/**',route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}));

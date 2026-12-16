@@ -87,7 +87,7 @@ router.get('/services/:slug',async(req,res)=>{
   const projects=candidates.filter(project=>projectMatchesStudioService(project,route)).slice(0,6).map(project=>publicProjectDto(project as unknown as Record<string,unknown>));
   const byOrder=<T extends {sortOrder:number}>(a:T,b:T)=>a.sortOrder-b.sortOrder;
   res.set('Cache-Control','public, max-age=60, s-maxage=300, stale-while-revalidate=600');
-  res.json({service,route:{slug:route.slug,seoTitle:route.seoTitle},processSteps:config.processSteps.filter(item=>item.isPublished).sort(byOrder),projects,actions:{primary:config.primaryAction,secondary:config.secondaryAction}});
+  res.json({service,route:{slug:route.slug,seoTitle:route.seoTitle},processSteps:config.processSteps.filter(item=>item.isPublished).sort(byOrder),faqs:config.faqs.filter(item=>item.isPublished).sort(byOrder),projects,actions:{primary:config.primaryAction,secondary:config.secondaryAction}});
 });
 router.get('/presentation/:mode',async(req,res)=>{
   const mode=z.enum(['recruiter','client']).safeParse(req.params.mode);if(!mode.success)return res.status(404).json({error:'Presentation not found.'});
@@ -101,7 +101,7 @@ router.get('/presentation/:mode',async(req,res)=>{
   let profile:Record<string,unknown>,proof:unknown[]=[];
   if(mode.data==='recruiter'){
     const recruiter=parseRecruiterConfig(settings?.aboutConfig);
-    profile={roleTitle:recruiter.roleTitle,headline:recruiter.headline,introduction:recruiter.introduction,availability:settings?.availability?String(recruiter.availabilityStatement||settings.availabilityLabel||''):'' ,skills:recruiter.skills,experience:recruiter.experience.filter(item=>item.verified),cvAvailable:Boolean(about.cvUrl)};
+    profile={roleTitle:recruiter.roleTitle,headline:recruiter.headline,introduction:recruiter.introduction,availability:settings?.availability?String(recruiter.availabilityStatement||settings.availabilityLabel||''):'' ,skills:recruiter.skills,experience:recruiter.experience.filter(item=>item.verified&&(!item.kind||item.kind==='WORK')),cvAvailable:Boolean(about.cvUrl)};
   }else{
     const studio=parseStudioConfig(settings?.aboutConfig),byOrder=<T extends {sortOrder:number}>(a:T,b:T)=>a.sortOrder-b.sortOrder;
     profile={eyebrow:studio.eyebrow,headline:studio.headline,introduction:studio.introduction,services:studio.services.filter(item=>item.isPublished).sort(byOrder),processSteps:studio.processSteps.filter(item=>item.isPublished).sort(byOrder)};

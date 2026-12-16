@@ -1,4 +1,45 @@
 import {test,expect} from '@playwright/test';
+import ExcelJS from 'exceljs';
+
+for(const width of [390,1440])test('batch templates and editable journey '+width,async({page},info)=>{
+  await openSettings(page,width);
+  await page.locator('[data-tab="imports"]').first().evaluate(el=>el.click());
+  const imports=page.locator('#importsTab');
+  await expect(imports).toBeVisible();
+  for(const kind of ['projects','content']){
+    const link=imports.locator('a[download][href$="'+kind+'.xlsx"]');
+    const [download]=await Promise.all([page.waitForEvent('download'),link.click()]);
+    const book=new ExcelJS.Workbook();
+    await book.xlsx.readFile(await download.path());
+    const sheet=book.worksheets[0];
+    expect(sheet.name).toBe(kind);
+    expect(sheet.getRow(1).values.slice(1)).toEqual((kind==='projects'
+      ? 'title slug category service type client year role description coverImage challenge approach process results deliverables tools featured sliderEnabled sliderTransition sortOrder seoTitle seoDescription liveUrl'
+      : 'title slug type category excerpt body coverImage tags author seoTitle seoDescription featured sortOrder').split(' '));
+    expect(sheet.rowCount).toBe(2);
+    expect(sheet.getCell('A2').value).toContain('replace this');
+  }
+  await page.screenshot({path:info.outputPath('imports.png')});
+  await page.locator('[data-tab="homepage"]').first().evaluate(el=>el.click());
+  const root=page.locator('#homepageSections');
+  await expect(root.locator('[data-home-drag]')).toHaveCount(21);
+  await root.locator('[data-home-section="selected_work"] select').selectOption('4');
+  const faq=root.locator('[data-home-section="faq"]');
+  await faq.locator('summary').click();
+  await faq.locator('textarea').first().fill('Edited answer');
+  await page.screenshot({path:info.outputPath('questions.png')});
+  await faq.locator('[data-home-up]').click();
+  let saved;
+  await page.route('**/api/admin/maintenance/homepage',route=>{
+    saved=route.request().postDataJSON();return route.fulfill({json:saved});
+  });
+  await page.locator('#saveHomepage').click();
+  await expect.poll(()=>saved?.sections.length).toBe(21);
+  const rows=saved.sections;
+  expect(rows.find(row=>row.key==='selected_work').config.limit).toBe(4);
+  expect(rows.find(row=>row.key==='faq').config.items[0].answer).toBe('Edited answer');
+  expect(rows.findIndex(row=>row.key==='faq')).toBeLessThan(rows.findIndex(row=>row.key==='journal'));
+});
 
 test('global typography reaches public content',async({page})=>{
   await page.route('**/api/**',route=>route.fulfill({json:{

@@ -1,3 +1,4 @@
+
 (()=>{
   'use strict';
   const $=selector=>document.querySelector(selector);
@@ -35,8 +36,8 @@
   const text=(value,fallback='',max=220)=>typeof value==='string'&&value.trim()?value.trim().slice(0,max):fallback;
   const quoteAction='<a class="button button-fill" href="/?intent=CLIENT&amp;sourcePath=/services&amp;quote=1#contact">Request a quote ↗</a>';
   const jumpSections=[
-    ['servicesCatalogSection','Services'],['servicesProcessSection','Process'],
-    ['servicesWorkSection','Work'],['servicesFaqSection','FAQ']
+    ['servicesCatalogSection','Services'],['servicesWorkSection','Work'],
+    ['servicesProcessSection','Process'],['servicesFaqSection','FAQ']
   ];
   let jumpObserver;
   function renderJump(){
@@ -99,7 +100,7 @@
   }
   Promise.all([fetch('/api/public/studio',{cache:'no-store'}),fetch('/api/public/settings',{cache:'no-store'})]).then(async([studioResponse,settingsResponse])=>{
     if(!studioResponse.ok)throw new Error('Services unavailable');
-    const data=await studioResponse.json(),settings=settingsResponse.ok?await settingsResponse.json():{},layout=settings.settings?.aboutConfig?.servicesLanding||{},profile=data.profile||{},services=Array.isArray(data.services)?data.services:[],steps=Array.isArray(data.processSteps)?data.processSteps:[],projects=Array.isArray(data.projects)?data.projects:[],faqs=Array.isArray(data.faqs)?data.faqs:[];
+    const data=await studioResponse.json(),settings=settingsResponse.ok?await settingsResponse.json():{},layout=settings.settings?.aboutConfig?.servicesLanding||{},profile=data.profile||{},services=Array.isArray(data.services)?data.services:[],steps=Array.isArray(data.processSteps)?data.processSteps:[],projects=Array.isArray(data.projects)?data.projects:[],faqs=data.faqs?.length?data.faqs:HomeStructure.questions;
     $('#servicesEyebrow').textContent=text(layout.heroBadge,profile.eyebrow||defaults.heroBadge,120);
     $('#servicesHeading').textContent=text(layout.heroTitle,profile.headline||defaults.heroTitle,260);
     $('#servicesIntroduction').textContent=text(layout.heroDescription,profile.introduction||defaults.heroDescription,700);
@@ -116,7 +117,14 @@
     const ribbon=[...new Set(services.flatMap(service=>service.deliverables||[]))].slice(0,12);$('#servicesRibbon').hidden=!ribbon.length;$('#servicesRibbon').innerHTML=[...ribbon,...ribbon].map(item=>`<span>${esc(item)} <b aria-hidden="true">✳</b></span>`).join('');
     $('#servicesTrust').hidden=!(profile.scopeNoteTitle||profile.scopeNote);$('#servicesTrustTitle').textContent=profile.scopeNoteTitle||'';$('#servicesTrustBody').textContent=profile.scopeNote||'';
 
-    renderProjects(projects);$('#servicesFaqSection').hidden=!faqs.length;$('#servicesFaq').innerHTML=faqs.map(faq=>`<details><summary>${esc(faq.question)}<span aria-hidden="true">+</span></summary><p>${esc(faq.answer)}</p></details>`).join('');
+    renderProjects(projects.filter(item=>!/^test$/i.test(item.title?.trim())).slice(0,4));
+    if(data.testimonials?.length){
+      const notes=document.createElement('section');
+      notes.className='services-panel';
+      notes.innerHTML='<div class="services-title"><h2>Client notes.</h2></div>'+data.testimonials.slice(0,3).map(item=>`<blockquote><p>${esc(item.quote)}</p><cite>${esc(item.client)}</cite></blockquote>`).join('');
+      $('#servicesFaqSection').before(notes);
+    }
+    $('#servicesFaqSection').hidden=!faqs.length;$('#servicesFaq').innerHTML=faqs.map(faq=>`<details><summary>${esc(faq.question)}<span aria-hidden="true">+</span></summary><p>${esc(faq.answer)}</p></details>`).join('');
     $('#servicesFaq').querySelectorAll('details').forEach(opened=>opened.querySelector('summary')?.addEventListener('click',()=>{
       $('#servicesFaq').querySelectorAll('details[open]').forEach(item=>{if(item!==opened)item.open=false});
     }));

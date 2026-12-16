@@ -1,5 +1,22 @@
 # Project Progress
 
+## 2026-12-16 — Conversion release locally VERIFIED
+
+Final clean Playwright site run node node_modules/@playwright/test/cli.js test -c playwright.site.config.mjs --workers=3 --output test-results/flow-public-final passed 91 with 2 desktop-only interactions skipped on mobile/tablet. Admin 56 and Studios 23 passed separately, Node 322 passed, build succeeded. Next push authorized main and check Vercel, public FAQ/menu and downloads.
+
+## 2026-12-16 — Conversion layout and Studio release IN_PROGRESS
+
+Implemented across portfolio homepage structure, admin, shared navigation, Work, Services, Hire, Studio, Creative Lab, Journal, project, both spreadsheet templates, Homepage Studio editor/runtime, src/lib/{homepage-studio,recruiter}.ts and src/routes/public.ts. Updated CHANGELOG.md, docs/CMS_GUIDE_BN.md, scripts/{frontend-regressions,page-studio}.test.mjs and tests/{site-audit,v2-visual,studio-widget-audit,admin-editors-preview}.spec.mjs. Existing CMS records preserved. Editorial, extra proof, why-me and statement optional. Exact test project remains in public archive, deprioritized. Main push authorized.
+TESTED npm.cmd run build, node --test --test-concurrency=2 scripts/*.test.mjs (322 pass), git diff --check. Playwright configs studio-audit (23 pass, 45 Page Studio widget types, 12 library modules, 20 native sections), admin-editors (56 pass, including ExcelJS and double download, FAQ and mock save), site (88 pass, two desktop-only skips on smaller widths, three editorial reflow failures addressed by enabling optional section in fixture, 15/15 targeted rerun). Local Chrome fixture URLs http://127.0.0.1:8821/page-studio.html and /homepage-studio.html, http://127.0.0.1:8811/admin.html, http://127.0.0.1:8832/ (390,820,1440), stop automatically. Public data snapshot check with node test-results/check-journey.mjs at http://127.0.0.1:8897/ plus Work, Services, Studio, Hire, Lab, Blog, article, project and service details on 390/1440. Reviewed test-results/{journey-data,journey-conversion,batch-journey2,studio-sections} screenshots. Real authenticated import, publishing and DB restore NOT VERIFIED. Next check final site rerun and release to main, verify production.
+
+## 2026-12-16 — Portfolio hierarchy IN_PROGRESS
+
+User authorizes main push after completion. In progress homepage order, dynamic FAQs and Creative Lab, archive, service, studio, journal and recruiter changes in portfolio, Studio controls and src/lib/homepage-studio.ts, tests/studio-widget-audit.spec.mjs and tests/admin-editors-preview.spec.mjs. Added portfolio/templates/projects.xlsx and content.xlsx. ExcelJS first failed on namespace-prefixed workbook XML, normalized default namespace in the templates, now both readable. First build found projectCount in Studio code and 321/322 tests passed (static CV link), fixes underway. First Studio run 21/22 passed, correcting hero selector. Next finish responsive and import tests, review public layouts, run full build and tests before main release. No live data mutations.
+
+## 2026-12-16 — Main release VERIFIED
+
+git push origin main succeeded. git ls-remote confirmed aa5650eb88dc2fb1061cb5e249f0faa2a0d2763c and GitHub reported Vercel success. VISUALLY VERIFIED https://mahmudportfolio-azure.vercel.app/ with read-only Chrome at 390 and 1440. Rear image and front caption opened /work/brand-identity-northline and /work/product-motion-launch-film with matching project headings at both widths. Reviewed test-results/live-links-{390,1440}.png. No production CMS mutations or authenticated deployment checks. Release complete. Only local post-release records pending inclusion in next documentation commit.
+
 ## 2026-12-16 — Main release IN_PROGRESS
 
 Owner authorized main for the pending homepage, CMS, Studio and portal fixes. Local and remote main both at 323d04b before release. git diff --check clean, prior build and 322 tests passed. Updated CHANGELOG.md for release. Next push and check GitHub, Vercel and live hero navigation.

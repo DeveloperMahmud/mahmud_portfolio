@@ -6,10 +6,10 @@ const defaultNavigation=[
   {id:'home',label:'HOME',url:'/',enabled:true,desktop:true,mobile:true,style:'LINK'},
   {id:'work',label:'WORK',url:'/work.html',enabled:true,desktop:true,mobile:true,style:'LINK'},
   {id:'services',label:'SERVICES',url:'/services',enabled:true,desktop:true,mobile:true,style:'LINK'},
-  {id:'creative-lab',label:'CREATIVE LAB',url:'/creative-lab',enabled:true,desktop:true,mobile:true,style:'LINK'},
-  {id:'skills',label:'SKILLS',url:'/#skills',enabled:true,desktop:true,mobile:true,style:'LINK'},
-  {id:'journal',label:'JOURNAL',url:'/blog.html',enabled:true,desktop:true,mobile:true,style:'LINK'},
   {id:'about',label:'ABOUT',url:'/#about',enabled:true,desktop:true,mobile:true,style:'LINK'},
+  {id:'skills',label:'SKILLS',url:'/#skills',enabled:true,desktop:true,mobile:true,style:'LINK'},
+  {id:'creative-lab',label:'CREATIVE LAB',url:'/creative-lab',enabled:true,desktop:true,mobile:true,style:'LINK'},
+  {id:'journal',label:'JOURNAL',url:'/blog.html',enabled:true,desktop:true,mobile:true,style:'LINK'},
   {id:'contact',label:'CONTACT',url:'/#contact',enabled:true,desktop:true,mobile:true,style:'LINK'},
   {id:'hire',label:'HIRE ME ↗',url:'/hire',enabled:true,desktop:true,mobile:true,style:'CTA'}
 ];
@@ -55,6 +55,42 @@ function renderNavigation(settings) {
       nav.innerHTML = links(configured,flags,device) + cv;
       nav.dataset.managed = 'true';
     });
+  }
+  const serviceLink=document.querySelector('.desktop-nav a[href="/services"]');
+  if(serviceLink && 'showPopover' in HTMLElement.prototype){
+    const toggle=document.createElement('button');
+    toggle.className='services-expand';
+    toggle.type='button';
+    toggle.setAttribute('aria-label','Browse services');
+    toggle.textContent='⌄';
+    const panel=document.createElement('nav');
+    panel.id='serviceShortcuts';
+    panel.popover='auto';
+    panel.setAttribute('aria-label','Service shortcuts');
+    panel.innerHTML='<a href="/services">All services ↗</a><a href="/?intent=CLIENT&quote=1#contact">Request a quote ↗</a>';
+    toggle.popoverTargetElement=panel;
+    document.body.append(panel);
+    serviceLink.after(toggle);
+    let loaded=false;
+    panel.addEventListener('beforetoggle',event=>{
+      if(event.newState!=='open')return;
+      const rect=serviceLink.getBoundingClientRect();
+      panel.style.top=(rect.bottom+12)+'px';
+      panel.style.left=Math.max(12,Math.min(innerWidth-312,rect.left))+'px';
+      if(loaded)return;
+      loaded=true;
+      const routes=new Map([['amazon-commerce','amazon-ecommerce'],['brand-systems','brand-systems'],['digital-experiences','digital-experiences']]);
+      fetch('/api/public/studio').then(r=>r.ok?r.json():{}).then(({services=[]})=>{
+        for(const item of services){
+          if(!routes.has(item.serviceId)||!item.title)continue;
+          const link=document.createElement('a');
+          link.href='/services/'+routes.get(item.serviceId);
+          link.textContent=item.title;
+          panel.lastElementChild.before(link);
+        }
+      }).catch(()=>{loaded=false});
+    });
+    window.addEventListener('resize',()=>{if(panel.matches(':popover-open'))panel.hidePopover()});
   }
   const footer = settings.footerConfig || {};
   if (Object.keys(footer).length) {

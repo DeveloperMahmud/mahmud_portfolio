@@ -1,5 +1,13 @@
 # Portfolio release history
 
+## ২০২৬-১২-১৬ — হোমপেজের ক্রম, Studio ও Batch Import
+
+- প্রথম স্লাইডারের পর Services ও Amazon এসেছে। ডিফল্টে সর্বোচ্চ ছয়টি কাজ, তারপর About, Skills, Tools, Creative Lab, Trust ও Process। দ্বিতীয় স্লাইডার, Journal এবং FAQ পেরিয়ে Contact।
+- Homepage ম্যানেজারে ড্র্যাগ ও তীরের বোতাম দিয়ে সাজানো, FAQ সম্পাদনা এবং ফিল্টারভিত্তিক প্রজেক্ট সংখ্যা নির্ধারণ। নতুন ক্রমের জন্য আগের কাস্টম লেআউট মুছতে হবে না।
+- Services, Studio, Hire, Work, Creative Lab ও Journal পেজে কাজের নমুনা, পড়ার লিংক ও যোগাযোগের পথ সাজানো হয়েছে। Recruiter Mode-এ যাচাই করা শিক্ষা ও সনদ যোগ করা যায়।
+- Homepage Studio-তে Client Conversion প্রিসেট, ডিভাইসভিত্তিক দৃশ্যমানতা, মার্জিন, প্যাডিং, ন্যূনতম উচ্চতা, ডুপ্লিকেট সতর্কতা ও রিভিশন থেকে ড্রাফট ফেরানোর সুবিধা।
+- Batch Import-এ Projects ও Content-এর জন্য আলাদা XLSX নমুনা। [বাংলা নির্দেশিকা](docs/CMS_GUIDE_BN.md#journey-20261216)
+
 ## ২০২৬-১২-১৬ — হোমপেজ ও CMS সংশোধন (main)
 
 - **Selected Work** — সামনে বা পেছনের কার্ডের দৃশ্যমান ছবি ও শিরোনাম থেকে সরাসরি প্রজেক্ট খুলবে। কিবোর্ডে Tab দিয়ে কার্ড বেছে Enter চাপুন।

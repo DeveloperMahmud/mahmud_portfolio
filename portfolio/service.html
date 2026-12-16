@@ -9,9 +9,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/typography-system.css?v=20261113-typography-1">
-  <link rel="stylesheet" href="/experience-pages.css">
+  <link rel="stylesheet" href="/experience-pages.css?flow=20261216">
   <link rel="stylesheet" href="/service-enhancements.css?v=20261212-1">
-<link rel="stylesheet" href="/public-capsule-nav.css?v=20261207-fit-1" data-public-capsule-nav>
+<link rel="stylesheet" href="/public-capsule-nav.css?v=20261207-fit-1&flow=20261216" data-public-capsule-nav>
+<script src="/home-structure.js?v=1"></script>
 </head>
 <body class="experience-page service-page nav-always-visible" data-nav-pending>
   <div class="grain" aria-hidden="true"></div>
@@ -23,20 +24,20 @@
   <div class="mobile-menu" aria-hidden="true"><div class="mobile-menu-inner"><div class="mobile-menu-label"><span>SERVICE</span><span>MH / STUDIO</span></div><nav><a href="/studio">STUDIO</a><a href="/work.html">WORK</a><a href="/creative-lab">CREATIVE LAB</a><a href="/hire">HIRE</a><a href="/#contact">CONTACT</a></nav><div class="mobile-menu-footer"><span>CREATIVE / COMMERCIAL</span><a href="/#contact">START A PROJECT &rarr;</a></div></div></div>
   <main class="experience-main" id="main-content">
     <section class="experience-hero service-hero" aria-labelledby="serviceHeading">
-      <div><a class="service-back" href="/studio">&larr; ALL SERVICES</a><span class="kicker" id="serviceEyebrow">CREATIVE SERVICE</span><h1 id="serviceHeading">Focused creative support for <em>clearer communication.</em></h1><p class="experience-hero__lead" id="serviceSummary">A practical, deliverable-led service shaped around the audience and business goal.</p><div class="experience-actions" id="serviceActions"><a class="button button-fill" href="/#contact">START A PROJECT</a><a class="button" href="/work.html">VIEW WORK</a></div></div>
+      <div><a class="service-back" href="/services">&larr; ALL SERVICES</a><span class="kicker" id="serviceEyebrow">CREATIVE SERVICE</span><h1 id="serviceHeading">Focused creative support for <em>clearer communication.</em></h1><p class="experience-hero__lead" id="serviceSummary">A practical, deliverable-led service shaped around the audience and business goal.</p><div class="experience-actions" id="serviceActions"><a class="button button-fill" href="/?intent=CLIENT&amp;sourcePath=/services&amp;quote=1#contact">REQUEST A QUOTE</a><a class="button" href="/work.html">VIEW WORK</a></div></div>
       <aside class="experience-note"><strong>What this can include</strong><ul class="service-deliverables" id="serviceDeliverables"></ul></aside>
     </section>
 
     <section class="service-ribbon" aria-label="Service capabilities"><div id="serviceRibbonTrack"></div></section>
 
-    <section class="service-trust-section" aria-labelledby="serviceTrustHeading">
-      <div class="service-trust-media"><div class="service-trust-media__glow"></div><span>WHY THIS WORKS</span><strong>Useful creative<br><em>without the noise.</em></strong></div>
-      <div class="service-trust-copy"><span class="kicker">WHY WORK TOGETHER</span><h2 id="serviceTrustHeading">A clear partner for the next important piece.</h2><p id="serviceTrustIntro">Good service is more than a list of outputs. It is a shared direction, useful decisions and a handoff you can actually use.</p><div class="service-trust-points" id="serviceTrustPoints"></div></div>
-    </section>
-
     <section class="experience-section" id="serviceProjectsSection" hidden aria-labelledby="serviceProjectsHeading">
       <div class="experience-section__head"><div><span class="kicker">RELEVANT WORK</span><h2 id="serviceProjectsHeading">Published evidence in context.</h2></div><p>Only public case studies that match this service are included.</p></div>
       <div class="recruiter-project-grid" id="serviceProjects"></div>
+    </section>
+
+    <section class="service-trust-section" aria-labelledby="serviceTrustHeading">
+      <div class="service-trust-media"><div class="service-trust-media__glow"></div><span>WHY THIS WORKS</span><strong>Useful creative<br><em>without the noise.</em></strong></div>
+      <div class="service-trust-copy"><span class="kicker">WHY WORK TOGETHER</span><h2 id="serviceTrustHeading">A clear partner for the next important piece.</h2><p id="serviceTrustIntro">Good service is more than a list of outputs. It is a shared direction, useful decisions and a handoff you can actually use.</p><div class="service-trust-points" id="serviceTrustPoints"></div></div>
     </section>
 
     <section class="experience-section service-packages-section" aria-labelledby="servicePackagesHeading">
@@ -49,11 +50,12 @@
       <div class="experience-flow" id="serviceProcess"></div>
     </section>
 
-    <section class="experience-final"><span class="kicker">READY TO DISCUSS THE BRIEF?</span><h2>Start with the product, audience and <em>goal.</em></h2><div class="experience-actions" id="serviceFinalActions"><a class="button button-fill" href="/#contact">START A PROJECT</a><a class="button" href="/studio">EXPLORE STUDIO</a></div></section>
+    <section class="experience-section"><div class="experience-section__head"><h2>Before we start.</h2></div><div class="studio-faq" id="serviceQuestions"></div></section>
+    <section class="experience-final"><span class="kicker">READY TO DISCUSS THE BRIEF?</span><h2>Start with the product, audience and <em>goal.</em></h2><div class="experience-actions" id="serviceFinalActions"><a class="button button-fill" href="/?intent=CLIENT&amp;sourcePath=/services&amp;quote=1#contact">REQUEST A QUOTE</a><a class="button" href="/services">ALL SERVICES</a></div></section>
   </main>
   <script src="/analytics.js"></script>
-  <script src="/service.js" defer></script>
+  <script src="/service.js?flow=20261216" defer></script>
   <script src="/service-enhancements.js?v=20261212-1" defer></script>
-  <script src="/responsive.js?v=20261207-nav-1" defer onerror="document.documentElement.dataset.navFallback='true'"></script>
+  <script src="/responsive.js?v=20261207-nav-1&flow=20261216" defer onerror="document.documentElement.dataset.navFallback='true'"></script>
 </body>
 </html>

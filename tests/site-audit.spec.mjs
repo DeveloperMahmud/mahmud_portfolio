@@ -162,6 +162,44 @@ test('hero cards open the matching project from the image and caption',async({pa
 });
 
 });
+test('conversion order, public tools, FAQ and service shortcuts',async({page,baseURL},info)=>{
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const projects=Array.from({length:9},(_,index)=>({...rows[index%rows.length],id:index+1,slug:'sample-'+index}));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(!url.pathname.startsWith('/api/'))return route.continue();
+    return route.fulfill({json:{settings:{},content:rows,brands:[],testimonials:[],projects,
+      tools:[{publishedSlug:'palette',title:'Palette',productStatus:'LIVE'}],
+      services:[{serviceId:'amazon-commerce',title:'Amazon design'}]}});
+  });
+  await page.goto('/');
+  await expect(page.locator('#grid .project-card')).toHaveCount(6);
+  await expect(page.locator('#creativeLabTeaserGrid a')).toHaveAttribute('href','/creative-lab/palette');
+  const order=await page.locator('main > *').evaluateAll(nodes=>nodes.map(el=>el.id));
+  const sequence=['special','services','amazon','work','about','skills','tools','creative-lab-teaser','trust','process','stackedSliderModules','journal-preview','faq','contact'];
+  expect(order.filter(id=>sequence.includes(id))).toEqual(sequence);
+  for(const key of ['#why-work','#editorialModules','.statement'])await expect(page.locator(key)).toBeHidden();
+  await expect(page.locator('.desktop-nav a[href="/services"]')).toHaveCount(1);
+  if(info.project.name==='1440'){
+    await page.locator('.services-expand').click();
+    await expect(page.locator('#serviceShortcuts a[href="/services/amazon-ecommerce"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#serviceShortcuts')).toBeHidden();
+  }
+  await page.locator('#faq summary').nth(1).click();
+  await expect(page.locator('#faq details[open] p')).toBeVisible();
+  await page.locator('#faq').screenshot({path:info.outputPath('faq.png')});
+  await page.evaluate(()=>window.HomepageStudioRuntime.applyLayout({preview:true,layout:{blocks:[
+    {id:'work',type:'HOME_SECTION',data:{sectionKey:'selected_work',primaryLabel:'Browse all',primaryUrl:'/work.html'}},
+    {id:'faq',type:'HOME_SECTION',data:{sectionKey:'faq',description:'Ask a question.'}}
+  ]}}));
+  await expect(page.locator('#work .work-library-tools > a')).toHaveText('Browse all');
+  await expect(page.locator('#faq .section-head a')).toHaveAttribute('href','#contact');
+  expect(errors).toEqual([]);
+});
+
 test('hero cards respect the saved display controls',async({page,baseURL})=>{
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());

@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/hero-portrait.webp" fetchpriority="high">
 <link rel="stylesheet" href="styles.css?v=20261211-home-links&rev=library-cv"><link rel="stylesheet" href="/slider-preview.css?v=20261208-1"><link rel="stylesheet" href="/stacked-slider.css?v=20261211-slider-editor&rev=caption-library"><link rel="stylesheet" href="/typography-system.css?v=20261113-typography-1">
-<link rel="stylesheet" href="/homepage-studio-runtime.css?v=20261127-proof-mode-1&rev=soft-dark">
+<link rel="stylesheet" href="/homepage-studio-runtime.css?v=20261127-proof-mode-1&rev=soft-dark&flow=20261216">
 <link rel="stylesheet" href="editorial-upgrade.css?v=20261207-fit-1">
 <link rel="stylesheet" href="homepage-cinematic-preview.css?v=20261214-hero&rev=sections">
 <link rel="stylesheet" href="services-accordion-preview.css?v=20261113-1">
@@ -25,10 +25,10 @@
 <link rel="canonical" href="/">
 <script src="/public-media.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Mahmudul Hassan","jobTitle":"Creative Designer","description":"Amazon A+ and e-commerce creative designer specializing in visual communication, branding and digital design."}</script>
-<link rel="stylesheet" href="/public-capsule-nav.css?v=20261207-fit-1" data-public-capsule-nav>
+<link rel="stylesheet" href="/public-capsule-nav.css?v=20261207-fit-1&flow=20261216" data-public-capsule-nav>
 <link rel="stylesheet" href="/skill-presentation.css?v=2"><link rel="stylesheet" href="/hero-prints.css?v=20261214-cards&links=1">
 <link rel="stylesheet" href="/folio.css?v=3&links=1">
-<link rel="stylesheet" href="/homepage-story.css?v=1&links=1">
+<link rel="stylesheet" href="/homepage-story.css?v=1&links=2">
 </head>
 <body class="nav-always-visible" data-nav-pending>
 <div class="ambient-bg" aria-hidden="true"><span class="ambient-orb orb-a"></span><span class="ambient-orb orb-b"></span><span class="ambient-grid"></span></div>
@@ -81,6 +81,7 @@
 </section>
 
 <section class="brand-strip"><div class="brand-strip-head"><span>SELECTED BRANDS / CLIENT WORK</span><span>SCROLL ↔</span></div><div class="marquee-mask"><div class="brand-track" id="brandTrack"></div></div></section>
+
 <section class="special-section featured-slider-section" id="special">
   <div class="special-head">
     <div><span class="kicker">PROJECT SPOTLIGHT</span><h2>Featured projects.</h2></div>
@@ -88,27 +89,18 @@
   </div>
   <div class="featured-slider" id="featuredSlider" tabindex="0" aria-label="Selected work slider"></div>
 </section>
-<div id="stackedSliderModules" aria-live="off"></div>
-<section class="section work-section" id="work">
-  <div class="section-head reveal">
-    <div><span class="kicker">PORTFOLIO</span><h2>Selected work.</h2></div>
-    <p>Browse by discipline or open a project to see the design in detail.</p>
+
+<section class="section services-section" id="services">
+  <div class="section-head reveal"><div><span class="kicker">02 / CAPABILITIES</span><h2>One creative<br><em>foundation.</em></h2></div><p>Multiple disciplines, one consistent approach to hierarchy, clarity, craft and detail.</p></div>
+  <div class="services-list">
+    <article class="service-row reveal"><span>01</span><div><h3>Amazon / E-commerce</h3><p>A+ Content, Brand Stories, listings, product infographics and storefronts.</p></div><b>PRIMARY</b></article>
+    <article class="service-row reveal"><span>02</span><div><h3>Brand / Graphic</h3><p>Identity, advertising, social media, packaging and marketing materials.</p></div><b>VISUAL</b></article>
+    <article class="service-row reveal"><span>03</span><div><h3>Web / Digital</h3><p>Website design, landing pages, front-end implementation and WordPress.</p></div><b>DIGITAL</b></article>
+    <article class="service-row reveal"><span>04</span><div><h3>Video / Motion</h3><p>Editing, product videos, social content and focused motion graphics.</p></div><b>MOTION</b></article>
+    <article class="service-row reveal"><span>05</span><div><h3>Technical / Engineering</h3><p>Electrical SLDs, plans, technical diagrams and structured documentation.</p></div><b>TECHNICAL</b></article>
   </div>
-  <div class="work-library-tools"><div id="filters" class="filters reveal" role="group" aria-label="Filter projects"></div><a href="/work.html">Full archive ↗</a></div><p id="workResultCount" class="work-result-count" role="status"></p>
-  <div id="grid" class="project-grid"></div>
+  <div class="services-section-cta reveal"><div><span class="kicker">NOT SURE WHERE TO START?</span><p>Share the goal, the asset or the question. I can help shape the right creative direction.</p></div><a class="button button-fill" href="#contact">TELL ME ABOUT IT ↗</a></div>
 </section>
-
-<section class="creative-lab-teaser section" id="creative-lab-teaser" aria-labelledby="creativeLabTeaserTitle" hidden>
-  <div class="creative-lab-teaser-head reveal">
-    <div><span class="kicker" id="creativeLabTeaserEyebrow">TOOLS I BUILT / CREATIVE LAB</span><h2 id="creativeLabTeaserTitle">Small tools for clearer creative work.</h2></div>
-    <p id="creativeLabTeaserSummary">Explore practical concept tools for e-commerce visuals, creative planning and production workflows.</p>
-  </div>
-  <div class="creative-lab-teaser-grid" id="creativeLabTeaserGrid"></div>
-  <a class="button creative-lab-teaser-cta" id="creativeLabTeaserCta" href="/creative-lab">EXPLORE ALL TOOLS <span aria-hidden="true">→</span></a>
-</section>
-
-
-<section class="editorial-modules" id="editorialModules" aria-label="Editorial project discovery"></section>
 
 <section class="amazon-section" id="amazon">
   <div class="amazon-bg-word">AMAZON</div>
@@ -126,16 +118,36 @@
   </div>
 </section>
 
-<section class="section services-section" id="services">
-  <div class="section-head reveal"><div><span class="kicker">02 / CAPABILITIES</span><h2>One creative<br><em>foundation.</em></h2></div><p>Multiple disciplines, one consistent approach to hierarchy, clarity, craft and detail.</p></div>
-  <div class="services-list">
-    <article class="service-row reveal"><span>01</span><div><h3>Amazon / E-commerce</h3><p>A+ Content, Brand Stories, listings, product infographics and storefronts.</p></div><b>PRIMARY</b></article>
-    <article class="service-row reveal"><span>02</span><div><h3>Brand / Graphic</h3><p>Identity, advertising, social media, packaging and marketing materials.</p></div><b>VISUAL</b></article>
-    <article class="service-row reveal"><span>03</span><div><h3>Web / Digital</h3><p>Website design, landing pages, front-end implementation and WordPress.</p></div><b>DIGITAL</b></article>
-    <article class="service-row reveal"><span>04</span><div><h3>Video / Motion</h3><p>Editing, product videos, social content and focused motion graphics.</p></div><b>MOTION</b></article>
-    <article class="service-row reveal"><span>05</span><div><h3>Technical / Engineering</h3><p>Electrical SLDs, plans, technical diagrams and structured documentation.</p></div><b>TECHNICAL</b></article>
+<section class="section work-section" id="work">
+  <div class="section-head reveal">
+    <div><span class="kicker">PORTFOLIO</span><h2>Selected work.</h2></div>
+    <p>Browse by discipline or open a project to see the design in detail.</p>
   </div>
-  <div class="services-section-cta reveal"><div><span class="kicker">NOT SURE WHERE TO START?</span><p>Share the goal, the asset or the question. I can help shape the right creative direction.</p></div><a class="button button-fill" href="#contact">TELL ME ABOUT IT ↗</a></div>
+  <div class="work-library-tools"><div id="filters" class="filters reveal" role="group" aria-label="Filter projects"></div><a href="/work.html">Full archive ↗</a></div><p id="workResultCount" class="work-result-count" role="status"></p>
+  <div id="grid" class="project-grid"></div>
+</section>
+
+<section class="editorial-modules" id="editorialModules" aria-label="Editorial project discovery"></section>
+
+<section class="section about-section" id="about">
+  <div class="section-head reveal"><div><span class="kicker">04 / ABOUT</span><h2>A designer with<br>an engineer’s <em>mindset.</em></h2></div></div>
+  <div class="about-grid">
+    <p class="about-lead reveal">I create high-impact visual experiences for brands, products and digital platforms — combining design thinking with a structured, detail-driven approach.</p>
+    <div class="about-copy reveal"><p>My work sits between visual communication and problem solving. I care about hierarchy, clarity, consistency and the small details that make a design feel intentional.</p><p>My technical background adds another way to think: systems, structure, accuracy and documentation.</p><div class="about-tags"><span>AMAZON</span><span>BRANDING</span><span>WEB</span><span>MOTION</span><span>ENGINEERING</span></div></div>
+  </div>
+</section>
+
+<section class="skills-section section core-skills-section" id="skills"><div class="section-head reveal"><div><span class="kicker">04 / SKILLS</span><h2>Skills that shape<br><em>the work.</em></h2></div><p>Core strengths behind the services—not a repeat of the service list.</p></div><div id="coreSkillsGrid" class="skills-grid"></div></section>
+
+<section class="skills-section section" id="tools"><div class="section-head reveal"><div><span class="kicker">03 / TOOLS I USE</span><h2>The tools<br><em>behind the work.</em></h2></div><p>Software and production tools I use to turn ideas into structured visual work.</p></div><div id="skillsGrid" class="skills-grid"></div></section>
+
+<section class="creative-lab-teaser section" id="creative-lab-teaser" aria-labelledby="creativeLabTeaserTitle" hidden>
+  <div class="creative-lab-teaser-head reveal">
+    <div><span class="kicker" id="creativeLabTeaserEyebrow">TOOLS I BUILT / CREATIVE LAB</span><h2 id="creativeLabTeaserTitle">Small tools for clearer creative work.</h2></div>
+    <p id="creativeLabTeaserSummary">Explore practical concept tools for e-commerce visuals, creative planning and production workflows.</p>
+  </div>
+  <div class="creative-lab-teaser-grid" id="creativeLabTeaserGrid"></div>
+  <a class="button creative-lab-teaser-cta" id="creativeLabTeaserCta" href="/creative-lab">EXPLORE ALL TOOLS <span aria-hidden="true">→</span></a>
 </section>
 
 <section class="trust-section section" id="trust" aria-labelledby="trustTitle">
@@ -148,9 +160,14 @@
   </div>
 </section>
 
-<section class="skills-section section" id="tools"><div class="section-head reveal"><div><span class="kicker">03 / TOOLS I USE</span><h2>The tools<br><em>behind the work.</em></h2></div><p>Software and production tools I use to turn ideas into structured visual work.</p></div><div id="skillsGrid" class="skills-grid"></div></section>
-
-<section class="skills-section section core-skills-section" id="skills"><div class="section-head reveal"><div><span class="kicker">04 / SKILLS</span><h2>Skills that shape<br><em>the work.</em></h2></div><p>Core strengths behind the services—not a repeat of the service list.</p></div><div id="coreSkillsGrid" class="skills-grid"></div></section>
+<section class="section why-work-section" id="why-work">
+  <div class="section-head reveal"><div><span class="kicker">05 / WHY WORK WITH ME</span><h2>Creative thinking.<br><em>Commercial clarity.</em></h2></div><p>Design that looks considered, communicates quickly and stays structured from first draft to final delivery.</p></div>
+  <div class="why-work-grid">
+    <article class="why-work-card reveal"><span>01</span><h3>CREATIVE THINKING</h3><p>Visual storytelling built around hierarchy, clarity and a strong point of view.</p></article>
+    <article class="why-work-card reveal"><span>02</span><h3>TECHNICAL PRECISION</h3><p>A structured, detail-driven workflow that keeps complex work accurate and consistent.</p></article>
+    <article class="why-work-card reveal"><span>03</span><h3>E-COMMERCE FOCUS</h3><p>Product visuals designed to communicate benefits fast and support better buying decisions.</p></article>
+  </div>
+</section>
 
 <section class="process-section section" id="process" aria-labelledby="processTitle">
   <div class="section-head reveal"><div><span class="kicker" id="processEyebrow">05 / MY PROCESS</span><h2 id="processTitle">From first question<br><em>to final delivery.</em></h2></div><p id="processIntro">A clear, collaborative process that keeps every stage focused and easy to follow.</p></div>
@@ -163,29 +180,20 @@
   <p class="statement-note reveal">Design with clarity. Build with structure. Deliver with intent.</p>
 </section>
 
-<section class="section about-section" id="about">
-  <div class="section-head reveal"><div><span class="kicker">04 / ABOUT</span><h2>A designer with<br>an engineer’s <em>mindset.</em></h2></div></div>
-  <div class="about-grid">
-    <p class="about-lead reveal">I create high-impact visual experiences for brands, products and digital platforms — combining design thinking with a structured, detail-driven approach.</p>
-    <div class="about-copy reveal"><p>My work sits between visual communication and problem solving. I care about hierarchy, clarity, consistency and the small details that make a design feel intentional.</p><p>My technical background adds another way to think: systems, structure, accuracy and documentation.</p><div class="about-tags"><span>AMAZON</span><span>BRANDING</span><span>WEB</span><span>MOTION</span><span>ENGINEERING</span></div></div>
-  </div>
-</section>
+<section class="testimonials-section section" id="testimonials"><div class="section-head reveal"><div><span class="kicker">05 / CLIENT NOTES</span><h2>Work that leaves<br><em>a clear impression.</em></h2></div></div><div id="testimonialPublic" class="testimonial-public"></div></section>
 
-<section class="section why-work-section" id="why-work">
-  <div class="section-head reveal"><div><span class="kicker">05 / WHY WORK WITH ME</span><h2>Creative thinking.<br><em>Commercial clarity.</em></h2></div><p>Design that looks considered, communicates quickly and stays structured from first draft to final delivery.</p></div>
-  <div class="why-work-grid">
-    <article class="why-work-card reveal"><span>01</span><h3>CREATIVE THINKING</h3><p>Visual storytelling built around hierarchy, clarity and a strong point of view.</p></article>
-    <article class="why-work-card reveal"><span>02</span><h3>TECHNICAL PRECISION</h3><p>A structured, detail-driven workflow that keeps complex work accurate and consistent.</p></article>
-    <article class="why-work-card reveal"><span>03</span><h3>E-COMMERCE FOCUS</h3><p>Product visuals designed to communicate benefits fast and support better buying decisions.</p></article>
-  </div>
-</section>
+<div id="stackedSliderModules" aria-live="off"></div>
 
 <section class="section journal-preview-section" id="journal-preview" aria-labelledby="journalPreviewTitle" hidden>
   <div class="section-head reveal"><div><span class="kicker">06 / JOURNAL</span><h2 id="journalPreviewTitle">Notes from<br><em>the practice.</em></h2></div><p>Short observations on design, e-commerce creative and the thinking behind the work.</p><a class="button" href="/blog.html">VIEW ALL NOTES ↗</a></div>
   <div class="journal-preview-grid" id="journalPreviewGrid"></div>
 </section>
 
-<section class="testimonials-section section" id="testimonials"><div class="section-head reveal"><div><span class="kicker">05 / CLIENT NOTES</span><h2>Work that leaves<br><em>a clear impression.</em></h2></div></div><div id="testimonialPublic" class="testimonial-public"></div></section>
+<section id="faq" class="section home-faq" aria-labelledby="faqTitle">
+  <div class="section-head"><div><span class="kicker">FAQ</span><h2 id="faqTitle">Before we <em>start.</em></h2></div>
+  <p>Have a different question? <a href="#contact">Ask me directly ↗</a></p></div>
+  <div id="homeQuestions"></div>
+</section>
 <section class="contact-section" id="contact">
   <div class="contact-inner reveal"><span class="kicker">06 / LET'S TALK</span><h2>Have a question—or<br><em>an idea to explore?</em></h2><p>Share as much or as little as you like. A quick question is welcome, and you do not need a finished brief or confirmed budget.</p><form id="inquiryForm" class="inquiry-form"><input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="honeypot"><div><label>YOUR NAME<input name="name" autocomplete="name" required></label><label>EMAIL<input name="email" type="email" autocomplete="email" required></label></div><label>HOW CAN I HELP?<textarea name="message" minlength="10" required placeholder="A few lines are enough—ask a question, share an idea, or tell me what you need."></textarea></label><details class="inquiry-optional"><summary>ADD PROJECT DETAILS <span>OPTIONAL</span></summary><div class="inquiry-optional-fields"><div><label>BRAND / COMPANY<input name="company" autocomplete="organization"></label><label>PROJECT TYPE<input name="projectType" placeholder="A+ Content, brand system, website…"></label></div><div><label>SERVICE<select name="service"><option value="">Choose if relevant</option><option>Amazon / E-commerce</option><option>Branding / Graphic</option><option>Web / Digital</option><option>Video / Motion</option><option>Engineering</option><option>Other</option></select></label><label>BUDGET<select name="budget"><option value="">Not decided yet</option><option>$500–1,000</option><option>$1,000–2,500</option><option>$2,500–5,000</option><option>$5,000+</option><option>Not sure yet</option></select></label></div><label>TIMELINE<input name="timeline" placeholder="Optional"></label></div></details><button class="contact-link inquiry-submit" type="submit">SEND YOUR MESSAGE <span aria-hidden="true">↗</span></button><p class="inquiry-reassurance">No polished brief needed. I’ll read it and reply personally.</p><span id="inquiryMsg" class="notice" role="status" aria-live="polite"></span></form><p class="private-note">Your message stays private. Relevant client work can be shared securely when it helps the conversation.</p></div>
   <footer><span id="availabilityLabel">AVAILABLE FOR SELECT PROJECTS</span><span>© <span id="year"></span> MAHMUDUL HASSAN</span></footer>
@@ -193,6 +201,6 @@
 </main>
 
 <div class="modal" id="modal" aria-hidden="true"><div class="modal-panel"><div class="modal-actions"><button class="modal-fullscreen" id="modalFullscreen" type="button">FULLSCREEN ↗</button><button class="modal-close" id="close" aria-label="Close">×</button></div><div id="modal-content"></div></div></div>
-<script src="/neural-bg.js"></script><script src="/analytics.js?v=20261215"></script><script src="/inquiry-routing.js?v=20261214"></script><script src="/services-accordion-preview.js?v=20261113-1"></script><script src="/homepage-theme-modules.js?v=20261122-hero-media-2-hero14"></script><script src="/slider-caption.js?v=1"></script><link rel="stylesheet" href="/hero-card-style.css?v=1&links=1"><script src="/hero-card-style.js?v=1"></script><script src="app.js?v=20261211-slider-editor&rev=journal-owner-20261213-hero14-phase2-homeorder-story&links=1"></script><script src="editorial-upgrade.js?v=20261127-editorial-slider-2&rev=story"></script><script src="/social-icon-fix.js"></script><script src="/image-viewer.js?v=20261112-project-links-1"></script>
-<script src="/homepage-studio-runtime.js?v=20261127-proof-mode-1&rev=20261214-order-errors-dark" defer></script><script src="/stacked-slider-wrap-fix.js?v=20261212-1" defer></script><script src="/homepage-journal-carousel.js?v=20261213-1"></script><script src="/responsive.js?v=20261207-nav-1&rev=20261215-sections" defer onerror="document.documentElement.dataset.navFallback='true'"></script><script defer src="/folio.js?v=2"></script></body>
+<script src="/home-structure.js?v=1"></script><script src="/home-journey.js?v=1"></script><script src="/neural-bg.js"></script><script src="/analytics.js?v=20261215"></script><script src="/inquiry-routing.js?v=20261214"></script><script src="/services-accordion-preview.js?v=20261113-1"></script><script src="/homepage-theme-modules.js?v=20261122-hero-media-2-hero14"></script><script src="/slider-caption.js?v=1"></script><link rel="stylesheet" href="/hero-card-style.css?v=1&links=1"><script src="/hero-card-style.js?v=1"></script><script src="app.js?v=20261211-slider-editor&rev=journal-owner-20261213-hero14-phase2-homeorder-story&links=2"></script><script src="editorial-upgrade.js?v=20261127-editorial-slider-2&rev=story"></script><script src="/social-icon-fix.js"></script><script src="/image-viewer.js?v=20261112-project-links-1"></script>
+<script src="/homepage-studio-runtime.js?v=20261127-proof-mode-1&rev=20261214-order-errors-dark-journey&flow=20261216" defer></script><script src="/stacked-slider-wrap-fix.js?v=20261212-1" defer></script><script src="/homepage-journal-carousel.js?v=20261213-1"></script><script src="/responsive.js?v=20261207-nav-1&rev=20261215-sections-journey&flow=20261216" defer onerror="document.documentElement.dataset.navFallback='true'"></script><script defer src="/folio.js?v=2"></script></body>
 </html>

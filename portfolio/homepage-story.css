@@ -159,3 +159,26 @@ html[data-motion=off] .hero .hero-prints,html[data-motion=off] #trust .trust-car
 #testimonials .testimonial-card footer>*{font-size:13px;line-height:1.5}
 #testimonials .testimonial-controls [hidden],#testimonials .testimonial-controls[hidden]{display:none}
 #testimonials .testimonial-card blockquote{margin-top:18px}
+
+/* Keep supporting sections shorter than the portfolio showcases. */
+main > :is(#skills,#tools,#about,#trust,#process,#creative-lab-teaser,#faq,#journal-preview).section {
+ padding-block:clamp(48px,5.5vw,96px);
+}
+main > #skills.section {padding-bottom:26px}
+main > #tools.section {padding-top:32px}
+#faq:not(:has(details)){display:none}
+#faq .section-head a{color:var(--lime);white-space:nowrap}
+#homeQuestions {border-top:1px solid #ffffff28}
+#homeQuestions details {border-bottom:1px solid #ffffff28}
+#homeQuestions summary {cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:20px;font-size:clamp(18px,1.75vw,30px);font-weight:550;letter-spacing:-.035em;padding:24px 0;line-height:1.22}
+#homeQuestions summary::-webkit-details-marker {display:none}
+#homeQuestions summary::after {content:'+';color:var(--lime);font-size:1.3em}
+#homeQuestions details[open] summary::after {content:'−'}
+#homeQuestions details p{margin:0 0 26px;max-width:68ch;color:var(--muted,#b8c2b5);font-size:clamp(16px,1.1vw,19px);line-height:1.65}
+#homeQuestions :is(p,summary){overflow-wrap:anywhere}
+@media(max-width:700px){
+ #homeQuestions summary{padding:18px 0}
+ main > #work #grid:not(.folio-list) .project-media-wrap{aspect-ratio:1.6}
+}
+
+main > [data-home-default-off="true"]:not([data-home-studio-block]){display:none!important}

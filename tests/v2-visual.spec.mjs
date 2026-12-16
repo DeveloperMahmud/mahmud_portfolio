@@ -53,6 +53,7 @@ test('short menus clear the header and keep the final link reachable',async({pag
 
 test('selected directions reflow into three, two and one columns',async({page})=>{
   await page.route('**/api/public/**',route=>route.fulfill({json:{settings:{},projects:[],testimonials:[],content:[],brands:[]}}));
+  await page.route('**/api/public/homepage',route=>route.fulfill({json:{sections:[{key:'hero'},{key:'editorial_modules',enabled:true},{key:'contact'}]}}));
   await page.goto('/',{waitUntil:'domcontentloaded'});
   const cards=page.locator('.editorial-card-grid .editorial-card');
   await expect(cards).toHaveCount(3);

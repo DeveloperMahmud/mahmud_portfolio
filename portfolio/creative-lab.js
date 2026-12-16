@@ -9,7 +9,8 @@
   function params(){const query=new URLSearchParams();if(kind)query.set('kind',kind);if(search?.value.trim())query.set('q',search.value.trim());if(status?.value)query.set('status',status.value);return query.toString();}
   function updateUrl(){const query=params();history.replaceState(null,'',query?`/creative-lab?${query}`:'/creative-lab');}
   function render(data){
-    const tools=Array.isArray(data.tools)?data.tools:[];
+    const statusRank={LIVE:0,BETA:1,PREVIEW:2,PLANNED:3};
+    const tools=(Array.isArray(data.tools)?data.tools:[]).sort((a,b)=>(statusRank[a.productStatus??a.status]??4)-(statusRank[b.productStatus??b.status]??4)||(a.kind==='FLAGSHIP'?-1:1)-(b.kind==='FLAGSHIP'?-1:1));
     counts.innerHTML=`<span>${Number(data.counts?.total||0)} TOOLS</span><span>${Number(data.counts?.flagship||0)} FLAGSHIP</span><span>${Number(data.counts?.mini||0)} MINI</span>`;
     summary.textContent=`Showing ${tools.length} ${tools.length===1?'tool':'tools'}${kind?` · ${kind.toLowerCase()}`:''}${status?.value?` · ${status.value.toLowerCase()}`:''}`;
     grid.innerHTML=tools.length?tools.map(window.CreativeLabUI.renderToolCard).join(''):window.CreativeLabUI.renderEmptyState('Try a different search, type or status.');

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/homepage-studio.css?v=20261027-studio-v3">
+  <link rel="stylesheet" href="/homepage-studio.css?v=20261216-layout-controls&flow=20261216">
   <link rel="stylesheet" href="/homepage-studio-polish.css?v=20261028-2">
 </head>
 <body>
@@ -16,7 +16,7 @@
     <a class="hs-brand" href="/admin.html"><span>MH</span><strong>HOMEPAGE STUDIO<small>EXISTING SITE VISUAL EDITOR</small></strong></a>
     <div class="hs-state"><strong id="saveState">LOADING…</strong><small id="liveState">Production fallback remains active.</small></div>
     <div class="hs-devices" role="group" aria-label="Preview device"><button class="active" data-device="desktop">DESKTOP</button><button data-device="tablet">TABLET</button><button data-device="mobile">MOBILE</button></div>
-    <div class="hs-actions"><a class="hs-back" href="/admin.html#admin-homepage">&larr; BACK TO CMS</a><button id="toggleHomepageNavigator" aria-pressed="false">NAVIGATOR</button><button id="homepageUndo" title="Undo (Ctrl/Cmd + Z)" disabled>&#8630;</button><button id="homepageRedo" title="Redo (Ctrl/Cmd + Shift + Z)" disabled>&#8631;</button><button id="loadDemoKit">LOAD DEMO KIT</button><button id="saveDraft">SAVE DRAFT</button><button id="disableLayout" class="danger" hidden>DISABLE</button><button id="publishLayout" class="primary">PUBLISH</button></div>
+    <div class="hs-actions"><a class="hs-back" href="/admin.html#admin-homepage">&larr; BACK TO CMS</a><button id="toggleHomepageNavigator" aria-pressed="false">NAVIGATOR</button><button id="homepageRevisions">REVISIONS</button><button id="homepageUndo" title="Undo (Ctrl/Cmd + Z)" disabled>&#8630;</button><button id="homepageRedo" title="Redo (Ctrl/Cmd + Shift + Z)" disabled>&#8631;</button><button id="loadDemoKit">LOAD DEMO KIT</button><button id="saveDraft">SAVE DRAFT</button><button id="disableLayout" class="danger" hidden>DISABLE</button><button id="publishLayout" class="primary">PUBLISH</button></div>
   </header>
   <main class="hs-shell">
     <aside class="hs-sidebar">
@@ -39,7 +39,8 @@
     </aside>
   </main>
   <aside id="homepageNavigator" class="hs-navigator" hidden aria-label="Homepage layers"><header><div><span>LAYERS</span><strong>Homepage navigator</strong></div><button id="closeHomepageNavigator" type="button" aria-label="Close navigator">&times;</button></header><div id="homepageNavigatorList"></div><p>Click a layer to select it and move the live preview to that section.</p></aside>
+  <dialog id="homepageRevisionDialog" class="hs-dialog"><header><div><span>RECOVERY</span><strong>Homepage revisions</strong></div><button id="closeHomepageRevisions" type="button" aria-label="Close revision history">&times;</button></header><p>Publishing creates a protected snapshot. Restoring loads that snapshot into the draft so it can be reviewed before publishing.</p><div id="homepageRevisionList" class="hs-revision-list"></div></dialog>
   <div id="toast" class="hs-toast" role="status"></div>
-  <script src="/homepage-studio.js?v=20261028-3&rev=dark" defer></script>
+  <script src="/homepage-studio.js?v=20261216-layout-controls&flow=20261216" defer></script>
 </body>
 </html>

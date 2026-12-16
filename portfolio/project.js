@@ -242,7 +242,8 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     const steps=[['Challenge',project.challenge],['Approach',project.approach],['Process',project.process],['Outcome',project.results]]
       .filter(([,description])=>description).map(([title,description])=>({title,description}));
     const values = [
-      ['OVERVIEW', project.description || 'Project overview available on request.'],
+      ['OVERVIEW', project.description],
+      ['ROLE', project.role],
       ['DELIVERABLES', Array.isArray(project.deliverables) ? project.deliverables.join(' · ') : project.deliverables]
     ].filter(([, value]) => value);
     return `<div class="project-detail-grid">${values.map(([label, value]) => `<section><span class="kicker">${label}</span><p>${esc(value)}</p></section>`).join('')}<section><span class="kicker">TOOLS</span><p>${esc(Array.isArray(project.tools) ? project.tools.join(' · ') : project.tools || 'Available on request')}</p>${project.liveUrl ? `<a class="button button-fill" href="${esc(project.liveUrl)}" target="_blank" rel="noreferrer">OPEN LIVE PROJECT ↗</a>` : ''}</section></div>${breakdown('',steps)}`;
@@ -274,7 +275,13 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     }) : [];
     const focal = style.heroFocalPoint === 'AUTO' ? '50% 50%' : style.heroFocalPoint;
     const presentation = `data-hero-aspect="${style.heroAspect}" data-hero-fit="${style.heroFit}" data-hero-focal="${style.heroFocalPoint === 'AUTO' ? 'AUTO' : 'CUSTOM'}" data-gallery-columns="${style.galleryColumns}" data-gallery-preset="${style.galleryPreset}" data-image-shape="${style.imageShape}" style="--case-hero-focal:${focal};--case-gallery-max:${style.galleryMaxWidth}px;--case-long-board-max:${style.longBoardMaxWidth}px;--case-gallery-gap:${style.galleryGap}px;--case-masonry-columns:${style.masonryColumns}"`;
-    root.innerHTML = `<article class="project-detail" ${presentation}><a class="article-back" href="/${demoPreview?'work.html?demo=1':'work.html'}">← BACK TO WORK</a><div class="project-detail-kicker">${esc(project.category || 'PROJECT')} / ${esc(project.type || 'CASE STUDY')} / ${esc(project.year || '')}</div><h1>${esc(project.title)}</h1>${project.projectSubtitle ? `<p class="project-detail-subtitle">${esc(project.projectSubtitle)}</p>` : ''}${project.client ? `<p class="project-detail-client">${esc(project.client)}${project.role ? ` · ${esc(project.role)}` : ''}</p>` : ''}<figure class="project-detail-hero-frame">${image(project.coverImage, project.title, 'project-detail-hero')}<figcaption><span>PROJECT PREVIEW</span><small>Full presentation below</small></figcaption></figure>${blocks.length ? `<div class="case-blocks">${blocks.map(block=>renderBlock(block,galleryMap)).join('')}${renderGallery(remainingGallery, project.title)}</div>` : `${renderGallery(project.gallery, project.title)}${renderLegacy(project)}`}${nextProject ? `<a class="next-project" href="/work/${encodeURIComponent(nextProject.slug)}${demoPreview?'?demo=1':''}"><span>NEXT PROJECT</span><strong>${esc(nextProject.title)} →</strong>${image(nextProject.coverImage, '')}</a>` : ''}</article>`;
+    root.innerHTML = `<article class="project-detail" ${presentation}><a class="article-back" href="/${demoPreview?'work.html?demo=1':'work.html'}">← BACK TO WORK</a><div class="project-detail-kicker">${esc(project.category || 'PROJECT')} / ${esc(project.type || 'CASE STUDY')} / ${esc(project.year || '')}</div><h1>${esc(project.title)}</h1>${project.projectSubtitle ? `<p class="project-detail-subtitle">${esc(project.projectSubtitle)}</p>` : ''}${project.client ? `<p class="project-detail-client">${esc(project.client)}${project.role ? ` · ${esc(project.role)}` : ''}</p>` : ''}<figure class="project-detail-hero-frame">${image(project.coverImage, project.title, 'project-detail-hero')}<figcaption><span>PROJECT PREVIEW</span><small>Full presentation below</small></figcaption></figure>${blocks.length ? `<div class="case-blocks">${blocks.map(block=>renderBlock(block,galleryMap)).join('')}${renderGallery(remainingGallery, project.title)}</div>` : `${renderLegacy(project)}${renderGallery(project.gallery, project.title)}`}${nextProject ? `<a class="next-project" href="/work/${encodeURIComponent(nextProject.slug)}${demoPreview?'?demo=1':''}"><span>NEXT PROJECT</span><strong>${esc(nextProject.title)} →</strong>${image(nextProject.coverImage, '')}</a>` : ''}</article>`;
+    const article=root.querySelector('.project-detail');
+    const contact=document.createElement('a');
+    contact.className='button button-fill';
+    contact.textContent='Request a quote ↗';
+    contact.href='/?intent=CLIENT&quote=1&sourcePath='+encodeURIComponent(location.pathname)+'#contact';
+    article.append(contact);
     classifyProjectMedia(root);
     root.querySelectorAll('.design-color').forEach(button=>{
       button.onclick=async()=>{

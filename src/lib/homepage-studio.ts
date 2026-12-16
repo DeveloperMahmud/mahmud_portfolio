@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const HOMEPAGE_STUDIO_KEY='homepage_studio_state';
 export const HOMEPAGE_STUDIO_WIDGET_VERSION=1;
-export const HOMEPAGE_SECTION_KEYS=['hero','brands','featured_slider','selected_work','creative_lab','editorial_modules','amazon','capabilities','tools','skills','statement','about','why_me','clients','contact'] as const;
+export const HOMEPAGE_SECTION_KEYS=['hero','brands','featured_slider','capabilities','amazon','selected_work','about','skills','tools','creative_lab','trust','process','clients','stacked_sliders','journal','faq','contact','editorial_modules','statement','why_me'] as const;
 export const HOMEPAGE_STUDIO_BLOCKS=['HOME_SECTION','HOME_GROUP','SOCIAL_LINKS','CUSTOM_CODE','WEBSITE_EMBED','ANNOUNCEMENT','PROOF_STRIP','PROJECT_EXPLORER','BENTO_SNAPSHOT','CASE_STORY','PROCESS_STEPS','TESTIMONIAL_CAROUSEL','FAQ'] as const;
 
 export type HomepageStudioBlock={
@@ -55,7 +55,7 @@ export const homepageStudioStateSchema=z.object({
 }).strict();
 export type HomepageStudioState=z.infer<typeof homepageStudioStateSchema>;
 
-const labels:Record<(typeof HOMEPAGE_SECTION_KEYS)[number],string>={hero:'Hero',brands:'Brand / Client Strip',featured_slider:'Featured Project Slider',selected_work:'Selected Work',creative_lab:'Creative Lab / Tools I Built',editorial_modules:'Editorial Modules',amazon:'Amazon / E-commerce',capabilities:'Capabilities',tools:'Tools I Use',skills:'Core Skills',statement:'Designer Statement',about:'About',why_me:'Why Work With Me',clients:'Clients / Testimonials',contact:'Contact'};
+const labels:Record<(typeof HOMEPAGE_SECTION_KEYS)[number],string>={hero:'Hero',brands:'Brand / Client Strip',featured_slider:'Featured Project Slider',capabilities:'Services / Capabilities',amazon:'Amazon / E-commerce',selected_work:'Selected Work',about:'About',skills:'Core Skills',tools:'Tools I Use',creative_lab:'Creative Lab / Tools I Built',trust:'Why Work With Me',process:'Working Process',clients:'Clients / Testimonials',stacked_sliders:'Latest Work Slider',journal:'Journal',faq:'Frequently Asked Questions',contact:'Contact',editorial_modules:'Editorial Modules',statement:'Designer Statement',why_me:'Legacy Why Work With Me'};
 
 export type HomepageResolvedSection={
   source:string;
@@ -90,6 +90,11 @@ export function resolveHomepageStudioSections(siteSettings:Record<string,any>,ho
     capabilities:{source:'CAPABILITIES MANAGER',managerLabel:'MANAGE CAPABILITIES',managerUrl,managedCount:capabilities.length,fields:{eyebrow:'CAPABILITIES',heading:'One creative\nfoundation.',description:'Multiple disciplines, one consistent approach to hierarchy, clarity, craft and detail.'}},
     tools:{source:'SKILLS MANAGER / TOOLS',managerLabel:'MANAGE TOOLS',managerUrl,managedCount:tools.length,fields:{eyebrow:'TOOLS I USE',heading:'The tools\nbehind the work.',description:'Software and production tools I use to turn ideas into structured visual work.'}},
     skills:{source:'SKILLS MANAGER / CORE SKILLS',managerLabel:'MANAGE CORE SKILLS',managerUrl,managedCount:coreSkills.length,fields:{eyebrow:'SKILLS',heading:'Skills that shape\nthe work.',description:'Core strengths behind the services—not a repeat of the service list.'}},
+    trust:{source:'HOMEPAGE / TRUST SECTION',managerLabel:'EDIT VISUAL OVERRIDES HERE',managerUrl:'#',fields:{eyebrow:'WHY WORK WITH ME',heading:'Clear thinking.\nReliable delivery.',description:'A focused, direct way to move from the first question to a production-ready handoff.'}},
+    process:{source:'HOMEPAGE / PROCESS',managerLabel:'EDIT VISUAL OVERRIDES HERE',managerUrl:'#',fields:{eyebrow:'MY PROCESS',heading:'From first question to final delivery.',description:'A clear, collaborative process that keeps the work moving.'}},
+    stacked_sliders:{source:'PUBLISHED PROJECTS / HOMEPAGE SLIDERS',managerLabel:'MANAGE PROJECTS & SLIDERS',managerUrl,fields:{eyebrow:'LATEST WORK',heading:'More recent directions.'}},
+    journal:{source:'JOURNAL MANAGER',managerLabel:'MANAGE JOURNAL',managerUrl,fields:{eyebrow:'JOURNAL',heading:'Notes from\nthe practice.',description:'Short observations on design, e-commerce creative and the thinking behind the work.'}},
+    faq:{source:'HOMEPAGE STUDIO',managerLabel:'EDIT HERE',managerUrl:'#',fields:{eyebrow:'GOOD TO KNOW',heading:'A few useful answers.',description:'Clear answers before starting a project.'}},
     statement:{source:'SITE MODULES / STATEMENT',managerLabel:'OPEN SITE MODULES',managerUrl,fields:{eyebrow:textValue(statement.eyebrow,'APPROACH'),heading:textValue(statement.heading,'CREATIVE THINKING.\nTECHNICAL PRECISION.'),description:textValue(statement.description||statement.note,'Design with clarity. Build with structure. Deliver with intent.')}},
     about:{source:'SITE MODULES / ABOUT',managerLabel:'MANAGE ABOUT, CV & SOCIALS',managerUrl,managedCount:socials.length,fields:{eyebrow:textValue(about.eyebrow,'ABOUT'),heading:textValue(about.heading,"A designer with\nan engineer's mindset."),intro:textValue(about.shortIntro,'I create high-impact visual experiences for brands, products and digital platforms - combining design thinking with a structured, detail-driven approach.'),description:textValue(about.longBio,'My work sits between visual communication and problem solving. I care about hierarchy, clarity, consistency and the small details that make a design feel intentional.')}},
     why_me:{source:'HOMEPAGE STUDIO',managerLabel:'EDIT HERE',managerUrl:'#',fields:{eyebrow:'WHY WORK WITH ME',heading:'Creative thinking.\nCommercial clarity.',description:'Design that looks considered, communicates quickly and stays structured from first draft to final delivery.',items:[{title:'CREATIVE THINKING',text:'Visual storytelling built around hierarchy, clarity and a strong point of view.'},{title:'TECHNICAL PRECISION',text:'A structured, detail-driven workflow that keeps complex work accurate and consistent.'},{title:'E-COMMERCE FOCUS',text:'Product visuals designed to communicate benefits fast and support better buying decisions.'}]}},
@@ -99,11 +104,12 @@ export function resolveHomepageStudioSections(siteSettings:Record<string,any>,ho
 }
 
 export function defaultHomepageStudioLayout():HomepageStudioLayout{
+  const optional=new Set(['editorial_modules','statement','why_me']);
   const blocks:HomepageStudioBlock[]=HOMEPAGE_SECTION_KEYS.flatMap(key=>[{
     id:`home-${key}`,
     type:'HOME_SECTION' as const,
     widgetVersion:HOMEPAGE_STUDIO_WIDGET_VERSION,
-    enabled:true,
+    enabled:!optional.has(key),
     data:{sectionKey:key,label:labels[key]},
     children:key==='about'?[{id:'home-about-socials',type:'SOCIAL_LINKS' as const,widgetVersion:HOMEPAGE_STUDIO_WIDGET_VERSION,enabled:true,data:{heading:'Find me online',style:'BUTTONS'},children:[]}]:[]
   },...(key==='brands'?[{id:'home-proof-strip',type:'PROOF_STRIP' as const,widgetVersion:HOMEPAGE_STUDIO_WIDGET_VERSION,enabled:true,data:{eyebrow:'HOW I WORK',heading:'Clear systems. Focused creative.',mode:'OUTCOMES',speed:28,items:[{value:'05',label:'CREATIVE DISCIPLINES',detail:'Amazon, brand, web, motion and technical.'},{value:'01',label:'CONNECTED PROCESS',detail:'From a focused brief to production-ready delivery.'},{value:'READY',label:'STRUCTURED HANDOFF',detail:'Clear files, reusable systems and documented delivery.'}]},children:[]}]:[])]);

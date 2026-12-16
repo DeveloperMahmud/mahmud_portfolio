@@ -804,7 +804,7 @@ test('all public shells version the shared responsive navigation runtime',async(
       return;
     }
     assert.match(shell,/responsive\.js\?v=20261207-nav-1/,publicShells[index]);
-    assert.match(shell.split('<link rel="stylesheet" href="/admin-project-list.css?v=20261207-1"><link rel="stylesheet" href="/admin-settings-layout.css?v=20261207-1"></head>')[0],/public-capsule-nav\.css\?v=20261207-fit-1" data-public-capsule-nav/);
+    assert.match(shell.split('<link rel="stylesheet" href="/admin-project-list.css?v=20261207-1"><link rel="stylesheet" href="/admin-settings-layout.css?v=20261207-1"></head>')[0],/public-capsule-nav\.css\?v=20261207-fit-1(?:&flow=20261216)?" data-public-capsule-nav/);
     assert.match(shell,/<body[^>]*nav-always-visible[^>]*data-nav-pending/);
     assert.match(shell,/dataset.navFallback/);
   });

@@ -1,5 +1,28 @@
 # পোর্টফোলিও ও CMS ব্যবহারের বাংলা গাইড
 
+<a id="journey-20261216"></a>
+## ১৬ ডিসেম্বরের আপডেট ব্যবহার করবেন যেভাবে
+
+[লাইভ CMS খুলুন](https://mahmudportfolio-azure.vercel.app/admin.html)। নিচের নির্দেশনা এই আপডেটের জন্য। পরের পুরোনো অংশে প্রিভিউ ব্রাঞ্চের লিংকও রয়েছে।
+
+### একসঙ্গে একাধিক প্রজেক্ট বা লেখা যোগ করা
+
+1. **Batch Import** খুলুন। **Batch Project Import** থেকে [Project demo](../portfolio/templates/projects.xlsx) অথবা **Batch Content Import** থেকে [Content demo](../portfolio/templates/content.xlsx) নামান।
+2. প্রথম ট্যাবে ১ নম্বর সারির কলামের নাম অপরিবর্তিত রাখুন। ২ নম্বর সারির নমুনাটি সম্পূর্ণ বদলে নিজের তথ্য লিখুন। প্রতিটি নতুন রেকর্ড আলাদা সারিতে দিন। দ্বিতীয় ট্যাবে নির্দেশনা আছে।
+3. প্রজেক্টে `title` এবং লেখায় `title` ও `body` দিন। প্রতিটি রেকর্ডের জন্য আলাদা ইংরেজি `slug` দিন। যেমন `summer-packaging`। ফাঁকা রাখলে শিরোনাম থেকে তৈরি হয়। একই slug থাকলে রেকর্ড বাদ যায়। ছবি দিতে `coverImage`-এ প্রকাশযোগ্য ছবির HTTPS ঠিকানা দিন।
+4. `tools`, `deliverables` বা `tags`-এর একাধিক মান কমা দিয়ে আলাদা করুন। `featured` ও `sliderEnabled`-এ TRUE বা FALSE দিন। `sortOrder`-এ পূর্ণসংখ্যা লিখুন।
+5. XLSX হিসেবে সেভ করে একই প্যানেলের **Sheet File**-এ বেছে **Import** চাপুন। সর্বোচ্চ ২০ MB। রেকর্ডের সংখ্যা মিলিয়ে নিশ্চিত করুন। ভুল থাকলে বাতিল করে শিট ঠিক করুন।
+6. নতুন রেকর্ড Draft হিসেবে তৈরি হবে। **Projects** বা **Content** থেকে দেখে আলাদাভাবে Publish করুন। একসঙ্গে ফাইল ও Google Sheet URL দিলে ফাইলটি ব্যবহার হয়।
+
+### হোমপেজ সাজানো
+
+- **Homepage**-এ কার্ড টেনে বা ↑ ↓ দিয়ে সরিয়ে সেভ করুন। **Selected Work → Projects per filter** থেকে প্রতি ফিল্টারে ১–১২টি কাজ বাছুন। বাকি কাজ Full archive-এ পাওয়া যায়।
+- **Homepage → FAQ → Edit questions & answers** থেকে সর্বোচ্চ ১০টি প্রশ্ন লিখুন। উত্তর ফাঁকা থাকলে সেই প্রশ্ন দেখাবে না। যোগ, মুছতে বা ক্রম বদলাতে একই প্যানেলের বোতাম ব্যবহার করে সেভ করুন।
+- **Homepage Studio**-র প্রকাশিত লেআউট চালু থাকলে সেটিই চূড়ান্ত ক্রম নিয়ন্ত্রণ করে। **Client Conversion → Apply to draft** দিয়ে প্রস্তাবিত ক্রম দেখুন। অতিরিক্ত ব্লক Contact-এর আগে থাকে। অপ্রয়োজনীয় ব্লকে **Show this block** বন্ধ করুন।
+- **Edit Content → Layout & Device Visibility** থেকে মার্জিন, প্যাডিং, ন্যূনতম উচ্চতা ও কোন স্ক্রিনে লুকাবেন ঠিক করুন। ফাঁকা মান থিমের সেটিং ব্যবহার করে। Desktop, Tablet, Mobile প্রিভিউ দেখুন। একই কনটেন্টের সতর্কতা এলে দুটি ব্লক মিলিয়ে নিন।
+- **Save Draft** খসড়া রাখে। **Publish** করলে লাইভ হয়। **Revisions → Restore to draft** বর্তমান খসড়া প্রতিস্থাপন করে। দরকারি পরিবর্তন আগে সংরক্ষণ করুন। প্রকাশের আগে যাচাই করুন।
+- **Recruiter Mode → Verified Experience & Qualifications** থেকে Work experience, Education বা Certification বাছুন। পদ বা যোগ্যতা, প্রতিষ্ঠান, তারিখ ও বিবরণ দিন। সত্যতা মিলিয়ে **Verified** চেক করে সেভ করুন। যাচাই করা তথ্য না থাকলে সংশ্লিষ্ট অংশ দেখানো হয় না।
+
 ১৫ ডিসেম্বর ২০২৬ · প্রিভিউ ব্রাঞ্চ `codex/preview-2026-12-04` · অ্যাপ সংস্করণ [0b2f562](https://github.com/DeveloperMahmud/mahmud_portfolio/commit/0b2f56246a5158137c4381131448e6c3f279a208) · [আপডেটের তালিকা](../CHANGELOG.md#preview-2026-12-15)
 
 [প্রিভিউ সাইট](https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/) · [CMS খুলুন](https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/admin.html) · [পোর্টাল ম্যানেজার](https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/client-portal-admin.html)

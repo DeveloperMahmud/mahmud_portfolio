@@ -26,15 +26,86 @@ homepageSourcePanel=function(section){
  const config=normalizeHomepageCreativeLab(section),index=homepageSections.indexOf(section);
  return `<details class="homepage-source-editor homepage-creative-lab-editor"><summary>EDIT CREATIVE LAB TEASER</summary><div class="homepage-source-card"><div><span>CONTENT SOURCE</span><strong>PUBLISHED CREATIVE LAB CATALOG</strong><p>Teaser copy is editable here. Cards always use the published catalog, so draft and private tools cannot leak.</p></div><div class="homepage-source-actions"><a class="admin-btn primary" href="/creative-lab" target="_blank" rel="noopener">OPEN CATALOG</a><a class="admin-btn" href="/#creative-lab-teaser" target="_blank" rel="noopener">VIEW LIVE SECTION</a></div></div><div class="homepage-proof-fields"><label>EYEBROW<input data-lab-field="eyebrow" data-home-index="${index}" value="${esc(config.eyebrow)}"></label><label>HEADING<input data-lab-field="title" data-home-index="${index}" value="${esc(config.title)}"></label><label class="full">SUMMARY<textarea data-lab-field="summary" data-home-index="${index}">${esc(config.summary)}</textarea></label><label>CTA LABEL<input data-lab-field="ctaLabel" data-home-index="${index}" value="${esc(config.ctaLabel)}"></label><label>CTA URL<input data-lab-field="ctaUrl" data-home-index="${index}" value="${esc(config.ctaUrl)}"></label><label>FEATURED CARD COUNT<input data-lab-field="limit" data-home-index="${index}" type="number" min="1" max="6" value="${config.limit}"></label></div><p class="notice">The server accepts internal paths or HTTPS CTA URLs and between one and six cards.</p></details>`;
 };
+function bindJourneyControls(root){
+ const work=root.querySelector('[data-home-section="selected_work"]');
+ const section=homepageSections.find(row=>row.key==='selected_work');
+ if(work&&section){
+   section.config ||= {};
+   const field=document.createElement('label');
+   field.className='form-label';
+   field.textContent='PROJECTS PER FILTER';
+   const limit=document.createElement('select');
+   for(let n=1;n<=12;n++)limit.add(new Option(String(n),String(n)));
+   limit.value=String(section.config.limit||6);
+   limit.onchange=()=>{section.config.limit=Number(limit.value)};
+   field.append(limit);
+   work.append(field);
+ }
+ const faq=root.querySelector('[data-home-section="faq"]');
+ const record=homepageSections.find(row=>row.key==='faq');
+ if(!faq||!record)return;
+ record.config ||= {};
+ if(!Array.isArray(record.config.items))record.config.items=HomeStructure.questions.map(row=>({...row}));
+ const items=record.config.items;
+ const editor=document.createElement('details');
+ editor.className='homepage-source-editor';
+ editor.style.gridColumn='1 / -1';
+ function draw(){
+   editor.innerHTML='<summary>EDIT QUESTIONS & ANSWERS</summary>';
+   items.forEach((row,i)=>{
+     const group=document.createElement('fieldset');
+     group.style.cssText='min-width:0;margin-block:14px;padding:16px;border:1px solid #ffffff26';
+     for(const key of ['question','answer']){
+       const label=document.createElement('label');
+       label.className='form-label';
+       label.textContent=(i+1)+' · '+key;
+       const input=document.createElement(key==='answer'?'textarea':'input');
+       input.value=row[key]||'';
+       input.maxLength=key==='answer'?800:180;
+       input.oninput=()=>{row[key]=input.value};
+       label.append(input);group.append(label);
+     }
+     const actions=document.createElement('div');
+     actions.className='admin-actions';
+     for(const [text,offset] of [['Move up',-1],['Move down',1],['Remove',0]]){
+       const button=document.createElement('button');
+       button.type='button';button.className='admin-btn';button.textContent=text;
+       button.disabled=i+offset<0||i+offset>=items.length;
+       button.onclick=()=>{items.splice(i,1);if(offset)items.splice(i+offset,0,row);draw()};
+       actions.append(button);
+     }
+     group.append(actions);editor.append(group);
+   });
+   const add=document.createElement('button');
+   add.type='button';add.className='admin-btn';add.textContent='+ Add question';
+   add.disabled=items.length>=10;
+   add.onclick=()=>{items.push({question:'',answer:''});draw();editor.querySelector('fieldset:last-of-type input')?.focus()};
+   editor.append(add);
+ }
+ draw();faq.append(editor);
+}
 function renderHomepage(){
- const root=$('#homepageSections');if(!root)return;homepageSections.sort((a,b)=>a.sortOrder-b.sortOrder).forEach((x,i)=>x.sortOrder=i);
+ const root=$('#homepageSections');if(!root)return;homepageSections.forEach((x,i)=>x.sortOrder=i);
  root.innerHTML=homepageSections.map((x,i)=>{const proof=x.key==='proof'?normalizeHomepageProof(x):null;return `<article class="homepage-section-card ${proof?'is-proof-manager':''}" draggable="true" data-home-drag="${i}" data-home-section="${esc(x.key)}"><div class="homepage-section-identity"><span class="homepage-section-order">${String(i+1).padStart(2,'0')}</span><div><strong>${esc(x.label)}</strong><small>${esc(x.key)}${proof?` · ${proof.items.length} PROOF CARDS`:''}</small></div></div><label class="homepage-label-field"><span>SECTION LABEL</span><input data-home-label="${i}" value="${esc(x.label)}"></label><div class="homepage-section-actions"><label class="homepage-enabled-toggle"><input type="checkbox" data-home-enabled="${i}" ${x.enabled?'checked':''}><span>${x.enabled?'VISIBLE':'HIDDEN'}</span></label><div class="homepage-move-actions"><button type="button" class="admin-btn" data-home-up="${i}" aria-label="Move ${esc(x.label)} up">↑</button><button type="button" class="admin-btn" data-home-down="${i}" aria-label="Move ${esc(x.label)} down">↓</button></div></div>${proof?`<details class="homepage-proof-editor"><summary>EDIT HEADING & PROOF CARDS</summary><div class="homepage-proof-fields"><label>EYEBROW<input data-proof-field="eyebrow" data-home-index="${i}" value="${esc(proof.eyebrow)}"></label><label>HEADING<input data-proof-field="heading" data-home-index="${i}" value="${esc(proof.heading)}"></label></div><div class="homepage-proof-items">${proof.items.map((item,itemIndex)=>`<article draggable="true" data-proof-drag="${itemIndex}" data-home-index="${i}"><span>${String(itemIndex+1).padStart(2,'0')}</span><label>VALUE<input data-proof-item="value" data-home-index="${i}" data-proof-index="${itemIndex}" value="${esc(item.value||'')}"></label><label>LABEL<input data-proof-item="label" data-home-index="${i}" data-proof-index="${itemIndex}" value="${esc(item.label||'')}"></label><label>DETAIL<textarea data-proof-item="detail" data-home-index="${i}" data-proof-index="${itemIndex}">${esc(item.detail||'')}</textarea></label><div class="homepage-proof-item-actions"><button class="admin-btn" type="button" data-proof-up="${itemIndex}" data-home-index="${i}">↑</button><button class="admin-btn" type="button" data-proof-down="${itemIndex}" data-home-index="${i}">↓</button><button class="admin-btn danger" type="button" data-proof-remove="${itemIndex}" data-home-index="${i}">REMOVE</button></div></article>`).join('')}</div><div class="admin-actions"><button class="admin-btn" type="button" data-proof-add data-home-index="${i}">+ ADD PROOF CARD</button><a class="admin-btn" href="/homepage-studio.html" target="_blank" rel="noopener">OPEN VISUAL STUDIO ↗</a><a class="admin-btn" href="/page-studio.html" target="_blank" rel="noopener">USE PROOF WIDGET ↗</a></div></details>`:''}</article>`}).join('');
  root.querySelectorAll('[data-home-section]').forEach(card=>{const section=homepageSections.find(item=>item.key===card.dataset.homeSection);if(section&&section.key!=='proof')card.insertAdjacentHTML('beforeend',homepageSourcePanel(section))});
  root.querySelectorAll('[data-home-editor]').forEach(button=>button.addEventListener('click',()=>openHomepageEditor(button.dataset.homeEditor)));
  root.querySelectorAll('[data-home-label]').forEach(el=>el.addEventListener('input',()=>homepageSections[Number(el.dataset.homeLabel)].label=el.value));
  root.querySelectorAll('[data-home-enabled]').forEach(el=>el.addEventListener('change',()=>{const item=homepageSections[Number(el.dataset.homeEnabled)];item.enabled=el.checked;const state=el.closest('.homepage-enabled-toggle')?.querySelector('span');if(state)state.textContent=item.enabled?'VISIBLE':'HIDDEN'}));
+ bindJourneyControls(root);
  const reopen=()=>root.querySelector('[data-home-section="proof"] details')?.setAttribute('open','');
- const move=(from,to)=>{[homepageSections[to],homepageSections[from]]=[homepageSections[from],homepageSections[to]];renderHomepage()};
+ const move=(from,to)=>{
+   const before=new Map([...root.children].map(card=>[card.dataset.homeSection,card.getBoundingClientRect().top]));
+   const [item]=homepageSections.splice(from,1);
+   homepageSections.splice(to,0,item);
+   renderHomepage();
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     for(const next of root.children){
+       const delta=before.get(next.dataset.homeSection)-next.getBoundingClientRect().top;
+       if(delta)next.animate([{transform:'translateY('+delta+'px)'},{transform:'translateY(0)'}],{duration:260,easing:'ease-out'});
+     }
+   }
+   root.children[to]?.querySelector(to<from?'[data-home-up]':'[data-home-down]')?.focus({preventScroll:true});
+ };
  root.querySelectorAll('[data-home-up]').forEach(el=>el.addEventListener('click',()=>{const i=Number(el.dataset.homeUp);if(i>0)move(i,i-1)}));root.querySelectorAll('[data-home-down]').forEach(el=>el.addEventListener('click',()=>{const i=Number(el.dataset.homeDown);if(i<homepageSections.length-1)move(i,i+1)}));
  root.querySelectorAll('[data-proof-field]').forEach(el=>el.addEventListener('input',()=>normalizeHomepageProof(homepageSections[Number(el.dataset.homeIndex)])[el.dataset.proofField]=el.value));
  root.querySelectorAll('[data-lab-field]').forEach(el=>el.addEventListener('input',()=>{const config=normalizeHomepageCreativeLab(homepageSections[Number(el.dataset.homeIndex)]);config[el.dataset.labField]=el.type==='number'?Math.max(1,Math.min(6,Number(el.value)||3)):el.value}));
@@ -43,7 +114,7 @@ function renderHomepage(){
  root.querySelectorAll('[data-proof-remove]').forEach(el=>el.addEventListener('click',()=>{const config=normalizeHomepageProof(homepageSections[Number(el.dataset.homeIndex)]);if(config.items.length>1)config.items.splice(Number(el.dataset.proofRemove),1);renderHomepage();reopen()}));
  root.querySelectorAll('[data-proof-up],[data-proof-down]').forEach(el=>el.addEventListener('click',()=>{const config=normalizeHomepageProof(homepageSections[Number(el.dataset.homeIndex)]),from=Number(el.dataset.proofUp??el.dataset.proofDown),to=el.hasAttribute('data-proof-up')?from-1:from+1;if(to>=0&&to<config.items.length)[config.items[to],config.items[from]]=[config.items[from],config.items[to]];renderHomepage();reopen()}));
  let draggedSection=null,draggedProof=null;
- root.querySelectorAll('[data-home-drag]').forEach(card=>{card.addEventListener('dragstart',event=>{if(event.target.closest('input,textarea,button,a,details,summary')){event.preventDefault();return}draggedSection=Number(card.dataset.homeDrag);card.classList.add('is-dragging');event.dataTransfer.effectAllowed='move'});card.addEventListener('dragend',()=>{draggedSection=null;card.classList.remove('is-dragging')});card.addEventListener('dragover',event=>{if(draggedSection===null||event.target.closest('[data-proof-drag]'))return;event.preventDefault();card.classList.add('is-drag-target')});card.addEventListener('dragleave',()=>card.classList.remove('is-drag-target'));card.addEventListener('drop',event=>{if(draggedSection===null||event.target.closest('[data-proof-drag]'))return;event.preventDefault();const target=Number(card.dataset.homeDrag);card.classList.remove('is-drag-target');if(target!==draggedSection){const [item]=homepageSections.splice(draggedSection,1);homepageSections.splice(target,0,item);renderHomepage()}})});
+ root.querySelectorAll('[data-home-drag]').forEach(card=>{card.addEventListener('dragstart',event=>{if(event.target.closest('input,textarea,button,a,details,summary')){event.preventDefault();return}draggedSection=Number(card.dataset.homeDrag);card.classList.add('is-dragging');event.dataTransfer.effectAllowed='move'});card.addEventListener('dragend',()=>{draggedSection=null;card.classList.remove('is-dragging')});card.addEventListener('dragover',event=>{if(draggedSection===null||event.target.closest('[data-proof-drag]'))return;event.preventDefault();card.classList.add('is-drag-target')});card.addEventListener('dragleave',()=>card.classList.remove('is-drag-target'));card.addEventListener('drop',event=>{if(draggedSection===null||event.target.closest('[data-proof-drag]'))return;event.preventDefault();const target=Number(card.dataset.homeDrag);card.classList.remove('is-drag-target');if(target!==draggedSection){move(draggedSection,target)}})});
  root.querySelectorAll('[data-proof-drag]').forEach(card=>{card.addEventListener('dragstart',event=>{if(event.target.closest('input,textarea,button')){event.preventDefault();return}event.stopPropagation();draggedProof={home:Number(card.dataset.homeIndex),index:Number(card.dataset.proofDrag)};card.classList.add('is-dragging');event.dataTransfer.effectAllowed='move'});card.addEventListener('dragend',()=>{draggedProof=null;card.classList.remove('is-dragging')});card.addEventListener('dragover',event=>{if(!draggedProof||draggedProof.home!==Number(card.dataset.homeIndex))return;event.preventDefault();event.stopPropagation();card.classList.add('is-drag-target')});card.addEventListener('dragleave',()=>card.classList.remove('is-drag-target'));card.addEventListener('drop',event=>{if(!draggedProof||draggedProof.home!==Number(card.dataset.homeIndex))return;event.preventDefault();event.stopPropagation();const config=normalizeHomepageProof(homepageSections[draggedProof.home]),target=Number(card.dataset.proofDrag);card.classList.remove('is-drag-target');if(target!==draggedProof.index){const [item]=config.items.splice(draggedProof.index,1);config.items.splice(target,0,item);renderHomepage();reopen()}})});
 }
 
