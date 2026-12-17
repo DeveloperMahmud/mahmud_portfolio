@@ -113,3 +113,16 @@
 .work-directions img{width:26%;aspect-ratio:1.2;object-fit:cover;border-radius:9px}
 #archiveResults{scroll-margin-top:125px}
 @media(max-width:760px){.work-directions>div{grid-template-columns:1fr;gap:8px}.work-directions img{width:68px}}
+
+@media(min-width:701px) and (max-width:1050px){
+ .archive-page .archive-controls{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto auto}
+ .archive-page .archive-controls :is(select,input){padding-inline:12px;font-size:16px}
+}
+@media(max-width:700px){
+ .archive-page .archive-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .archive-page .archive-controls label:first-child{grid-column:1/-1}
+ .archive-page .archive-controls :is(select,input){font-size:16px}
+}
+@media(max-width:430px){
+ .archive-page .archive-controls label{grid-column:1/-1}
+}

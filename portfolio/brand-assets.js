@@ -12,6 +12,8 @@
     if (!link) { link = document.createElement('link'); link.rel = rel; document.head.append(link); }
     link.href = href;
   };
+  const fallback='/assets/mh-icon.svg';
+  setIcon('icon',fallback);
   const setLogo = (href, alt) => {
     document.querySelectorAll('.brand-mark').forEach(mark => {
       if (!mark.dataset.brandFallback) mark.dataset.brandFallback = mark.textContent.trim() || 'MH';
@@ -26,7 +28,11 @@
     const assets = asObject(asObject(settings.themeConfig).brandAssets);
     const logo = safeUrl(assets.logoUrl), favicon = safeUrl(assets.faviconUrl), apple = safeUrl(assets.appleTouchIconUrl);
     setLogo(logo, String(assets.logoAlt || settings.siteName || 'Site logo').trim());
-    setIcon('icon', favicon || logo); setIcon('apple-touch-icon', apple || favicon || logo);
+    if(favicon || logo){
+      const probe=new Image();
+      probe.onload=()=>setIcon('icon',probe.src);
+      probe.src=favicon || logo;
+    } setIcon('apple-touch-icon', apple || favicon || logo);
   };
   fetch('/api/public/settings', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(payload => payload?.settings && apply(payload.settings)).catch(() => {});
 })();

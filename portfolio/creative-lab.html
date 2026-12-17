@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<link rel="icon" href="/assets/mh-icon.svg">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Explore Creative Lab concept demos for Amazon, e-commerce, design QA and creative workflow.">
@@ -11,7 +12,7 @@
   <link rel="stylesheet" href="/styles.css"><link rel="stylesheet" href="/typography-system.css?v=20261113-typography-1">
   <link rel="stylesheet" href="/creative-lab.css?flow=20261216">
 <link rel="stylesheet" href="/public-capsule-nav.css?v=20261217-hover" data-public-capsule-nav>
-<link rel="stylesheet" href="/image-bench.css"><script defer src="/image-bench.js"></script><link rel="stylesheet" href="/menu-sets.css?v=1"><script defer src="/menu-sets.js?v=1"></script></head>
+<link rel="stylesheet" href="/image-bench.css?v=2"><script defer src="/image-bench.js?v=2"></script><link rel="stylesheet" href="/image-workbench.css?v=1"><script defer src="/image-workbench.js?v=1"></script><link rel="stylesheet" href="/menu-sets.css?v=2"><script defer src="/menu-sets.js?v=1"></script></head>
 <body class="nav-always-visible lab-page" data-nav-pending>
   <div class="grain" aria-hidden="true"></div>
   <header class="header scrolled">
@@ -25,29 +26,56 @@
     </section>
     <section aria-label="Creative Lab catalog">
       <details class="image-bench" id="imageBench">
-        <summary>Image workbench · Palette, resize &amp; compress</summary>
-        <p>Process a JPG, PNG or WebP on this device. Nothing is uploaded. Exports use a white background.</p>
-        <div class="bench-controls">
-          <label>Image<input type="file" accept="image/jpeg,image/png,image/webp"></label>
-          <label>Layout<select><option value="original">Original ratio · up to 2400px</option><option value="1080x1080">Square · 1080 × 1080</option><option value="1080x1350">Portrait · 1080 × 1350</option><option value="1080x1920">Story · 1080 × 1920</option><option value="1200x630">Link preview · 1200 × 630</option><option value="device">Phone mockup · 1080 × 1350</option></select></label>
-          <label>JPEG quality<input type="range" min="35" max="98" value="82"></label>
-        </div>
-        <output role="status">Choose an image up to 12 MB.</output>
-        <div class="bench-preview" hidden><canvas></canvas><div><h3>Dominant colours</h3><div class="bench-palette"></div><a download="studio-export.jpg" class="button button-fill">Download JPEG ↓</a></div></div>
+        <summary><span class="bench-mark" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M4 18l5-5 3 3 5-6 4 5"/></svg></span><span>Image workbench<small>Resize, compress, compare and extract colours</small></span></summary>
+        <div class="bench-inner"></div>
       </details>
       <details class="image-bench" id="typePair">
-        <summary>Type pairing · Test a headline and body</summary>
-        <div class="bench-controls">
-          <label>Heading<select id="pairHeading"></select></label>
-          <label>Body<select id="pairBody"></select></label>
-          <label>Heading size<input id="pairSize" type="range" min="28" max="96" value="52"></label>
+        <summary><span class="bench-mark" aria-hidden="true">Aa</span><span>Type pairing<small>Test font combinations and export CSS</small></span></summary>
+        <div class="bench-inner">
+          <div class="bench-actions pair-presets" role="group" aria-label="Typography presets">
+            <button class="bench-btn" data-preset="Studio">Studio</button>
+            <button class="bench-btn" data-preset="Editorial">Editorial</button>
+            <button class="bench-btn" data-preset="Technical">Technical</button>
+            <button class="bench-btn" data-preset="Reading">Reading</button>
+            <button class="bench-btn" id="swapPair">⇄ Swap fonts</button>
+          </div>
+          <div class="pair-workspace">
+            <div class="pair-settings"><fieldset><legend>Heading</legend>
+<label>Typeface<select id="pairHeading"></select></label>
+<div class="pair-fields">
+<label>Size (px)<input id="pairSize" type="number" min="18" max="120" value="52" required></label>
+<label>Weight<select id="HeadingWeight"></select></label>
+<label>Line height<input id="HeadingLine" type="number" min="0.9" max="2.5" step="0.05" value="1.05" required></label>
+<label>Tracking (em)<input id="HeadingTrack" type="number" min="-0.1" max="0.3" step="0.005" value="-0.04" required></label>
+</div></fieldset><fieldset><legend>Body</legend>
+<label>Typeface<select id="pairBody"></select></label>
+<div class="pair-fields">
+<label>Size (px)<input id="bodySize" type="number" min="12" max="36" value="18" required></label>
+<label>Weight<select id="BodyWeight"></select></label>
+<label>Line height<input id="BodyLine" type="number" min="0.9" max="2.5" step="0.05" value="1.6" required></label>
+<label>Tracking (em)<input id="BodyTrack" type="number" min="-0.1" max="0.3" step="0.005" value="0" required></label>
+</div></fieldset></div>
+            <div class="pair-stage">
+              <div class="bench-actions">
+                <button class="bench-btn" aria-pressed="false" id="pairNarrow">Phone width</button>
+                <button class="bench-btn" aria-pressed="false" id="pairLight">Light paper</button>
+              </div>
+              <div class="pair-canvas">
+                <div role="textbox" aria-label="Sample headline" contenteditable="plaintext-only">Design in focus.</div>
+                <div role="textbox" aria-label="Sample paragraph" contenteditable="plaintext-only">Shape the rhythm of a page with contrasting type, clear spacing and a readable measure.</div>
+              </div>
+              <p class="bench-note">Edit the text above. System fonts vary by device. Saved styles stay in this browser and exclude your text.</p>
+              <div class="bench-actions">
+                <button class="bench-btn primary" id="copyPair">Copy CSS</button>
+                <button class="bench-btn" id="downloadPair">Save .css ↓</button>
+                <button class="bench-btn" id="savePair">Save style</button>
+                <button class="bench-btn" id="loadPair" disabled>Restore style</button>
+              </div>
+              <output role="status" id="pairStatus"></output>
+              <textarea aria-label="CSS to copy" readonly hidden id="pairCode"></textarea>
+            </div>
+          </div>
         </div>
-        <p>Click either line to edit the preview. System fonts depend on your device.</p>
-        <div class="pair-canvas">
-          <div role="textbox" aria-label="Sample headline" contenteditable="plaintext-only">Design in focus.</div>
-          <div role="textbox" aria-label="Sample paragraph" contenteditable="plaintext-only">Shape the rhythm of a page with contrasting type, clear spacing and a readable measure.</div>
-        </div>
-        <button type="button" class="button">Copy CSS</button>
       </details>
       <div class="lab-toolbar">
         <div class="lab-filters" role="group" aria-label="Filter by tool type">

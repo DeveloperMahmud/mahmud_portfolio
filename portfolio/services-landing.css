@@ -78,3 +78,13 @@
 @media(max-width:600px){
  .services-pill,.services-phone figcaption,.services-float-card small{font-size:10px}
 }
+
+@media(max-width:1024px){
+ .services-hero .services-actions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px}
+ .services-hero .services-actions .button{min-height:48px;display:inline-flex;align-items:center;justify-content:center}
+ .services-hero-copy h1{text-wrap:balance}
+ .services-hero-copy>p{text-wrap:pretty}
+}
+@media(max-width:520px){
+ .services-hero .services-actions .button{width:100%;max-width:320px}
+}

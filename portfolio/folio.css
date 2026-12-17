@@ -26,7 +26,25 @@
  border:1px solid var(--line);border-radius:40px;background:transparent;color:var(--text);font:inherit;font-size:13px;padding:12px 19px;cursor:pointer
 }
 .archive-controls .button{height:50px}
-.folio-switch{float:right;margin-bottom:15px}
+.work-view-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-left:auto}
+.work-view-actions a{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600;color:var(--lime)}
+.work-view-actions .folio-switch{min-height:44px;margin:0}
+@media(max-width:1024px){
+ #work .work-library-tools{row-gap:12px}
+ #work .work-library-tools .filters{width:100%;min-width:0}
+ .work-view-actions{width:100%;justify-content:space-between}
+}
+#inquiryForm .message-guide{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:13px;line-height:1.5;color:var(--muted);letter-spacing:normal;text-transform:none}
+#inquiryForm :is(input,textarea,select):focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+#inquiryForm :user-invalid{border-color:#ffb584}
+#inquiryForm :is(input,textarea,select){font-size:max(16px,1rem)}
+#inquiryForm .inquiry-optional summary{min-height:46px}
+#featuredSlider .featured-playback{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:1px solid var(--line);border-radius:32px;padding:0 16px;color:var(--text);background:transparent;cursor:pointer;font-family:inherit;font-size:14px;font-weight:600}
+#featuredSlider .featured-playback:is(:hover,:focus-visible){color:var(--lime);border-color:currentColor}
+#featuredSlider .featured-playback[hidden]{display:none}
+#featuredSlider .featured-editorial-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#featuredSlider .featured-editorial-progress .featured-playback{margin-left:auto}
+#featuredSlider .featured-editorial-progress .featured-progress-track{flex:0 0 100%}
 .folio-switch:hover,.folio-switch[aria-pressed=true],.folio-actions button:hover{color:#101210;background:var(--lime)}
 #grid.project-grid{clear:both;gap:clamp(16px,2vw,34px)}
 #grid .project-card,.blog-page .blog-card,.journal-preview-section .journal-preview-card{border-radius:20px;overflow:hidden;min-width:0}
@@ -245,3 +263,6 @@ html[data-motion=off] :is(.hero-prints,.brand-track,.hero-prints a,.project-imag
  html:not([data-motion=off]) .related-cover img{transition:scale .45s ease}
  html:not([data-motion=off]) .related-work a:hover img{scale:1.04}
 }
+.brand-strip.sample-only .brand-strip-head{color:var(--lime);font-size:12px;line-height:1.5;gap:20px;align-items:center}
+.brand-strip.sample-only .brand-strip-head a{flex-shrink:0;padding-block:10px}
+.brand-strip.sample-only img{width:40px;height:40px}

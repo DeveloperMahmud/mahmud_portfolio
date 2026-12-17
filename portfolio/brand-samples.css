@@ -1,0 +1,17 @@
+.brand-logo .sample-brand-mark,#brandList .sample-brand-mark{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;opacity:1;
+  color:var(--text,#edf1e8);line-height:1
+}
+#brandList .sample-brand-mark{flex-direction:column;gap:5px}
+.sample-brand-mark small,#brandList .sample-brand-mark small{
+  font:700 10px/1.25 'DM Sans',sans-serif;letter-spacing:.09em;color:var(--lime,#c7ff3d);
+  border:1px solid currentColor;border-radius:12px;padding:3px 7px;margin:0
+}
+#brandList .sample-brand-mark img,.brand-logo .sample-brand-mark img{
+  width:38px;height:38px;object-fit:contain;opacity:1
+}
+#brandSamples:has(.sample-brand-mark) .brand-strip-head{
+  color:var(--text);font-size:12px;line-height:1.45;gap:14px;letter-spacing:.075em
+}
+#brandSamples:has(.sample-brand-mark) .brand-strip-head span:last-child{flex-shrink:0}
+#brandSamples:has(.sample-brand-mark) .brand-logo{opacity:1}

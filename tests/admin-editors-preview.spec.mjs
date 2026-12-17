@@ -220,6 +220,11 @@ for(const width of [390,1440])test('workspace finder and media references '+widt
   await field.fill('media');
   await field.press('Enter');
   await expect(page.locator('.media-card')).toHaveCount(3);
+  await page.locator('[data-quick-preview]').first().click();
+  await expect(page.locator('#mediaQuickPreview')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#mediaQuickPreview')).toBeHidden();
+  await page.screenshot({path:info.outputPath('media-integrated.png')});
   await page.locator('#mediaSelectAll').click();
   await expect(page.locator('#mediaStats')).toContainText('3 SELECTED');
   await page.locator('#mediaUsage').selectOption('used');

@@ -1,5 +1,44 @@
 # Implementation Log
 
+## 2026-12-18 — Main release IN_PROGRESS
+
+User authorized push of accumulated portfolio, Creative Lab, CMS, studio, media, portal, demo logos and guide changes. git ls-remote origin refs/heads/main matched local base 573f623. npm.cmd run build and node --test --test-concurrency=2 scripts/*.test.mjs passed (326/326). Next push, compare remote SHA and verify deployed public assets and normal homepage.
+
+## 2026-12-18 — Normal homepage brand samples COMPLETED locally
+
+Updated portfolio/brand-samples.js and .css, index.html, app.js, admin.html and admin.js. Four exact legacy missing uploads now display Google, Adidas, Puma and Nike with DEMO labels in the default marquee and CMS brand rows. No database changes. Replacement URLs bypass demo mapping. node test-results/normal-brands.mjs checked http://127.0.0.1:8897/ without preview flags using public settings and brand fixtures, 390/820/1440. No broken images and screenshots inspected at test-results/marks-{390,820,1440}.png. Auto-stopped loopback server. node --check, git diff --check, frontend-regressions 49 passed and performance budget passed. CMS rows and live deployment not verified. Next obtain release instruction before push.
+
+## 2026-12-18 — CMS and portfolio polish COMPLETED locally, release pending
+
+Changed portfolio/admin.html and admin-media-ux.js/css, admin-brand-assets.js, brand-assets.js, responsive.js, assets/mh-icon.svg and sample-marks (Simple Icons), app.js, folio.css, index and public HTML, project.html and project-polish.js/css, both Studio renderers, client-portal-admin.html/js/css. Tests in scripts/admin-media-ux.test.mjs and tests/admin-editors-preview, site-audit and client-portal. Guide docs/CLIENT_PORTAL_AND_MEDIA_BN.md.
+TESTED node --test --test-concurrency=2 scripts/*.test.mjs 326 passed, npm.cmd run build and test:performance-budget passed, JS syntax and git diff --check clean. Playwright studio-audit 23 passed including 46 widget types and 13 homepage library modules. Portal 12 passed, integrated media 2 passed, homepage/project 6 passed, project rechecked 3 after waiting for hero decode. Desktop, tablet, mobile Chrome 1440/820/390 with local fixtures. Inspected test-results/qa-{index,project}*.png, cover-decode, media-integrated, media-ux and client-portal screenshots. http://127.0.0.1:8897/?brandPreview=1#brandSamples and /work/brand-identity-northline via node test-results/brand-final.mjs, :8874/client-portal-admin.html, :8811/admin.html and :8821/widget-qa.html auto-stop. Static preview http://127.0.0.1:8899/?brandPreview=1#brandSamples HTTP 200, PID 26544, Stop-Process -Id 26544, resume with $env:PORT='8899' then node scripts/static-preview-server.mjs. Static server has no CMS/API.
+Read-only production check Blob hero HIT, demo-brand.svg MISS then HIT, 4/5 legacy brand URLs 404. No fake clients or database writes. Next replace missing logos with owner assets or hide, obtain push authorization, verify production with signed-in CMS media upload, icon save and private test workspace link lifecycle. No commit or deployment.
+
+## 2026-12-17 — Creative Lab tools COMPLETED locally
+
+Final Creative Lab Playwright public layout /creative-lab passed at 390, 820 and 1440 including preset swap/restore, CSS values, invalid size, JPEG mockup, transparent 640x480 PNG pixels and WebP. Screenshots inspected test-results/bench-qa/site-audit-public-layout-creative-lab-{390,820,1440}/{bench,pair}.png. Fixed mobile chat overlap and rechecked. node --check both tool scripts, git diff --check, 324 Node tests, npm.cmd run build and performance budget passed. Static preview http://127.0.0.1:8899/creative-lab.html returned 200 (8898 sandbox timed out), PID 26544, Stop-Process -Id 26544, resume with $env:PORT='8899' then node scripts/static-preview-server.mjs. Live catalog/API, OS clipboard and physical device downloads NOT VERIFIED. No push, next obtain release instruction before deploying.
+
+## 2026-12-17 — Creative Lab tools IN_PROGRESS
+
+Edited portfolio/creative-lab.html, image-bench.js/css, new image-workbench.js/css and tests/site-audit.spec.mjs. Based on Squoosh and font preview workflows. Implemented responsive tool controls, type presets, local style storage, CSS export, local image resize, mockup, transparency and comparison. Initial Playwright public layout /creative-lab 3 passed at 390/820/1440, reviewed pair and bench screenshots. Refined controls and added output pixel assertions. Next review final test run and screenshots. No deployment.
+
+## 2026-12-17 — Production status recheck VERIFIED
+
+Read-only Vercel UI check after git status and git log. Az6gHNfn9tmzt8HmYe4g4fEC1r4j (1e8f5a0) stale P1002 migration lock timeout after five attempts. AZsHtCJdDsNYc65KQBZewC34TFmT (573f623) Ready and Current for mahmudportfolio-azure.vercel.app. No redeploy needed. User will edit LinkedIn manually. Responsive changes remain local pending push authorization.
+
+## 2026-12-17 — Responsive review COMPLETED locally
+
+Live CMS footer WhatsApp enabled via Homepage Site Modules with existing sticky navigation retained. Experience Settings save blocked by malformed legacy LinkedIn value. Did not invent social URLs. node test-results/wa-live.mjs verified live homepage at 820px WhatsApp link and hit testing (test-results/live-wa820.png). No external message or inquiry sent.
+Local changes in portfolio/app.js, index.html, folio.js/css, work.html, collections.css, menu-sets.css, services.html, services-landing.css and tests/site-audit.spec.mjs. Grouped work actions, archive filter widths, compact tablet navigation and WhatsApp, responsive services CTAs, featured playback and inquiry limits/counter. Chrome screenshots inspected via node test-results/tablet-review.mjs at http://127.0.0.1:8897/ and /work.html and /services with public fixtures, 390/820/1440 (test-results/tab-*.png). No page errors or document overflow. Auto-stopped, rerun script to reproduce. node --test --test-concurrency=2 scripts/*.test.mjs 324 passed, npm.cmd run build and test:performance-budget passed. Focused playwright.site.config.mjs 12 passed, after final playback focus change 3 interactive tests rerun passed, JS syntax and performance checked. Live UI code and delivery NOT VERIFIED. Next await authorization before commit/push, then verify deployed routes.
+
+## 2026-12-17 — Responsive review IN_PROGRESS
+
+Saved user-supplied public WhatsApp number in live CMS Homepage Site Modules (Experience Settings failed on legacy LinkedIn URL), public settings read back enabled. Local portfolio/index, app, folio, work, collections, services, services-landing and menu-sets edits. node --check portfolio/app.js passed. Initial Chrome localhost 8897 screenshots reproduced crowded tablet archive and navigation. Next inspect rerun at 390/820/1440, regression and build results. No push.
+
+## 2026-12-17 — Production deployment VERIFIED
+
+GitHub main 573f62372cd86dea62179a3ef3cb7a4a3fbdfc2e pushed, git ls-remote matched. GitHub Vercel check success https://vercel.com/alpha-8307/mahmud_portfolio/AZsHtCJdDsNYc65KQBZewC34TFmT. No manual retry needed. Full Node regression 324 passed. node test-results/live-972c437.mjs required folio.css v5 on homepage and details, exited 0. Live https://mahmudportfolio-azure.vercel.app/ at 1440,820,390 both cards opened corresponding projects, menu and 46-widget QA rendered, no page errors. Admin and Studio HTML and published settings/layout 200, protected API 401 unauthenticated. test-results/menu-release-{390,820,1440}.png. No live CMS writes tested. No pending release work. Include note in next documentation commit.
+
 ## 2026-12-17 — Deployment lock fix IN_PROGRESS
 
 GitHub confirmed 1e8f5a0 failed on Vercel. Build logs showed P1002 waiting for the Prisma advisory lock on pooled Neon after 5 attempts. scripts/migration-connection.mjs and scripts/vercel-migrate.mjs select the same branch's direct session for migrate deploy only. Retry and locking remain enabled. node --check scripts/vercel-migrate.mjs, git diff --check and node --test scripts/operations.test.mjs passed (10). Next push and confirm Vercel production status, rerun test-results/live-972c437.mjs with folio.css v5.

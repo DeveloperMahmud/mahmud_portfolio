@@ -30,7 +30,7 @@
   }
   if (!document.querySelector('script[data-brand-assets-runtime]')) {
     const brandAssets = document.createElement('script');
-    brandAssets.src = '/brand-assets.js?v=20261022-1';
+    brandAssets.src = '/brand-assets.js?v=20261217-mark';
     brandAssets.defer = true;
     brandAssets.dataset.brandAssetsRuntime = 'true';
     document.head.appendChild(brandAssets);

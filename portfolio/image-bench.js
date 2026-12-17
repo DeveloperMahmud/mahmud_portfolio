@@ -1,111 +1,112 @@
 (() => {
-  const root=document.querySelector('.image-bench:not(#typePair)');
-  if(!root)return;
-  const find=s=>root.querySelector(s);
-  const file=find('input[type=file]'),layout=find('select'),quality=find('input[type=range]');
-  const canvas=find('canvas'),ctx=canvas.getContext('2d'),link=find('a'),status=find('output');
-  let bitmap,url,revision=0;
-  function palette(){
-    const sample=document.createElement('canvas');
-    sample.width=sample.height=48;
-    const brush=sample.getContext('2d');
-    brush.drawImage(bitmap,0,0,48,48);
-    const pixels=brush.getImageData(0,0,48,48).data,counts=new Map();
-    for(let i=0;i<pixels.length;i+=4){
-      if(pixels[i+3]<128)continue;
-      const color='#'+Array.from(pixels.slice(i,i+3),v=>Math.round(v/17).toString(16).repeat(2)).join('');
-      counts.set(color,(counts.get(color)||0)+1);
-    }
-    const target=find('.bench-palette');
-    target.replaceChildren();
-    for(const [color] of [...counts].sort((a,b)=>b[1]-a[1]).slice(0,5)){
-      const button=document.createElement('button');
-      button.textContent=color;
-      button.style.borderLeft='28px solid '+color;
-      button.onclick=async()=>{
-        try{await navigator.clipboard.writeText(color);button.textContent='Copied';setTimeout(()=>button.textContent=color,1200)}
-        catch{prompt('Copy colour',color)}
-      };
-      target.append(button);
-    }
-  }
-  function render(){
-    if(!bitmap)return;
-    const token=++revision;
-    link.removeAttribute('href');
-    const factor=Math.min(1,2400/Math.max(bitmap.width,bitmap.height));
-    const device=layout.value==='device';
-    const [w,h]=device?[1080,1350]:layout.value==='original'?[bitmap.width,bitmap.height].map(v=>Math.max(1,Math.round(v*factor))):layout.value.split('x').map(Number);
-    canvas.width=w;canvas.height=h;
-    ctx.fillStyle=device?'#d4ef90':'#fff';
-    ctx.fillRect(0,0,w,h);
-    ctx.save();
-    if(device){
-      ctx.fillStyle='#121613';
-      ctx.beginPath();ctx.roundRect(249,85,582,1180,84);ctx.fill();
-      ctx.beginPath();ctx.roundRect(268,104,544,1142,68);ctx.clip();
-      ctx.fillStyle='#fff';ctx.fillRect(268,104,544,1142);
-    }
-    const ratio=device?Math.max(544/bitmap.width,1142/bitmap.height):Math.min(w/bitmap.width,h/bitmap.height);
-    const dw=ratio*bitmap.width,dh=ratio*bitmap.height;
-    ctx.drawImage(bitmap,(w-dw)/2,(h-dh)/2,dw,dh);
-    if(device){ctx.fillStyle='#111';ctx.beginPath();ctx.roundRect(468,124,144,38,19);ctx.fill()}
-    ctx.restore();
-    canvas.toBlob(blob=>{
-      if(token!==revision)return;
-      if(!blob){status.textContent='Export failed. Try a smaller image.';return}
-      if(url)URL.revokeObjectURL(url);
-      link.href=url=URL.createObjectURL(blob);
-      find('.bench-preview').hidden=false;
-      status.textContent=bitmap.width+' × '+bitmap.height+' → '+w+' × '+h+' · '+quality.value+'% quality · '+Math.ceil(blob.size/1024)+' KB';
-    },'image/jpeg',Number(quality.value)/100);
-  }
-  file.onchange=async()=>{
-    const token=++revision;
-    bitmap?.close();bitmap=null;
-    find('.bench-preview').hidden=true;
-    const input=file.files[0];
-    if(!input||input.size>12*1024*1024||!['image/png','image/jpeg','image/webp'].includes(input.type)){
-      status.textContent='Choose a JPG, PNG or WebP under 12 MB.';return;
-    }
-    try{
-      status.textContent='Preparing image…';
-      const decoded=await createImageBitmap(input);
-      if(token!==revision){decoded.close();return}
-      if(decoded.width*decoded.height>32000000){decoded.close();throw Error()}
-      bitmap=decoded;palette();render();
-    }catch{if(token===revision)status.textContent='Cannot read image. Use a compatible image up to 32 megapixels.'}
-  };
-  layout.onchange=quality.oninput=render;
-})();
-
-(() => {
   const root=document.querySelector('#typePair');
   if(!root)return;
-  const families={
-    'Space Grotesk':'"Space Grotesk", Arial, sans-serif',
-    'DM Sans':'"DM Sans", Arial, sans-serif',
-    'System':'system-ui, sans-serif',
-    'Georgia':'Georgia, serif',
-    'Monospace':'ui-monospace, monospace'
+  const get=id=>root.querySelector('#'+id);
+  const fonts={
+    'Space Grotesk':['"Space Grotesk", Arial, sans-serif',[500,600,700]],
+    'DM Sans':['"DM Sans", Arial, sans-serif',[400,500,600,700]],
+    System:['system-ui, sans-serif',[400,500,600,700]],
+    Georgia:['Georgia, serif',[400,700]],
+    Monospace:['ui-monospace, monospace',[400,700]],
+    Arial:['Arial, sans-serif',[400,700]],
+    'Times New Roman':['"Times New Roman", serif',[400,700]],
+    Verdana:['Verdana, sans-serif',[400,700]]
   };
-  const [head,body]=root.querySelectorAll('select'),size=root.querySelector('#pairSize');
-  const [title,paragraph]=root.querySelectorAll('[role=textbox]');
-  for(const select of [head,body]){
-    for(const [name,stack] of Object.entries(families))select.add(new Option(name,stack));
-  }
-  body.selectedIndex=1;
-  function update(){
-    title.style.fontFamily=head.value;
-    title.style.fontSize=size.value+'px';
-    paragraph.style.fontFamily=body.value;
-  }
-  root.addEventListener('input',update);
-  update();
-  const copy=root.querySelector('button');
-  copy.onclick=async()=>{
-    const css='h1 { font-family: '+head.value+'; font-size: '+size.value+'px; line-height: 1.05; letter-spacing: -.04em; }\np { font-family: '+body.value+'; font-size: 18px; line-height: 1.6; }';
-    try{await navigator.clipboard.writeText(css);copy.textContent='Copied ✓';setTimeout(()=>copy.textContent='Copy CSS',1600)}
-    catch{prompt('Copy CSS',css)}
+  const presets={
+    Studio:[['Space Grotesk',52,700,1.05,-.04],['DM Sans',18,400,1.6,0]],
+    Editorial:[['Georgia',60,400,1.1,-.035],['DM Sans',19,400,1.65,0]],
+    Technical:[['Monospace',40,700,1.2,-.03],['System',16,400,1.55,.01]],
+    Reading:[['DM Sans',44,700,1.15,-.025],['Georgia',20,400,1.75,0]]
   };
+  const storageKey='creativeLab.type.v1',status=get('pairStatus'),code=get('pairCode');
+  const canvas=root.querySelector('.pair-canvas');
+  const groups=['Heading','Body'].map((kind,i)=>{
+    const face=get('pair'+kind),weight=get(kind+'Weight'),size=get(i?'bodySize':'pairSize');
+    const line=get(kind+'Line'),track=get(kind+'Track');
+    Object.keys(fonts).forEach(name=>face.add(new Option(name,name)));
+    function weights(value){
+      const options=fonts[face.value][1];
+      weight.replaceChildren(...options.map(n=>new Option(n,n)));
+      weight.value=options.reduce((a,b)=>Math.abs(value-b)<Math.abs(value-a)?b:a);
+    }
+    face.onchange=()=>{weights(+weight.value);render()};
+    return {
+      read:()=>[face.value,+size.value,+weight.value,+line.value,+track.value],
+      apply:([name,px,w,lh,em])=>{
+        face.value=name;weights(w);size.value=px;line.value=lh;track.value=em;
+      },
+      rules(){
+        return 'font-family: '+fonts[face.value][0]+'; font-size: '+size.value+'px; font-weight: '+weight.value+
+          '; line-height: '+line.value+'; letter-spacing: '+track.value+'em;';
+      }
+    };
+  });
+  const values=()=>groups.map(g=>g.read());
+  function render(){
+    code.hidden=true;
+    const invalid=root.querySelector('input:invalid');
+    status.textContent=invalid?'Enter a value between '+invalid.min+' and '+invalid.max+' in steps of '+invalid.step+'.':'';
+    get('copyPair').disabled=get('downloadPair').disabled=get('savePair').disabled=!!invalid;
+    if(invalid)return;
+    groups.forEach((g,i)=>canvas.children[i].style.cssText=g.rules());
+    root.querySelectorAll('[data-preset]').forEach(b=>b.setAttribute('aria-pressed',
+      JSON.stringify(values())===JSON.stringify(presets[b.dataset.preset])));
+    const imports=[...new Set(values().map(r=>r[0]))].filter(name=>['Space Grotesk','DM Sans'].includes(name))
+      .map(name=>'family='+name.replace(' ','+')+':wght@'+fonts[name][1].join(';')).sort();
+    code.value=(imports.length?'@import url("https://fonts.googleapis.com/css2?'+imports.join('&')+'&display=swap");\n\n':'')+
+      'h1 { '+groups[0].rules()+' }\np { '+groups[1].rules()+' }';
+  }
+  function apply(rows){groups.forEach((g,i)=>g.apply(rows[i]));render()}
+  root.querySelector('.pair-settings').addEventListener('input',render);
+  root.querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>apply(presets[b.dataset.preset]));
+  get('swapPair').onclick=()=>{
+    const rows=values();
+    [rows[0][0],rows[1][0]]=[rows[1][0],rows[0][0]];
+    apply(rows);
+  };
+  for(const [id,cls] of [['pairLight','light'],['pairNarrow','narrow']]){
+    get(id).onclick=()=>get(id).setAttribute('aria-pressed',canvas.classList.toggle(cls));
+  }
+  get('copyPair').onclick=async()=>{
+    try{await navigator.clipboard.writeText(code.value);status.textContent='CSS copied.'}
+    catch{code.hidden=false;code.select();status.textContent='Copy the selected CSS below.'}
+  };
+  get('downloadPair').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([code.value],{type:'text/css'}));
+    a.download='type-pair.css';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  get('savePair').onclick=()=>{
+    try{localStorage.setItem(storageKey,JSON.stringify(values()));get('loadPair').disabled=false;status.textContent='Style saved on this device.'}
+    catch{status.textContent='Local storage unavailable. Save the CSS file instead.'}
+  };
+  get('loadPair').onclick=()=>{
+    try{
+      const rows=JSON.parse(localStorage.getItem(storageKey));
+      if(!Array.isArray(rows)||rows.length!==2||!rows.every(r=>Array.isArray(r)&&r.length===5&&
+        Object.hasOwn(fonts,r[0])&&r.slice(1).every(Number.isFinite)))throw Error();
+      apply(rows);
+    }catch{status.textContent='Saved style unavailable.'}
+  };
+  try{get('loadPair').disabled=!localStorage.getItem(storageKey)}catch{}
+  apply(presets.Studio);
+
+  // Keep the fixed chat launchers clear of the active work surface.
+  const tools=document.querySelectorAll('.image-bench .bench-inner');
+  const overlapping=new Set();
+  let observer;
+  function observeLauncherArea(){
+    observer?.disconnect();
+    overlapping.clear();
+    observer=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      if(entry.isIntersecting && entry.boundingClientRect.height)overlapping.add(entry.target);
+      else overlapping.delete(entry.target);
+    }
+    document.body.classList.toggle('bench-at-edge',overlapping.size>0);
+    },{rootMargin:'-'+Math.max(0,innerHeight-90)+'px 0px -12px 0px'});
+    tools.forEach(tool=>observer.observe(tool));
+  }
+  observeLauncherArea();
+  window.addEventListener('resize',observeLauncherArea);
 })();

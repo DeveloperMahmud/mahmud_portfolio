@@ -1,4 +1,36 @@
 import {test,expect} from '@playwright/test';
+test('responsive work actions, WhatsApp, playback and inquiry',async({page,baseURL})=>{
+  const settings={footerConfig:{whatsapp:{enabled:true,phoneNumber:'12025550123'}},
+    sliderConfig:{enabled:true,mode:'AUTO',mobileAuto:true}};
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{settings,
+      projects:rows.map(row=>({...row,featured:true})),content:[],brands:[],testimonials:[]}});
+    return route.continue();
+  });
+  await page.goto('/');
+  const widget=page.locator('[data-whatsapp-widget]');
+  await expect(widget).toBeInViewport();
+  await expect(widget).toHaveAttribute('href','https://wa.me/12025550123');
+  const actions=page.locator('.work-view-actions');
+  await expect(actions.locator('button')).toBeVisible();
+  const archive=await actions.locator('a').boundingBox(),toggle=await actions.locator('button').boundingBox();
+  expect(toggle.x-archive.x-archive.width).toBeGreaterThanOrEqual(12);
+  await actions.locator('button').click();
+  await expect(page.locator('#grid')).toHaveClass(/folio-list/);
+  const playback=page.locator('#featuredPlayback');
+  await expect(playback).toBeHidden();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await playback.click({timeout:7000});
+  await expect(playback).toHaveAccessibleName('Play featured slideshow');
+  await playback.click();
+  await expect(playback).toHaveAccessibleName('Pause featured slideshow');
+  await page.locator('#inquiryForm textarea').fill('Hello there');
+  await expect(page.locator('#messageCount')).toHaveText('11 / 5,000');
+  await page.locator('#inquiryForm').evaluate(form=>form.reset());
+  await expect(page.locator('#messageCount')).toHaveText('0 / 5,000');
+});
 test('named menus resolve header, nested links, visibility and footer',async({page,baseURL},info)=>{
   const make=(id,location,items)=>({id,name:id,styles:{locations:[location]},items});
   const settings={menuSets:[
@@ -86,6 +118,7 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
   await page.evaluate(()=>document.fonts.ready);
   if(file==='work')await page.locator('.archive-card img').evaluateAll(images=>Promise.all(images.slice(0,2).map(img=>img.decode())));
   if(path.startsWith('/journal/'))await page.locator('.article-cover').evaluate(img=>img.decode());
+  if(file==='project')await page.locator('.project-detail-hero').evaluate(img=>img.decode());
   await page.screenshot({path:info.outputPath('page.png'),animations:'disabled'});
   if(path.startsWith('/journal/')){
     await page.getByRole('button',{name:'Bookmark'}).click();
@@ -118,14 +151,46 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
     await page.selectOption('#pairHeading',{label:'Georgia'});
     await expect(page.locator('#typePair [role=textbox]').first()).toHaveCSS('font-family','Georgia, serif');
     await page.locator('#typePair').screenshot({path:info.outputPath('pair.png')});
+    await page.click('#savePair');
+    await page.click('#swapPair');
+    await page.click('#loadPair');
+    await expect(page.locator('#pairHeading')).toHaveValue('Georgia');
+    await page.click('#pairLight');
+    await page.click('#pairNarrow');
+    await expect(page.locator('.pair-canvas')).toHaveClass(/light narrow/);
+    await page.fill('#bodySize','21');
+    await expect(page.locator('#pairCode')).toHaveValue(/font-size: 21px/);
+    await page.fill('#bodySize','55');
+    await expect(page.locator('#copyPair')).toBeDisabled();
     await page.locator('#typePair summary').click();
     await page.locator('#imageBench summary').click();
     await page.locator('#imageBench input[type=file]').setInputFiles('portfolio'+rows[0].coverImage);
     await expect(page.locator('.bench-palette button')).toHaveCount(5);
-    await page.selectOption('#imageBench select','device');
+    await page.selectOption('.image-layout','device');
     await expect(page.locator('#imageBench output')).toContainText('1080 × 1350');
     await expect(page.locator('.bench-preview a')).toHaveAttribute('href',/^blob:/);
     await page.locator('#imageBench').screenshot({path:info.outputPath('bench.png')});
+    await page.selectOption('.image-layout','custom');
+    await page.fill('.image-width','640');
+    await page.fill('.image-height','480');
+    await page.selectOption('.image-format','image/png');
+    await page.selectOption('.image-background','transparent');
+    await expect(page.locator('#imageBench output')).toContainText('640 × 480');
+    await expect(page.locator('.bench-preview a')).toHaveAttribute('download',/\.png$/);
+    await expect(page.locator('.bench-preview a')).toHaveAttribute('href',/^blob:/);
+    const png=await page.locator('.bench-preview a').evaluate(async a=>{
+      const blob=await (await fetch(a.href)).blob();
+      const bitmap=await createImageBitmap(blob);
+      const ctx=document.createElement('canvas').getContext('2d');
+      ctx.drawImage(bitmap,0,0);
+      return [blob.type,bitmap.width,bitmap.height,ctx.getImageData(0,0,1,1).data[3]];
+    });
+    expect(png).toEqual(['image/png',640,480,0]);
+    await page.selectOption('.image-format','image/webp');
+    await expect(page.locator('.bench-preview a')).toHaveAttribute('download',/\.webp$/);
+    await page.locator('.image-compare-range').press('Home');
+    await expect(page.locator('.image-compare-label.after')).toBeHidden();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   }
   if(file==='project'){
     await page.getByRole('button',{name:'Save project'}).click();

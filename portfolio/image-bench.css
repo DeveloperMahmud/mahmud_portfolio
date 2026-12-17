@@ -1,12 +1,79 @@
-.image-bench{margin-block:22px;padding:clamp(16px,3vw,36px);background:var(--panel,#101410);border:1px solid var(--line,#343834);border-radius:20px}
-.image-bench summary{cursor:pointer;color:var(--lime,#c7ff3d);font-size:clamp(18px,2vw,28px);font-weight:650}
-.bench-controls,.bench-preview:not([hidden]){display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));margin-block:24px}
-.bench-controls :is(input,select){width:100%;display:block;font:inherit;color:inherit;padding:10px;background:var(--bg,#111);border:1px solid var(--line,#555);border-radius:10px;accent-color:var(--lime);box-sizing:border-box}
-.bench-preview canvas{width:100%;max-height:430px;object-fit:contain}
-.bench-palette{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
-.bench-palette button{background:#191c19;color:white;padding:14px;cursor:pointer;border:0;border-radius:8px}
-.bench-preview a:not([href]){visibility:hidden}
-.pair-canvas{padding:clamp(16px,4vw,50px);background:var(--bg,#090a09);margin:18px 0;border-radius:18px;overflow-wrap:anywhere}
-.pair-canvas>div:first-child{font-weight:700;line-height:1.05;letter-spacing:-.04em;color:var(--lime)}
-.pair-canvas>div+div{line-height:1.6;font-size:18px;max-width:62ch;margin-top:18px}
-@media(max-width:640px){.image-bench .button{display:flex;justify-content:center;width:fit-content;max-width:100%;margin-inline:auto}}
+.lab-shell .image-bench{
+ --bench-edge:clamp(16px,2.3vw,32px);
+ margin-block:16px;border:1px solid var(--line,#343834);border-radius:22px;
+ background:var(--panel,#101410);color:var(--text,#f3f3ee);color-scheme:dark
+}
+.image-bench *{box-sizing:border-box;min-width:0}
+.image-bench summary{
+ display:flex;align-items:center;gap:16px;padding:var(--bench-edge);list-style:none;
+ font:650 clamp(21px,2vw,30px)/1.15 "Space Grotesk",sans-serif;letter-spacing:-.035em;cursor:pointer
+}
+.image-bench summary::-webkit-details-marker{display:none}
+.image-bench summary small,.image-bench .bench-note,.image-bench output{
+ display:block;font:400 15px/1.5 "DM Sans",sans-serif;letter-spacing:normal;color:var(--muted,#b0b8ac)
+}
+.image-bench summary small{margin-top:6px}
+.image-bench .bench-mark,.image-bench summary:after{
+ display:grid;place-items:center;flex:none;border-radius:50%;width:44px;height:44px;color:var(--lime);
+ background:color-mix(in srgb,var(--lime) 9%,transparent)
+}
+.image-bench summary:after{content:'+';margin-left:auto;font-size:24px;font-weight:400}
+.image-bench[open] summary:after{content:'−'}
+.image-bench summary:hover:after,.image-bench[open] .bench-mark{background:var(--lime);color:#0b1009}
+.image-bench .bench-inner{margin-inline:var(--bench-edge);border-top:1px solid var(--line);padding-block:24px;display:grid;gap:22px}
+.image-bench .bench-controls{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.image-bench :is(.bench-controls,.pair-settings) label{display:grid;align-content:start;gap:8px;font:550 14px/1.35 "DM Sans",sans-serif}
+.image-bench :is(input:not([type=checkbox],[type=radio]),select,textarea){
+ display:block;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);
+ border-radius:10px;background:var(--bg,#090a09);color:inherit;font:400 16px/1.4 "DM Sans",sans-serif;accent-color:var(--lime)
+}
+.image-bench input[type=range]{padding:0;cursor:pointer}
+.image-bench .bench-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.image-bench .bench-btn,.lab-shell :is(.lab-filter,.lab-empty button){
+ display:inline-flex;align-items:center;justify-content:center;text-align:center;
+ min-height:44px;max-width:100%;padding:11px 18px;border-radius:999px;border:1px solid var(--line);
+ background:transparent;color:var(--text);font:600 14px/1.35 "DM Sans",sans-serif;letter-spacing:0;text-transform:none;cursor:pointer
+}
+.image-bench .bench-btn:is(.primary,[aria-pressed=true]),.lab-shell .lab-filter[aria-pressed=true]{
+ color:#0b1009;background:var(--lime);border-color:var(--lime)
+}
+.image-bench .bench-btn:not(:disabled):hover,.lab-shell .lab-filter:hover{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime)}
+.image-bench .bench-btn:disabled{opacity:.5;cursor:not-allowed}
+.image-bench :focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.image-bench [hidden]{display:none!important}
+.lab-page .lab-toolbar{margin-top:32px;flex-wrap:wrap;gap:18px}
+.lab-page .lab-search,.lab-page .lab-results-summary,.lab-page .lab-action{font-size:12px;line-height:1.45;letter-spacing:.07em}
+.lab-page .lab-search :is(input,select){min-height:46px;font-size:16px;border-radius:12px}
+.lab-page .lab-toolbar__fields{min-width:0;max-width:100%}
+.pair-workspace{display:grid;grid-template-columns:minmax(260px,310px) minmax(0,1fr);gap:clamp(16px,3vw,48px)}
+.pair-settings,.pair-stage,.pair-settings fieldset{display:grid;align-content:start;gap:16px}
+.pair-settings fieldset{margin:0;padding:0;border:none}
+.pair-settings legend{padding:0;margin-bottom:10px;color:var(--lime);font-weight:600;font-size:18px}
+.pair-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair-canvas{width:100%;margin:auto;min-height:310px;padding:clamp(20px,3vw,52px);background:var(--bg,#090a09);border:1px solid var(--line);border-radius:18px;overflow-wrap:anywhere;white-space:pre-wrap}
+.pair-canvas>div:first-child{color:var(--lime)}
+.pair-canvas>div+div{margin-top:22px;max-width:62ch}
+.pair-canvas.light,.pair-canvas.light>div{background:#f6f6ef;color:#171c13}
+.pair-canvas.light :focus-visible{outline-color:#356622}
+.pair-canvas.narrow{max-width:390px;padding:20px}
+.pair-stage .bench-note{margin:0}
+@media(max-width:1024px){
+ .lab-page.bench-at-edge :is(.ai-assistant-launcher,.whatsapp-widget){visibility:hidden;pointer-events:none}
+}
+#pairCode{min-height:150px}
+@media(max-width:920px){
+ .pair-workspace{grid-template-columns:1fr}
+ .pair-settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ .pair-settings{grid-template-columns:1fr}
+ .pair-settings fieldset{gap:10px}
+ .image-bench summary{gap:10px}
+ .image-bench summary:after,.image-bench .bench-mark{width:34px;height:34px;font-size:18px}
+ .image-bench summary small{font-size:13px}
+ .image-bench .bench-btn{padding:10px 14px;flex:1 1 118px}
+ .lab-page .lab-toolbar__fields{grid-template-columns:1fr}
+ .lab-page .lab-filters{flex-wrap:wrap;overflow:visible}
+ .lab-page .lab-filter{flex:auto}
+ .lab-page .lab-search :is(input,select){width:100%;min-width:0}
+}

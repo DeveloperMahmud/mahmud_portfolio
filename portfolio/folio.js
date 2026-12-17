@@ -13,7 +13,12 @@
       toggle.setAttribute('aria-pressed', String(list));
       toggle.textContent = list ? '⊞  Grid view' : '☷  List view';
     };
-    tools.after(toggle);
+    const actions = document.createElement('div');
+    actions.className = 'work-view-actions';
+    const archive = tools.querySelector('a');
+    if (archive) actions.append(archive);
+    actions.append(toggle);
+    tools.append(actions);
   }
 
   function projectTools(article,row){

@@ -29,6 +29,13 @@ test('CMS portal manager renders real endpoint data responsively',async({page})=
   await expect(page.locator('[data-share]')).toBeHidden();
   await expect(page.getByText('No private access link has been issued.')).toBeVisible();
   await expect(page.locator('[data-count]')).toHaveText('1 total');
+  await page.fill('[data-search]','no result');
+  await expect(page.locator('[data-count]')).toHaveText('0 of 1');
+  await page.fill('[data-search]','Private');
+  await page.selectOption('[data-filter]','OPEN');
+  await expect(page.locator('[data-count]')).toHaveText('1 of 1');
+  await page.locator('.portal-help summary').click();
+  await page.screenshot({path:test.info().outputPath('manager.png')});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });
 
