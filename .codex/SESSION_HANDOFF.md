@@ -1,5 +1,9 @@
 # Session Handoff
 
+## 2026-12-17 — Menu release live, navigation verification IN_PROGRESS
+
+Authorized push 972c4370b80038e39e4c8e885a1e43fb274c05f2 verified via git ls-remote origin refs/heads/main. Live https://mahmudportfolio-azure.vercel.app/ returned one published menu, settings and layout HTTP 200, unauthenticated editor API 401. Signed-in side browser confirmed Menu Manager history, mobile preview, Page Studio menu preset selector and Homepage Studio Menu set widget. No production content mutations. Headless Chrome confirmed hero links and 46-widget QA at 390/820/1440; saw intermittent ViewTransition abort in case study navigation. Replaced cross-document transition with .2s main fade in portfolio/folio.css and versioned index, project, work, blog. 49 frontend-regressions passed. Next verify local Playwright, push repair and repeat live checks.
+
 ## 2026-12-17 — Reusable menus COMPLETED locally
 
 Implemented on main working tree, uncommitted. Files listed below plus scripts/{assistant-provider,menu-server}.test.mjs, tests/{studio-widget-audit,admin-editors-preview,site-audit}.spec.mjs, portfolio/widget-qa.js and HTML, CHANGELOG.md and docs/CMS_GUIDE_BN.md. Main Navigation imported as an unsaved draft on first open. Named set IDs, nested links, appearance, per-device visibility, assignments, duplicate, draft/publish, revision restore, usage checks incl published pages and widgets, internal link checking. Existing production and Studio fallback retained. Published snapshots only on public endpoints. No actual database credentials used.
