@@ -23,7 +23,7 @@
       document.body.appendChild(mobileMenu);
     }
     const runtime = document.createElement('script');
-    runtime.src = '/production-navigation.js?v=20261217-hover';
+    runtime.src = '/production-navigation.js?v=20261217-sets';
     runtime.defer = true;
     runtime.onerror = () => document.body.removeAttribute('data-nav-pending');
     document.head.appendChild(runtime);
@@ -53,7 +53,7 @@
 
   const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const focusables = () => menu
-    ? [...menu.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')]
+    ? [...menu.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])')].filter(el=>el.getClientRects().length)
     : [];
 
   function setMenu(open, options = {}) {
@@ -152,7 +152,7 @@
   });
 
   addEventListener('resize', () => {
-    if (innerWidth > 800 && menu?.classList.contains('open')) setMenu(false, { restoreFocus: false });
+    if (innerWidth > 800 && !button?.offsetWidth && menu?.classList.contains('open')) setMenu(false, { restoreFocus: false });
   }, { passive: true });
 
   addEventListener('load', () => {

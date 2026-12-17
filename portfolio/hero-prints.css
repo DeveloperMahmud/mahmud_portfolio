@@ -42,6 +42,28 @@
 .hero-prints span::before{content:"↗";float:right;margin-left:6px}
 .hero-prints a:is(:hover,:focus-visible){z-index:2;box-shadow:0 28px 80px #000a,0 0 0 2px var(--lime)}
 .hero-prints:is(:hover,:focus-within){animation-play-state:paused}
+.hero-prints a::after{
+ content:"View project ↗";position:absolute;left:14px;bottom:43px;
+ background:#10140ff2;color:var(--lime);padding:7px 10px;border-radius:99px;
+ font:600 11px/1.15 "Space Grotesk",sans-serif;pointer-events:none;opacity:0
+}
+.hero-prints a:focus-visible{z-index:4;outline:2px solid var(--lime);outline-offset:3px}
+.hero-prints a:focus-visible::after{opacity:1}
+@media(hover:hover) and (pointer:fine){
+ .hero-prints a:hover::after{opacity:1}
+}
+@media(pointer:fine) and (prefers-reduced-motion:no-preference){
+ html:not([data-motion=off]) .hero-prints:not([data-motion=STILL]) a::after{
+  transition:opacity .18s ease,translate .22s ease;translate:0 5px
+ }
+ html:not([data-motion=off]) .hero-prints:not([data-motion=STILL]) a:is(:hover,:focus-visible)::after{translate:0}
+ html:not([data-motion=off]) .hero-prints:not([data-motion=STILL]) a:is(:hover,:focus-visible){
+  transform:translateY(var(--print-rest,0%)) perspective(650px)
+    rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg))
+    rotate(calc(var(--print-rotation,0deg) * .35)) scale(1.065)
+ }
+ .hero-prints a+a{--print-rest:12%}
+}
 @keyframes print-drift{50%{translate:0 -9px}}
 @media(max-width:950px){
  .hero.hero-cinematic-preview .hero-prints{position:relative;right:auto;bottom:auto;margin:28px 0 28px 10px;width:fit-content}

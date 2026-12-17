@@ -1,0 +1,60 @@
+.ms-shell{max-width:100%;min-width:0;position:relative;z-index:5}
+.ms-shell.ms-sticky{position:sticky;top:12px;z-index:20}
+.ms-menu,.header[data-menu-look]{--ms-accent:var(--lime,#c6ff4c);color:#eef3ea}
+.ms-shell .ms-menu{display:flex;align-items:center;gap:14px;padding:9px 16px;flex-wrap:wrap;border:1px solid #ffffff26;border-radius:28px;background:#090d0ae6;backdrop-filter:blur(14px);font:600 14px/1.35 "Space Grotesk",sans-serif}
+.ms-menu .ms-brand{font-weight:700;color:inherit;text-decoration:none;max-width:100%;overflow-wrap:anywhere}
+.ms-menu .ms-links{display:flex;flex:1 1 auto;flex-wrap:wrap;gap:6px;align-items:center}
+.ms-menu[data-align=RIGHT] .ms-links,body .header[data-menu-align=RIGHT] .desktop-nav{justify-content:flex-end}
+.ms-menu[data-align=LEFT] .ms-links,body .header[data-menu-align=LEFT] .desktop-nav{justify-content:flex-start}
+.ms-menu[data-align=CENTER] .ms-links,.ms-menu[data-look=CENTERED] .ms-links,body .header[data-menu-align=CENTER] .desktop-nav,body .header[data-menu-look=CENTERED] .desktop-nav{justify-content:center}
+.ms-menu[data-look=SOLID],body .header[data-menu-look=SOLID]{background:#101510;border-radius:10px}
+.ms-menu[data-look=MINIMAL],body .header[data-menu-look=MINIMAL]{background:transparent;border-color:transparent;box-shadow:none;backdrop-filter:none}
+.ms-menu[data-look=FLOATING],body .header[data-menu-look=FLOATING]{width:fit-content;max-width:94%;margin-inline:auto;box-shadow:0 12px 32px #0005}
+.ms-menu[data-look=SIDEBAR],.ms-menu[data-look=SIDEBAR] .ms-links{flex-direction:column;align-items:stretch;max-width:320px;border-radius:16px}
+.ms-entry{position:relative;display:flex;align-items:center;flex-wrap:wrap;max-width:100%;min-width:0}
+.ms-menu .ms-link,.header .ms-entry .ms-link,.mobile-menu .ms-entry .ms-link{display:inline-flex;align-items:center;gap:6px;overflow-wrap:anywhere;min-width:0;max-width:100%}
+.ms-menu .ms-link,.ms-menu .ms-toggle,.header .ms-entry .ms-toggle,.mobile-menu .ms-toggle,.desktop-nav .ms-sub a.ms-link{border:0;border-radius:18px;background:none;color:inherit;cursor:pointer;text-decoration:none;line-height:1.35;font-size:13px;padding:10px;letter-spacing:0}
+.ms-menu .ms-toggle,.header .ms-entry .ms-toggle,.mobile-menu .ms-toggle{font-size:17px;padding:5px 9px;min-height:36px}
+.ms-entry:has(>.ms-toggle)>a.ms-link{padding-right:0}
+.ms-entry .ms-toggle[aria-expanded=true]{transform:rotate(180deg)}
+.ms-entry .ms-icon{font-size:1em;max-width:2em;overflow:hidden}
+.ms-entry .ms-badge{border-radius:6px;background:#c6ff4c21;color:var(--lime,#c6ff4c);font:700 10px/1.4 sans-serif;padding:2px 5px;letter-spacing:0}
+.ms-menu .ms-link:is(:hover,:focus-visible),.ms-entry .ms-toggle:hover{background:#ffffff12;color:var(--lime,#c6ff4c)}
+.ms-menu .ms-entry .nav-managed-cta{background:var(--lime,#c6ff4c);color:#0b1009;padding-inline:14px}
+.ms-sub,.ms-menu[data-look=OVERLAY] .ms-links{position:absolute;top:100%;left:0;display:grid;min-width:min(240px,80vw);padding:7px;z-index:30;background:#101510;color:#f1f4ef;border:1px solid #ffffff30;box-shadow:0 16px 30px #0006;border-radius:14px;max-height:60dvh;overflow:auto}
+.ms-sub .ms-link{flex:1;white-space:normal}
+.ms-menu[data-look=OVERLAY] .ms-links{right:0;left:auto}
+.ms-menu[data-look=OVERLAY]>.ms-toggle{margin-left:auto;font-size:14px}
+.ms-entry:nth-last-child(-n+2)>.ms-sub{left:auto;right:0}
+.ms-sub .ms-sub,.mobile-menu .ms-sub,.ms-menu[data-look=SIDEBAR] .ms-sub,.ms-menu[data-look=OVERLAY] .ms-sub{position:static;flex-basis:100%;min-width:0;box-shadow:none;padding:0 0 0 10px;border:0}
+.ms-entry [hidden],.ms-menu [hidden]{display:none!important}
+body .header[data-menu-look] .desktop-nav{flex:1;min-width:0;flex-wrap:wrap;border:0;background:none}
+body .header[data-menu-look] .desktop-nav .ms-entry:has(>.ms-toggle){border-radius:22px}
+body .header[data-menu-look] .desktop-nav .ms-entry:has(>.ms-toggle):is(:hover,:focus-within){background:#c6ff4c15}
+body .header[data-menu-look] .desktop-nav .ms-entry:has(>.ms-toggle)>.ms-link{background:none;border-color:transparent}
+body .header[data-menu-look] .desktop-nav .ms-sub .ms-link{font-size:13px;text-transform:none;letter-spacing:0;text-align:left;justify-content:flex-start}
+body .header[data-menu-look] .desktop-nav .ms-sub .ms-link:hover{color:var(--lime);background:#ffffff0d}
+body .header[data-menu-look] .desktop-nav .ms-sub .ms-entry{min-width:0}
+body .header[data-menu-look] .desktop-nav .ms-sub{width:min(260px,80vw)}
+body .header[data-menu-look] .desktop-nav .ms-sub .ms-sub{width:100%}
+body:has(.header[data-menu-look=OVERLAY]) .mobile-menu.open .mobile-menu-inner{width:100%;max-width:none}
+body:has(.header[data-menu-look=OVERLAY]) .mobile-menu.open nav{max-width:900px;margin-inline:auto;width:100%}
+body:has(.header[data-menu-look]) .mobile-menu.open nav{overflow:auto;min-height:0}
+body .mobile-menu.open nav .ms-entry:has(>.ms-toggle)>.ms-link::after{content:none}
+body .mobile-menu.open nav .ms-entry>.ms-toggle{min-width:44px;min-height:44px;color:var(--lime)}
+body .header[data-menu-look] .brand[hidden]{display:none!important}
+body .header[data-menu-look][data-menu-sticky=false]{position:absolute!important}
+body .header:is([data-menu-look=OVERLAY],[data-menu-look=SIDEBAR]) .desktop-nav{display:none!important}
+body .header:is([data-menu-look=OVERLAY],[data-menu-look=SIDEBAR]) .menu-toggle{display:block!important;margin-left:auto}
+body:has(.header[data-menu-look=SIDEBAR]) .mobile-menu.open{max-width:min(420px,96vw);margin-left:auto}
+body .mobile-menu nav .ms-entry>a.ms-link{flex:1;width:auto;white-space:normal}
+body .mobile-menu nav>.ms-entry{display:flex;flex-wrap:wrap}
+body .mobile-menu .ms-sub a.ms-link{font-size:16px;padding:10px}
+footer.ms-footer,.ms-footer{display:block;max-width:100%;padding:20px 5vw}
+@media(min-width:1025px){.ms-entry.ms-hide-desktop{display:none!important}}
+@media(min-width:601px) and (max-width:1024px){.ms-entry.ms-hide-tablet{display:none!important}}
+@media(max-width:600px){.ms-entry.ms-hide-mobile{display:none!important}
+ .ms-menu .ms-links{flex-basis:100%}
+ .ms-menu .ms-sub{position:static;flex-basis:100%;min-width:0;box-shadow:none}
+ .ms-menu .ms-entry:has(.ms-toggle){flex-basis:100%}
+}

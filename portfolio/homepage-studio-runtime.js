@@ -74,6 +74,15 @@ function initProjectExplorer(root,data){const tabs=[...root.querySelectorAll('[d
 
 function renderDynamic(block,payload,depth=0){
   if(block.enabled===false)return null;const data=block.data||{};
+  if(block.type==='NAVIGATION'){
+    const wrap=document.createElement('div');
+    wrap.dataset.homeStudioBlock=block.id;
+    if(!window.PortfolioMenus?.render(wrap,data,payload.settings||{})){
+      if(!payload.preview)return null;
+      wrap.textContent='Choose a menu set or publish a default menu.';
+    }
+    return wrap;
+  }
   if(block.type==='SOCIAL_LINKS'){
     const wrap=document.createElement('div');wrap.className='homepage-studio-social-block';wrap.dataset.homeStudioBlock=block.id;
     if(data.heading){const heading=document.createElement('h3');heading.textContent=String(data.heading);wrap.appendChild(heading)}

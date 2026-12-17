@@ -1,4 +1,33 @@
 import {test,expect} from '@playwright/test';
+test('named menus resolve header, nested links, visibility and footer',async({page,baseURL},info)=>{
+  const make=(id,location,items)=>({id,name:id,styles:{locations:[location]},items});
+  const settings={menuSets:[
+    make('Base','DEFAULT',[{label:'General',url:'/'}]),
+    make('Home links','HOME',[{label:'Portfolio',url:'/work.html',children:[{label:'Identity',url:'/work.html?category=Identity'}]},
+      {label:'Wide only',url:'/services',tablet:false,mobile:false}]),
+    make('Footer','FOOTER',[{label:'Get in touch',url:'/#contact'}])
+  ]};
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{settings,projects:rows,content:[],brands:[],testimonials:[]}});
+    return route.continue();
+  });
+  await page.goto('/');
+  const mobile=info.project.name==='390';
+  await page.locator('.desktop-nav[data-managed]').waitFor({state:'attached'});
+  if(mobile)await page.locator('.menu-toggle').click();
+  const nav=page.locator(mobile?'.mobile-menu nav':'.desktop-nav');
+  await expect(nav.getByText('Portfolio',{exact:true})).toBeVisible();
+  await expect(nav.getByText('Wide only')).toBeVisible({visible:info.project.name==='1440'});
+  if(mobile)await nav.locator('.ms-toggle').click();
+  else await nav.getByText('Portfolio',{exact:true}).hover();
+  await expect(nav.getByText('Identity',{exact:true})).toBeVisible();
+  await page.screenshot({path:'test-results/menu-live-fixture-'+info.project.name+'.png'});
+  await expect(page.locator('.ms-footer .ms-link')).toHaveAttribute('href','/#contact');
+  await page.goto('/work.html');
+  await expect(page.locator('.desktop-nav .ms-link')).toHaveText('General');
+});
 const rows=['eyeshadow-pink','premium-a-plus','eyelash','makeup-brushes'].map((slug,i)=>({
   slug,client:"Fixture",id:i+1,title:['Colour in motion','A+ editorial','Eyelash collection','Makeup brushes'][i],
   category:i?'Amazon':'Identity',type:'Design',year:2025-i,body:'## Designing for clarity\n\nA clear hierarchy guides the eye.\n\n'.repeat(10),
@@ -352,6 +381,20 @@ test('homepage story and motion preferences',async({page,baseURL},info)=>{
     await page.mouse.move(245,285);
     await expect(page.locator('.hero')).toHaveAttribute('style',/--card-dx/);
     await expect.poll(()=>page.locator('.hero-prints a').first().evaluate(el=>parseFloat(getComputedStyle(el).translate))).toBeLessThan(-1);
+    const cards=page.locator('.hero-prints a');
+    const front=cards.last();
+    await front.hover({position:{x:125,y:65}});
+    await expect(front).toHaveAttribute('style',/--tilt-y/);
+    await expect.poll(()=>front.evaluate(el=>getComputedStyle(el,'::after').opacity)).toBe('1');
+    await expect(front).toHaveCSS('transform',/matrix3d/);
+    const box=await page.locator('.hero-prints').boundingBox();
+    await page.screenshot({path:'test-results/hero-tilt.png',clip:{x:box.x-45,y:box.y-65,width:box.width+90,height:box.height+130}});
+    await page.mouse.move(200,300);
+    await expect(front).not.toHaveAttribute('style',/--tilt-y/);
+    await cards.first().focus();
+    await page.keyboard.press('Tab');
+    await expect(front).toBeFocused();
+    await expect(front).toHaveCSS('z-index','4');
   }
   await page.evaluate(()=>window.PortfolioTheme.apply({motionScale:0}));
   await expect(intro).toHaveText('ONE');

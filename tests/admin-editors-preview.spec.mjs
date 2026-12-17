@@ -1,6 +1,39 @@
 import {test,expect} from '@playwright/test';
 import ExcelJS from 'exceljs';
 
+for(const width of [390,1440])test('manage a named menu '+width,async({page})=>{
+  await openSettings(page,width);
+  const sets=[];
+  await page.route('**/api/admin/page-studio/navigation**',route=>{
+    const req=route.request();
+    if(req.method()==='GET')return route.fulfill({json:{presets:sets}});
+    if(req.url().endsWith('/publish'))sets[0].publishedSnapshot={...sets[0]};
+    else sets[0]={...req.postDataJSON(),id:'saved'};
+    return route.fulfill({json:{preset:sets[0]}});
+  });
+  await page.locator('[data-tab="production-navigation"]').first().evaluate(el=>el.click());
+  const root=page.locator('#menuManager');
+  await expect(root.locator('[data-key=name]')).toHaveValue('Main Navigation');
+  await root.locator('[data-key=name]').fill('Client links');
+  await root.locator('[data-action=child]').first().click();
+  await root.locator('[data-key=label]').nth(1).fill('More work');
+  await root.locator('[data-key=url]').nth(1).fill('/work.html');
+  await root.locator('[data-key=loc-HOME]').check();
+  await root.locator('[data-action=save]').first().click();
+  await expect(root.locator('#mmStatus')).toHaveText('Draft saved');
+  expect(sets[0].styles.locations).toEqual(['DEFAULT','HOME']);
+  expect(sets[0].items[0].children[0].label).toBe('More work');
+  await expect(root.locator('#mmPreview .ms-toggle')).toBeVisible();
+  await page.screenshot({path:'test-results/menu-manager-'+width+'.png'});
+  expect(await root.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  page.on('dialog',d=>d.accept());
+  await root.locator('[data-action=publish]').first().click();
+  await expect(root.locator('#mmStatus')).toHaveText('Published');
+  await root.locator('[data-action=copy]').click();
+  await expect(root.locator('[data-key=name]')).toHaveValue('Client links copy');
+  await expect(root.locator('[data-key=loc-HOME]')).not.toBeChecked();
+});
+
 for(const width of [390,1440])test('batch templates and editable journey '+width,async({page},info)=>{
   await openSettings(page,width);
   await page.locator('[data-tab="imports"]').first().evaluate(el=>el.click());

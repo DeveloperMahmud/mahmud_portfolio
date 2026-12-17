@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## ২০২৬-১২-১৭ — পুনর্ব্যবহারযোগ্য মেনু ও হোমপেজ কার্ড
+
+- Menu Manager-এ নাম দিয়ে মেনু তৈরি, দুই স্তরের সাবমেনু, লিংক যাচাই, প্রিভিউ, ড্রাফট, পাবলিশ ও সংস্করণ ফেরানোর সুবিধা যোগ হয়েছে।
+- Page Studio ও Homepage Studio-তে Menu set উইজেট এবং সাধারণ পেজের হেডার ও ফুটারের আলাদা বরাদ্দ যোগ হয়েছে। পুরোনো NavigationPreset সংরক্ষণ করে নতুন প্রকাশিত কপি তৈরি করতে migration 0029 প্রয়োজন।
+- হোমপেজে Selected Work কার্ডে মাউস ও কিবোর্ডের প্রতিক্রিয়া যোগ হয়েছে। Reduced motion ও CMS-এর Still সেটিং বজায় থাকে।
+
 ## ২০২৬-১২-১৬ — হোমপেজের ক্রম, Studio ও Batch Import
 
 - প্রথম স্লাইডারের পর Services ও Amazon এসেছে। ডিফল্টে সর্বোচ্চ ছয়টি কাজ, তারপর About, Skills, Tools, Creative Lab, Trust ও Process। দ্বিতীয় স্লাইডার, Journal এবং FAQ পেরিয়ে Contact।

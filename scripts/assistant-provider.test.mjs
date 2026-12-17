@@ -10,6 +10,7 @@ test('Ask MH provider fallback, pause and settings remain isolated from public r
   const records=[];
   globalThis.portfolioPrisma={
     siteSettings:{findFirst:async()=>({siteName:'Demo',aboutConfig:{servicesLanding:{heroTitle:'Services',estimator:{packages:[{unitPrice:200}]}}},securityConfig:{assistant:config}})},
+    navigationPreset:{findMany:async()=>[]},
     project:{findMany:async()=>[]},
     systemCheck:{create:async({data})=>records.push(data)}
   };

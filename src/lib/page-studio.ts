@@ -1,20 +1,25 @@
+import {navigationBlockData} from './navigation-presets.js';
 import { z } from 'zod';
 
 export const PAGE_STUDIO_SCHEMA_VERSION=3;
 export const PAGE_STUDIO_WIDGET_VERSION=1;
-export const PAGE_STUDIO_WIDGETS=['SECTION','COLUMNS','HERO','HEADING','TEXT','RICH_TEXT','BUTTON','IMAGE','GALLERY','VIDEO','CTA','STATS','QUOTE','EDITORIAL_SHOWCASE','COLLECTION_GRID','IMAGE_TEXT_SPLIT','FEATURE_CARDS','TRUST_STRIP','OUTCOME_METRICS','PROCESS_TIMELINE','BEFORE_AFTER','FILTERABLE_PROJECT_GRID','PROJECT_EXPLORER','BENTO_SNAPSHOT','CASE_STORY','SERVICE_PACKAGES','MEDIA_MOSAIC','AVAILABILITY_CTA','TESTIMONIAL_CAROUSEL','PROJECT_GRID','JOURNAL_FEED','BRAND_GRID','CREATIVE_TOOL_CATALOG','CREATIVE_TOOL_CARD','CREATIVE_TOOL_CTA','SOCIAL_LINKS','CV_DOWNLOAD','CONTACT','FAQ','SPACER','DIVIDER','LOTTIE','EMBED','WEBSITE_EMBED','CUSTOM_CODE'] as const;
+export const PAGE_STUDIO_WIDGETS=['SECTION','COLUMNS','NAVIGATION','HERO','HEADING','TEXT','RICH_TEXT','BUTTON','IMAGE','GALLERY','VIDEO','CTA','STATS','QUOTE','EDITORIAL_SHOWCASE','COLLECTION_GRID','IMAGE_TEXT_SPLIT','FEATURE_CARDS','TRUST_STRIP','OUTCOME_METRICS','PROCESS_TIMELINE','BEFORE_AFTER','FILTERABLE_PROJECT_GRID','PROJECT_EXPLORER','BENTO_SNAPSHOT','CASE_STORY','SERVICE_PACKAGES','MEDIA_MOSAIC','AVAILABILITY_CTA','TESTIMONIAL_CAROUSEL','PROJECT_GRID','JOURNAL_FEED','BRAND_GRID','CREATIVE_TOOL_CATALOG','CREATIVE_TOOL_CARD','CREATIVE_TOOL_CTA','SOCIAL_LINKS','CV_DOWNLOAD','CONTACT','FAQ','SPACER','DIVIDER','LOTTIE','EMBED','WEBSITE_EMBED','CUSTOM_CODE'] as const;
 export type PageStudioWidgetType=typeof PAGE_STUDIO_WIDGETS[number];
 
 const widgetGroups:Record<string,readonly PageStudioWidgetType[]>={
-  LAYOUT:['SECTION','COLUMNS','SPACER','DIVIDER'],CONTENT:['HERO','HEADING','TEXT','RICH_TEXT','STATS','QUOTE','OUTCOME_METRICS','PROCESS_TIMELINE','CASE_STORY'],CONVERSION:['BUTTON','CTA','COLLECTION_GRID','FEATURE_CARDS','SERVICE_PACKAGES','AVAILABILITY_CTA','CREATIVE_TOOL_CTA','CONTACT','FAQ'],MEDIA:['IMAGE','GALLERY','VIDEO','BEFORE_AFTER','MEDIA_MOSAIC'],EDITORIAL:['EDITORIAL_SHOWCASE','IMAGE_TEXT_SPLIT','BENTO_SNAPSHOT'],DYNAMIC:['TRUST_STRIP','FILTERABLE_PROJECT_GRID','PROJECT_EXPLORER','TESTIMONIAL_CAROUSEL','PROJECT_GRID','JOURNAL_FEED','BRAND_GRID','CREATIVE_TOOL_CATALOG','CREATIVE_TOOL_CARD','SOCIAL_LINKS','CV_DOWNLOAD'],MOTION:['LOTTIE'],EMBED:['EMBED','WEBSITE_EMBED'],ADVANCED:['CUSTOM_CODE']
+  LAYOUT:['SECTION','COLUMNS','NAVIGATION','SPACER','DIVIDER'],CONTENT:['HERO','HEADING','TEXT','RICH_TEXT','STATS','QUOTE','OUTCOME_METRICS','PROCESS_TIMELINE','CASE_STORY'],CONVERSION:['BUTTON','CTA','COLLECTION_GRID','FEATURE_CARDS','SERVICE_PACKAGES','AVAILABILITY_CTA','CREATIVE_TOOL_CTA','CONTACT','FAQ'],MEDIA:['IMAGE','GALLERY','VIDEO','BEFORE_AFTER','MEDIA_MOSAIC'],EDITORIAL:['EDITORIAL_SHOWCASE','IMAGE_TEXT_SPLIT','BENTO_SNAPSHOT'],DYNAMIC:['TRUST_STRIP','FILTERABLE_PROJECT_GRID','PROJECT_EXPLORER','TESTIMONIAL_CAROUSEL','PROJECT_GRID','JOURNAL_FEED','BRAND_GRID','CREATIVE_TOOL_CATALOG','CREATIVE_TOOL_CARD','SOCIAL_LINKS','CV_DOWNLOAD'],MOTION:['LOTTIE'],EMBED:['EMBED','WEBSITE_EMBED'],ADVANCED:['CUSTOM_CODE']
 };
 const widgetLabels:Partial<Record<PageStudioWidgetType,string>>={RICH_TEXT:'Rich text',EDITORIAL_SHOWCASE:'Editorial showcase',COLLECTION_GRID:'Collection grid',IMAGE_TEXT_SPLIT:'Image + text split',FEATURE_CARDS:'Feature cards',TRUST_STRIP:'Trust strip',OUTCOME_METRICS:'Outcome metrics',PROCESS_TIMELINE:'Process timeline',BEFORE_AFTER:'Before / after',FILTERABLE_PROJECT_GRID:'Filterable projects',PROJECT_EXPLORER:'Project explorer',BENTO_SNAPSHOT:'Bento snapshot',CASE_STORY:'Case story',SERVICE_PACKAGES:'Service packages',MEDIA_MOSAIC:'Media mosaic',AVAILABILITY_CTA:'Availability CTA',TESTIMONIAL_CAROUSEL:'Testimonial carousel',PROJECT_GRID:'Project grid',JOURNAL_FEED:'Journal feed',BRAND_GRID:'Brand grid',CREATIVE_TOOL_CATALOG:'Creative Tool catalog',CREATIVE_TOOL_CARD:'Creative Tool card',CREATIVE_TOOL_CTA:'Creative Tool CTA',SOCIAL_LINKS:'Social links',CV_DOWNLOAD:'CV download',WEBSITE_EMBED:'Website embed',CUSTOM_CODE:'HTML / CSS / JS'};
 const widgetDescriptions:Partial<Record<PageStudioWidgetType,string>>={SECTION:'A themed container for nested widgets.',COLUMNS:'Responsive nested columns, up to six.',HERO:'Large page introduction and CTA.',HEADING:'Semantic H1-H6 title and eyebrow.',TEXT:'Responsive paragraph or short body copy.',RICH_TEXT:'Readable long-form copy.',BUTTON:'Standalone configurable action button.',IMAGE:'Media Library or external CDN image.',GALLERY:'Multiple images in a responsive grid.',VIDEO:'Hosted video or approved embed.',CTA:'Focused conversion section.',STATS:'Metrics and proof points.',OUTCOME_METRICS:'Reusable proof cards, service outcomes and measurable results.',QUOTE:'Testimonial or statement.',TRUST_STRIP:'Live CMS brand logos in a credibility rail.',PROJECT_EXPLORER:'Image-led project tabs from published work.',TESTIMONIAL_CAROUSEL:'Auto-moving cards from CMS testimonials.',PROJECT_GRID:'Live published projects.',JOURNAL_FEED:'Live published articles.',BRAND_GRID:'Live brand collection.',CREATIVE_TOOL_CATALOG:'Published Creative Lab tools resolved from canonical snapshots.',CREATIVE_TOOL_CARD:'One canonical published Creative Tool reference.',CREATIVE_TOOL_CTA:'Published Creative Tool action without duplicated copy.',SOCIAL_LINKS:'Site Settings social profiles.',CV_DOWNLOAD:'Current CMS-managed CV.',CONTACT:'Friendly inquiry prompt.',LOTTIE:'URL, pasted JSON or local JSON file.',EMBED:'Trusted iframe source.',WEBSITE_EMBED:'Approved external website iframe.',CUSTOM_CODE:'Isolated custom code with network access disabled.'};
+widgetLabels.NAVIGATION='Menu set';
+widgetDescriptions.NAVIGATION='A named reusable Menu Manager set.';
 export const PAGE_STUDIO_WIDGET_REGISTRY=PAGE_STUDIO_WIDGETS.map(type=>({type,version:PAGE_STUDIO_WIDGET_VERSION,group:Object.entries(widgetGroups).find(([,types])=>types.includes(type))?.[0]||'CONTENT',label:widgetLabels[type]||type.toLowerCase().split('_').map(word=>word[0].toUpperCase()+word.slice(1)).join(' '),description:widgetDescriptions[type]||'Reusable responsive portfolio component.'}));
 
 const jsonRecord=z.record(z.string(),z.unknown()).default({});
 const creativeToolReference=z.string().trim().min(1).max(191);
-const creativeToolBlockData:Partial<Record<PageStudioWidgetType,z.ZodTypeAny>>={
+
+const typedBlockData:Partial<Record<PageStudioWidgetType,z.ZodTypeAny>>={
+  NAVIGATION:navigationBlockData,
   CREATIVE_TOOL_CATALOG:z.object({canonicalIds:z.array(creativeToolReference).max(100).refine(ids=>new Set(ids).size===ids.length,'Tool references must be unique.'),kind:z.enum(['ALL','FLAGSHIP','MINI']),productStatus:z.enum(['ALL','PLANNED','PREVIEW','BETA','LIVE']),category:z.string().trim().max(120),limit:z.number().int().min(1).max(100),layout:z.enum(['GRID','COMPACT']),showStatus:z.boolean()}).strict(),
   CREATIVE_TOOL_CARD:z.object({canonicalId:creativeToolReference,layout:z.enum(['CARD','COMPACT','FEATURED']),showDescription:z.boolean(),showStatus:z.boolean()}).strict(),
   CREATIVE_TOOL_CTA:z.object({canonicalId:creativeToolReference,action:z.enum(['PRIMARY','SECONDARY','DETAILS']),layout:z.enum(['INLINE','PANEL']),showStatus:z.boolean()}).strict()
@@ -34,7 +39,7 @@ export const studioBlockSchema:z.ZodType<StudioBlock>=z.lazy(()=>z.object({
   globalBlockId:z.string().max(90).nullable().optional(),
   globalVersion:z.number().int().positive().nullable().optional()
 }).strict().superRefine((block,ctx)=>{
-  const schema=creativeToolBlockData[block.type];if(!schema)return;
+  const schema=typedBlockData[block.type];if(!schema)return;
   const parsed=schema.safeParse(block.data);if(parsed.success)return;
   parsed.error.issues.forEach(issue=>ctx.addIssue({code:'custom',path:['data',...issue.path],message:issue.message}));
 }));
@@ -87,6 +92,7 @@ export function defaultBlock(type:PageStudioWidgetType,id:string):StudioBlock{
     WEBSITE_EMBED:{url:'',title:'External website',height:640,fallbackLabel:'OPEN WEBSITE'},
     CUSTOM_CODE:{html:'<div class="custom-card"><h2>Custom block</h2><p>Add isolated HTML and CSS.</p></div>',css:'.custom-card { padding: 32px; background: #101310; color: #f6f7f2; border: 1px solid #30352f; }',height:320},
   } as unknown as Record<PageStudioWidgetType,Record<string,unknown>>;
+  content.NAVIGATION={menuSetId:'',source:'GLOBAL',appearance:'GLASS_CAPSULE',alignment:'CENTER',showLogo:true,showCta:true,sticky:true,dropdownHover:true};
   content.TEXT={text:'Add clear, useful copy here.',size:'MEDIUM',maxWidth:760};
   content.BUTTON={label:'LEARN MORE',url:'#',variant:'PRIMARY',size:'MEDIUM',newTab:false};
   content.IMAGE_TEXT_SPLIT={eyebrow:'FEATURED STORY',heading:'Pair a strong visual with a clear message.',text:'Use this section for a service, case study or campaign story.',image:'',imageAlt:'',label:'EXPLORE',url:'/work.html',imageSide:'RIGHT'};

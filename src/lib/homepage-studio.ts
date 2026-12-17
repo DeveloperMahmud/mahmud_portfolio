@@ -1,9 +1,10 @@
+import {navigationBlockData} from './navigation-presets.js';
 import { z } from 'zod';
 
 export const HOMEPAGE_STUDIO_KEY='homepage_studio_state';
 export const HOMEPAGE_STUDIO_WIDGET_VERSION=1;
 export const HOMEPAGE_SECTION_KEYS=['hero','brands','featured_slider','capabilities','amazon','selected_work','about','skills','tools','creative_lab','trust','process','clients','stacked_sliders','journal','faq','contact','editorial_modules','statement','why_me'] as const;
-export const HOMEPAGE_STUDIO_BLOCKS=['HOME_SECTION','HOME_GROUP','SOCIAL_LINKS','CUSTOM_CODE','WEBSITE_EMBED','ANNOUNCEMENT','PROOF_STRIP','PROJECT_EXPLORER','BENTO_SNAPSHOT','CASE_STORY','PROCESS_STEPS','TESTIMONIAL_CAROUSEL','FAQ'] as const;
+export const HOMEPAGE_STUDIO_BLOCKS=['HOME_SECTION','HOME_GROUP','NAVIGATION','SOCIAL_LINKS','CUSTOM_CODE','WEBSITE_EMBED','ANNOUNCEMENT','PROOF_STRIP','PROJECT_EXPLORER','BENTO_SNAPSHOT','CASE_STORY','PROCESS_STEPS','TESTIMONIAL_CAROUSEL','FAQ'] as const;
 
 export type HomepageStudioBlock={
   id:string;
@@ -34,6 +35,10 @@ export const homepageStudioLayoutSchema=z.object({
     if(depth>3)ctx.addIssue({code:'custom',message:'Homepage blocks can be nested at most three levels deep.'});
     if(block.type==='HOME_SECTION')sections.push(String(block.data.sectionKey||''));
     if(block.type==='HOME_SECTION'&&depth!==1)ctx.addIssue({code:'custom',message:'Existing homepage sections must remain at the top level.'});
+    if(block.type==='NAVIGATION'){
+      const result=navigationBlockData.safeParse(block.data);
+      if(!result.success)ctx.addIssue({code:'custom',message:'Choose a valid navigation menu and appearance.'});
+    }
     if(block.type==='CUSTOM_CODE'){
       if(String(block.data.html||'').length>30000||String(block.data.css||'').length>30000||String(block.data.js||'').length>30000)ctx.addIssue({code:'custom',message:'Custom HTML, CSS and JavaScript are limited to 30 KB each.'});
     }

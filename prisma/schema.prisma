@@ -458,11 +458,17 @@ model NavigationPreset {
   enabled     Boolean      @default(true)
   items       Json         @default("[]")
   styles      Json         @default("{}")
+  status      ProjectStatus @default(DRAFT)
+  publishedSnapshot Json?
+  publishedAt DateTime?
+  publicModifiedAt DateTime?
+  deletedAt   DateTime?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   pages       CustomPage[]
 
   @@index([enabled, isGlobal])
+  @@index([status, deletedAt])
 }
 
 model TaxonomyTerm {

@@ -29,6 +29,7 @@ async function expectNoFrameOverflow(frame,context='frame'){
   expect(dimensions.body,`${context} body overflow: ${JSON.stringify(dimensions)}`).toBeLessThanOrEqual(dimensions.viewport+1);
 }
 
+const menuFixture={id:'named',name:'Project menu',items:[{id:'archive',label:'All work',url:'/work.html'}]};
 function pageStudioBootstrap(){
   const updatedAt='2026-12-11T10:00:00.000Z';
   return {
@@ -37,8 +38,8 @@ function pageStudioBootstrap(){
     config:{cmsEnabled:true,publicEnabled:false,customPathsEnabled:false,maxRevisions:25,maxBlocks:120,freeTierMode:true,maxUploadBytes:4_000_000,remoteCacheMinutes:30},
     permissions:{editContent:true,manageGlobalControls:true},
     pages:[{id:'audit-page',title:'All widget audit',slug:'all-widget-audit',path:'/pages/all-widget-audit',status:'DRAFT',visibility:'PUBLIC',templateKey:'blank',blocks:[],hideNavigation:false,seoTitle:'',seoDescription:'',ogImage:'',noIndex:true,noFollow:true,includeSitemap:false,scheduledAt:null,updatedAt,taxonomy:[]}],
-    templates:[],reusableBlocks:[],taxonomy:[],navigationPresets:[],embedSources:[],media:[],
-    dynamic:{projects:[],content:[],brands:[],testimonials:[],creativeTools:{catalog:[],references:[]},settings:{siteName:'Studio audit',socialLinks:[]}},
+    templates:[],reusableBlocks:[],taxonomy:[],navigationPresets:[menuFixture],embedSources:[],media:[],
+    dynamic:{projects:[],content:[],brands:[],testimonials:[],creativeTools:{catalog:[],references:[]},settings:{menuSets:[menuFixture],siteName:'Studio audit',socialLinks:[]}},
     usage:{mediaAssets:0,mediaBytes:0,configuredMediaQuota:1_073_741_824},limits:{blobWritesOnPageSave:0,mediaCopiedOnDuplicate:false}
   };
 }
@@ -50,7 +51,7 @@ function homepageStudioBootstrap(){
     resolvedSections:{hero:{source:'AUDIT FIXTURE',managerLabel:'OPEN',managerUrl:'#',fields:{eyebrow:'AUDIT',leadText:'I DESIGN',phrases:'RESPONSIVE SYSTEMS.',description:'A safe loopback fixture.',primaryLabel:'EXPLORE',primaryUrl:'#work',secondaryLabel:'CONTACT',secondaryUrl:'#contact',image:'/assets/home-hero-default.png'}}},
     projects:[{id:'project-1',title:'Responsive project',slug:'responsive-project',category:'Web / Digital',coverImage:'/assets/demo-web.svg',homepageImage:'/assets/demo-web.svg',projectSubtitle:'A representative published project.',resultMetrics:[]}],
     brands:[{id:'brand-1',name:'Audit brand',logoAsset:'/assets/demo-brand.svg',logoDark:'/assets/demo-brand.svg',url:'#',industry:'DIGITAL'}],
-    settings:{siteName:'Studio audit',socialLinks:[{label:'LinkedIn',url:'https://www.linkedin.com/',visible:true}],aboutConfig:{},email:'hello@example.com',availability:'AVAILABLE',availabilityLabel:'AVAILABLE FOR SELECT PROJECTS'}
+    settings:{menuSets:[menuFixture],siteName:'Studio audit',socialLinks:[{label:'LinkedIn',url:'https://www.linkedin.com/',visible:true}],aboutConfig:{},email:'hello@example.com',availability:'AVAILABLE',availabilityLabel:'AVAILABLE FOR SELECT PROJECTS'}
   };
 }
 
@@ -115,6 +116,7 @@ test('Page Studio editor can add and preview every registered widget',async({pag
 
   for(const type of registeredWidgets){
     await page.locator(`#widgetLibrary [data-widget-type="${type}"]`).click();
+    if(type==='NAVIGATION')await page.locator('[data-block-menu-set]').selectOption('named');
     await page.locator('#deselectBlock').click();
   }
 
@@ -131,6 +133,7 @@ test('Page Studio editor can add and preview every registered widget',async({pag
   await heroHeading.fill('Audited Studio heading');
   await expect(frame.locator('[data-widget="HERO"] h1')).toContainText('Audited Studio heading');
 
+  await expect(frame.locator('[data-menu-widget] .ms-link')).toHaveText('All work');
   const orderBefore=await frame.locator('#pageStudioRoot > [data-widget]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-widget')));
   await page.locator('#moveBlockUp').click();
   const orderAfter=await frame.locator('#pageStudioRoot > [data-widget]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-widget')));
@@ -154,13 +157,14 @@ test('Homepage Studio adds every library module and previews each device',async(
   await expect(page.locator('#blockLibrary [data-add]')).toHaveCount(homepageLibrary.length);
   expect(await page.locator('#blockLibrary [data-add]').evaluateAll(nodes=>nodes.map(node=>node.dataset.add))).toEqual(homepageLibrary);
 
-  for(const type of homepageLibrary)await page.locator(`#blockLibrary [data-add="${type}"]`).click();
+  for(const type of homepageLibrary){await page.locator(`#blockLibrary [data-add="${type}"]`).click();if(type==='NAVIGATION')await page.locator('#hsMenuSet').selectOption('named')}
   await expect(page.locator('#structureTree [data-block]')).toHaveCount(homepageLibrary.length+1);
   const editorBlockIds=await page.locator('#structureTree [data-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.block));
   expect(new Set(editorBlockIds).size).toBe(homepageLibrary.length+1);
 
   const frame=page.frameLocator('#homepagePreview');
   await expect(frame.locator('body')).toHaveClass(/homepage-studio-preview/);
+  await expect(frame.locator('[data-home-studio-block] .ms-link')).toHaveText('All work');
   await expect(frame.locator('[data-home-studio-block]')).toHaveCount(homepageLibrary.length+1);
   const previewBlockIds=await frame.locator('[data-home-studio-block]').evaluateAll(nodes=>nodes.map(node=>node.dataset.homeStudioBlock));
   expect(previewBlockIds.sort()).toEqual([...editorBlockIds].sort());

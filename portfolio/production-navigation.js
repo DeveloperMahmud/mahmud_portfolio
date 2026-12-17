@@ -46,18 +46,42 @@ function renderNavigation(settings) {
   const flags = {...defaultFlags,...(settings.featureFlags || {})};
   applyFlags(flags);
   const configured=Array.isArray(settings.navigationConfig)&&settings.navigationConfig.length&&flags.productionNavigation?settings.navigationConfig:defaultNavigation;
+  const menus=window.PortfolioMenus,sets=settings.menuSets||[];
+  const selected=menus?.header(sets),footerMenu=menus?.assigned(sets,'FOOTER');
+  const styles={...menus?.defaults,...selected?.styles};
+  const header=document.querySelector('.header');
+  if(selected&&header){
+    header.dataset.menuLook=styles.appearance;
+    header.dataset.menuAlign=styles.alignment;
+    header.dataset.menuSticky=String(styles.sticky);
+    const logo=header.querySelector('.brand');
+    if(logo)logo.hidden=!styles.showLogo;
+  }
+  if(footerMenu){
+    const bar=document.createElement('div');
+    bar.className='ms-footer';
+    if(menus.render(bar,{source:'NAMED',menuSetId:footerMenu.id,sticky:false},settings)){
+      const footer=document.querySelector('footer');
+      if(footer)footer.before(bar);else document.querySelector('main')?.append(bar);
+    }
+  }
   const about = settings.aboutConfig || {};
   const cv = flags.cvDownload && about.cvUrl
     ? `<a data-public-cv class="nav-cv" href="/api/public/cv" aria-label="${esc(about.cvLabel || 'DOWNLOAD CV')}">CV</a>`
     : '';
   for (const [selector,device] of [['.desktop-nav','desktop'],['.mobile-menu nav','mobile']]) {
     document.querySelectorAll(selector).forEach(nav => {
-      nav.innerHTML = links(configured,flags,device) + cv;
+      if(selected){
+        nav.replaceChildren();
+        menus.populate(nav,selected.items,styles,flags);
+        if(!nav.childElementCount)nav.innerHTML=links(configured,flags,device);
+        nav.insertAdjacentHTML('beforeend',cv);
+      }else nav.innerHTML = links(configured,flags,device) + cv;
       nav.dataset.managed = 'true';
     });
   }
   const serviceLink=document.querySelector('.desktop-nav a[href="/services"]');
-  if(serviceLink && 'showPopover' in HTMLElement.prototype){
+  if(serviceLink && !serviceLink.parentElement.querySelector(':scope > .ms-toggle') && 'showPopover' in HTMLElement.prototype){
     const toggle=document.createElement('button');
     toggle.className='services-expand';
     toggle.type='button';
@@ -86,7 +110,7 @@ function renderNavigation(settings) {
     };
     group.addEventListener('pointerenter',event=>{
       cancelClose();
-      if(event.pointerType!=='mouse'||isOpen())return;
+      if(!styles.dropdownHover||event.pointerType!=='mouse'||isOpen())return;
       hoverOpened=true;
       panel.showPopover({source:toggle});
     });
@@ -131,7 +155,7 @@ function renderNavigation(settings) {
   }
   const footer = settings.footerConfig || {};
   if (Object.keys(footer).length) {
-    document.body.classList.toggle('nav-always-visible',footer.stickyNavigation !== false);
+    document.body.classList.toggle('nav-always-visible',selected||footer.stickyNavigation !== false);
   }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();

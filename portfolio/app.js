@@ -357,6 +357,29 @@ function nextMotion(list){let i=Math.floor(Math.random()*list.length);if(list.le
 function featuredPool(){return projects.filter(p=>p.sliderEnabled!==false&&(p.featured||p.sliderTitle||p.sliderImage)).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)).slice(0,Math.max(1,Math.min(12,Number(sliderConfig.maxSlides)||8)))}
 function transitionClass(project){const motionMap={MASK:'t-mask',DIAGONAL:'t-diagonal',SPLIT:'t-split',CURTAIN:'t-curtain',ZOOM:'t-zoom',SLIDE:'t-slide'};if(sliderConfig.transitionMode==='FIXED')return motionMap[sliderConfig.fixedTransition]||'t-mask';if(sliderConfig.transitionMode==='PROJECT'){const v=project?.sliderTransition||'AUTO';return v==='AUTO'?nextMotion(motionNames):(motionMap[v]||nextMotion(motionNames))}return nextMotion(motionNames)}
 let printSettings={};
+function bindPrintTilt(card){
+  const motion=matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)');
+  let frame=0;
+  card.addEventListener('pointermove',event=>{
+    if(frame||event.pointerType!=='mouse'||!motion.matches||document.documentElement.dataset.motion==='off')return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;
+      const rect=card.getBoundingClientRect();
+      const x=Math.min(1,Math.max(0,(event.clientX-rect.left)/rect.width));
+      const y=Math.min(1,Math.max(0,(event.clientY-rect.top)/rect.height));
+      card.style.setProperty('--tilt-x',(0.5-y)*9+'deg');
+      card.style.setProperty('--tilt-y',(x-0.5)*11+'deg');
+    });
+  },{passive:true});
+  const reset=()=>{
+    cancelAnimationFrame(frame);
+    frame=0;
+    card.style.removeProperty('--tilt-x');
+    card.style.removeProperty('--tilt-y');
+  };
+  card.addEventListener('pointerleave',reset);
+  card.addEventListener('pointercancel',reset);
+}
 function renderHeroPrints(){
   const hero=document.querySelector('.hero');
   if(!hero)return;
@@ -390,6 +413,7 @@ function renderHeroPrints(){
     const caption=document.createElement('span');
     caption.textContent=project.title;
     card.append(image,caption);
+    if(prints.dataset.motion!=='STILL')bindPrintTilt(card);
     prints.append(card);
   }
   hero.insertBefore(prints,hero.querySelector(':scope > .hero-footer'));
