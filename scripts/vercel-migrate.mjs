@@ -1,4 +1,11 @@
 import { spawn } from 'node:child_process';
+import { migrationConnection } from './migration-connection.mjs';
+
+const databaseUrl = migrationConnection(process.env.DATABASE_URL);
+const migrationEnv = { ...process.env, DATABASE_URL: databaseUrl };
+if (databaseUrl !== process.env.DATABASE_URL) {
+  console.log('Using the same Neon endpoint directly for Prisma migrations.');
+}
 
 const parsedAttempts = Number.parseInt(process.env.MIGRATION_MAX_ATTEMPTS || '5', 10);
 const maxAttempts = Number.isFinite(parsedAttempts) ? Math.min(Math.max(parsedAttempts, 1), 8) : 5;
@@ -12,7 +19,7 @@ function runMigration() {
     const command = process.platform === 'win32' ? 'npx.cmd' : 'npx';
     const child = spawn(command, ['prisma', 'migrate', 'deploy'], {
       cwd: process.cwd(),
-      env: process.env,
+      env: migrationEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     });
@@ -64,8 +71,10 @@ for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
   const retryableFailure = advisoryLockTimeout || transientConnectivityFailure;
   if (!retryableFailure || attempt === maxAttempts) {
     console.error(`Prisma migration failed on attempt ${attempt}.`);
-    if (transientConnectivityFailure) {
-      console.error('The database was unreachable or closed the connection. Verify the Preview DATABASE_URL, Neon availability, and network access before retrying the deployment.');
+    if (advisoryLockTimeout) {
+      console.error('Postgres was reachable but the migration lock remained busy. Check for concurrent migrations and pooled sessions.');
+    } else if (transientConnectivityFailure) {
+      console.error('Verify the deployment database connection, availability, and network access before retrying.');
     }
     process.exit(result.code || 1);
   }

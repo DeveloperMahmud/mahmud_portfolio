@@ -1,5 +1,9 @@
 # Implementation Log
 
+## 2026-12-17 — Deployment lock fix IN_PROGRESS
+
+GitHub confirmed 1e8f5a0 failed on Vercel. Build logs showed P1002 waiting for the Prisma advisory lock on pooled Neon after 5 attempts. scripts/migration-connection.mjs and scripts/vercel-migrate.mjs select the same branch's direct session for migrate deploy only. Retry and locking remain enabled. node --check scripts/vercel-migrate.mjs, git diff --check and node --test scripts/operations.test.mjs passed (10). Next push and confirm Vercel production status, rerun test-results/live-972c437.mjs with folio.css v5.
+
 ## 2026-12-17 — Menu release live, navigation verification IN_PROGRESS
 
 Authorized push 972c4370b80038e39e4c8e885a1e43fb274c05f2 verified via git ls-remote origin refs/heads/main. Live https://mahmudportfolio-azure.vercel.app/ returned one published menu, settings and layout HTTP 200, unauthenticated editor API 401. Signed-in side browser confirmed Menu Manager history, mobile preview, Page Studio menu preset selector and Homepage Studio Menu set widget. No production content mutations. Headless Chrome confirmed hero links and 46-widget QA at 390/820/1440; saw intermittent ViewTransition abort in case study navigation. Replaced cross-document transition with .2s main fade in portfolio/folio.css and versioned index, project, work, blog. 49 frontend-regressions passed. Next verify local Playwright, push repair and repeat live checks.

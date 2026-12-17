@@ -36,6 +36,16 @@ test('publish checklist is read-only and exposes project plus content safety che
   assert.match(admin,/never edits or unpublishes/);
 });
 
+test('Neon migration sessions stay on the configured branch and preserve TLS and credentials',async()=>{
+  const {migrationConnection}=await import('./migration-connection.mjs');
+  const pooled='postgresql://user:p%40ss@ep-preview-12-pooler.c-7.us-east-2.aws.neon.tech:5432/preview?sslmode=require&pgbouncer=true&schema=public&channel_binding=require';
+  const direct=migrationConnection(pooled);
+  assert.equal(direct,pooled.replace('-pooler.','.').replace('pgbouncer=true&',''));
+  for(const raw of [undefined,'bad-url',direct,pooled.replace('neon.tech','neon.tech.example.org'),'postgresql://localhost/test']){
+    assert.equal(migrationConnection(raw),raw);
+  }
+});
+
 test('Vercel migration retries advisory-lock contention without disabling database safety',async()=>{
   const source=await fs.readFile(new URL('./vercel-migrate.mjs',import.meta.url),'utf8');
   assert.match(source,/MIGRATION_MAX_ATTEMPTS/);
