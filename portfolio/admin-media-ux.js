@@ -66,7 +66,9 @@
       event.preventDefault(); card.click();
     });
     const image = card.querySelector('.media-thumb img');
-    image?.addEventListener('error', () => { card.classList.add('media-card-broken'); actions.querySelector('[data-quick-preview]').disabled = true; }, { once: true });
+    const broken=()=>{card.classList.add('media-card-broken');actions.querySelector('[data-quick-preview]').disabled=true};
+    image?.addEventListener('error',broken,{once:true});
+    if(image?.complete&&!image.naturalWidth)broken();
   }
 
   function exportManifest() {
@@ -123,6 +125,14 @@
     bar.querySelector('[data-detail-preview]').onclick = () => openPreview($$('.media-card').find(card => card.querySelector('img')?.src === image.src));
     bar.querySelector('[data-detail-copy]').onclick = () => copy(image.src, 'Asset URL copied.');
     detail.querySelector('.media-detail-preview').after(bar);
+    const missing=()=>{
+      image.classList.add('media-detail-missing');
+      const preview=bar.querySelector('[data-detail-preview]');
+      preview.disabled=true;
+      preview.textContent='IMAGE UNAVAILABLE';
+    };
+    image.addEventListener('error',missing,{once:true});
+    if(image.complete && !image.naturalWidth)missing();
   }
 
   installToolbar();

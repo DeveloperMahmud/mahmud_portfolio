@@ -29,9 +29,8 @@
     let custom=safeImage(options.image);
     img.onerror=()=>{
       if(custom){custom='';img.src=src;return}
-      const parent=card.parentElement;
-      card.remove();
-      if(parent?.classList.contains('hero-prints')&&!parent.children.length)parent.remove();
+      img.onerror=null;
+      img.src='/assets/media-placeholder.svg';
     };
     img.src=custom||src;
   }

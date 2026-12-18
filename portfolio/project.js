@@ -44,7 +44,7 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
   }
 
   function image(url, alt, className = '') {
-    return url ? `<img class="${className}" src="${esc(url)}" alt="${esc(alt || '')}" ${className==='project-detail-hero'?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async">` : '';
+    return `<img class="${className}" src="${esc(url||'/assets/media-placeholder.svg')}" alt="${esc(alt || '')}" ${className==='project-detail-hero'?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async">`;
   }
 
   function classifyProjectMedia(scope) {
@@ -303,11 +303,10 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     if(Array.isArray(recommendations)&&recommendations.length){
       const group=document.createElement('section');
       group.className='related-work';
-      group.innerHTML=`<h2>Related projects</h2><div>${recommendations.map(item=>`<a href="/work/${encodeURIComponent(item.slug)}"><div class="related-cover">${item.coverImage?image(item.coverImage,''):''}<span aria-hidden="true">↗</span></div><small>${esc(item.category)}</small><strong>${esc(item.title)}</strong></a>`).join('')}</div>`;
+      group.innerHTML=`<h2>Related projects</h2><div>${recommendations.map(item=>`<a href="/work/${encodeURIComponent(item.slug)}"><div class="related-cover">${image(item.coverImage,'')}<span aria-hidden="true">↗</span></div><small>${esc(item.category)}</small><strong>${esc(item.title)}</strong></a>`).join('')}</div>`;
       group.querySelectorAll('.related-cover').forEach((cover,index)=>{
         cover.dataset.initial=Array.from(recommendations[index].title.trim())[0]||'';
-        const img=cover.querySelector('img');
-        if(img)img.onerror=()=>img.remove();
+
       });
       root.querySelector('.project-detail').insertBefore(group,root.querySelector('.next-project'));
     }

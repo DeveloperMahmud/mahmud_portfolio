@@ -21,3 +21,9 @@
 #mmStatus{color:var(--lime)}
 #menuManager details[open] summary{margin-bottom:10px}
 @container(max-width:620px){#menuManager .mm-fields,#menuManager .mm-grid{grid-template-columns:minmax(0,1fr)}#menuManager .mm-tools{gap:6px}#menuManager .admin-btn{padding-inline:9px}}
+
+.mm-settings-link{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;margin:18px 0}
+#menuManager .mm-existing .mm-line>label{flex:1 1 260px;min-width:0}
+#menuManager .mm-existing .mm-line{align-items:end}
+#menuManager .mm-existing .mm-line:last-child{align-items:center}
+#menuManager .mm-existing select{width:100%;min-width:0;text-overflow:ellipsis}

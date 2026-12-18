@@ -80,7 +80,7 @@ function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;',
 function normalizeProject(p){
   const category=(p.category||'').toLowerCase();
   const cat=category.includes('amazon')?'amazon':category.includes('brand')?'branding':category.includes('web')?'web':category.includes('motion')?'motion':category.includes('engine')?'engineering':p.cat||'all';
-  return {...p,sliderEnabled:p.sliderEnabled!==false,sliderTransition:p.sliderTransition||'AUTO',cat,img:p.coverImage||p.img||'assets/amazon-01.svg',year:p.year||'',type:p.type||'PROJECT',desc:p.description??p.desc??'',deliverables:Array.isArray(p.deliverables)?p.deliverables.join(' · '):p.deliverables||'',tools:Array.isArray(p.tools)?p.tools.join(' · '):p.tools||''};
+  return {...p,sliderEnabled:p.sliderEnabled!==false,sliderTransition:p.sliderTransition||'AUTO',cat,img:p.coverImage||p.img||'/assets/media-placeholder.svg',year:p.year||'',type:p.type||'PROJECT',desc:p.description??p.desc??'',deliverables:Array.isArray(p.deliverables)?p.deliverables.join(' · '):p.deliverables||'',tools:Array.isArray(p.tools)?p.tools.join(' · '):p.tools||''};
 }
 function renderBrands(){
   const track=$('#brandTrack'); if(!track)return;

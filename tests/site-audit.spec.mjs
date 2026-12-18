@@ -1,4 +1,39 @@
 import {test,expect} from '@playwright/test';
+test('missing covers and deleted images keep their slots',async({page,baseURL},info)=>{
+  const fallback='/assets/media-placeholder.svg';
+  const projects=rows.map((item,index)=>({...item,featured:true,coverImage:index===0?null:index===1?'/deleted-test-file.jpg':item.coverImage}));
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname==='/deleted-test-file.jpg')return route.fulfill({status:404,body:''});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{
+      settings:{},projects,project:projects[0],content:projects,brands:[],testimonials:[]
+    }});
+    if(routes[url.pathname])return route.fulfill({path:'portfolio/'+routes[url.pathname]+'.html'});
+    return route.continue();
+  });
+  await page.goto('/work/eyeshadow-pink');
+  const cover=page.locator('.project-detail-hero');
+  await expect(cover).toHaveAttribute('src',fallback);
+  await cover.evaluate(img=>img.decode());
+  await expect(cover).toBeVisible();
+  await cover.screenshot({path:info.outputPath('empty-hero.png')});
+  await page.goto('/work.html');
+  const cards=page.locator('#archiveResults img');
+  await expect(cards.first()).toBeAttached();
+  await cards.evaluateAll(imgs=>imgs.forEach(img=>img.loading='eager'));
+  const broken=page.locator('#archiveResults img[data-public-fallback-applied]').first();
+  await expect(broken).toHaveAttribute('src',fallback);
+  await broken.evaluate(img=>img.decode());
+  await expect(page.locator('#archiveResults img[src="/assets/media-placeholder.svg"]')).toHaveCount(2);
+  await broken.evaluate((img,src)=>{img.src=src},rows[2].coverImage);
+  await broken.waitFor({state:'detached'});
+  await page.goto('/blog.html');
+  await expect(page.locator('.blog-media img').first()).toHaveAttribute('src',fallback);
+  expect(errors).toEqual([]);
+});
 test('responsive work actions, WhatsApp, playback and inquiry',async({page,baseURL})=>{
   const settings={footerConfig:{whatsapp:{enabled:true,phoneNumber:'12025550123'}},
     sliderConfig:{enabled:true,mode:'AUTO',mobileAuto:true}};

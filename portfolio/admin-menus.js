@@ -32,6 +32,7 @@
     (depth<2?button('child','+ Submenu'):'')+button('remove','Remove')+'</div>'+
     '<div class="mm-fields">'+input('label','Link label',item.label)+input('url','Destination',item.url,500)+select('style','Style',['LINK','CTA'],item.style)+'</div>'+
     '<div class="mm-line">'+['enabled','desktop','tablet','mobile','newTab'].map(k=>check(k,k==='newTab'?'New tab':k,k==='newTab'?item[k]:item[k]!==false)).join('')+'</div>'+
+    (!depth&&item.url==='/services'&&!item.children?.length?button('shortcuts','Edit automatic service links'):'')+
     '<details><summary>Icon & badge'+(item.icon||item.badge?' · '+esc([item.icon,item.badge].filter(Boolean).join(' ')):'')+'</summary><div class="mm-grid">'+input('icon','Icon symbol or HTTPS image',item.icon,500)+input('badge','Badge',item.badge,32)+'</div></details></article>'+
     (item.children||[]).map(child=>row(child,depth+1)).join('');
  }
@@ -48,7 +49,7 @@
  function render(){
    const s=draft.styles,u=draft.usage||{};
    const used=[...(u.locations||[]).map(l=>locations[l]),...(u.isGlobal?['Custom page default']:[]),...(u.pages||[]).map(p=>p.title),...(u.widgets||[]).map(w=>w.title)];
-   root.innerHTML='<div class="mm-line"><h1>Menu Manager</h1>'+button('new','+ New menu','primary')+button('import','Import header')+button('copy','Duplicate')+button('delete','Delete')+'</div>'+
+   root.innerHTML='<div class="mm-line"><h1>Menu Manager</h1>'+button('new','+ New menu','primary')+button('copy','Duplicate')+button('delete','Delete')+'</div>'+existing()+
     '<p class="notice">Save a draft to preview it in Studio. Publish to update every placement using this menu.</p>'+
     '<div class="mm-grid"><label>Menu set<select id="mmSet">'+options([...(draft.id?[]:[['',draft.name+' · unsaved']]),...sets.map(x=>[x.id,x.name+(x.publishedSnapshot?' · live':' · draft')])],draft.id||'')+'</select></label>'+input('name','Menu name',draft.name,120)+'</div>'+
     '<div class="mm-line">'+button('save','Save draft')+button('publish','Publish menu','primary')+button('history','History')+button('check','Check links')+'<span id="mmStatus" role="status"></span></div>'+
@@ -68,21 +69,65 @@
    dirty=!draft.id;
    render();
  }
- async function load(id){
-   const data=await api();
-   sets=data.presets||[];
-   const found=sets.find(x=>x.id===id)||sets[0];
-   if(found)return choose(found);
-   await importHeader();
+ let settings=null;
+ const prior=()=>Array.isArray(settings?.navigationConfig)?settings.navigationConfig:[];
+ const usingPrior=()=>!!settings?.featureFlags?.productionNavigation&&prior().length>0;
+ const assigned=key=>sets.find(m=>m.usage?.locations?.includes(key));
+ const source=key=>assigned(key)||(key!=='FOOTER'&&assigned('DEFAULT'));
+ function existing(){
+   const choices=Object.entries(locations).map(([key,title])=>{
+     const m=source(key);
+     const label=m?.publishedSnapshot?.name||m?.name||(key==='FOOTER'?'No menu assigned':!settings?'Unavailable':usingPrior()?'Site Settings':'Built-in header');
+     return [key,title+' · '+label+(key!=='DEFAULT'&&key!=='FOOTER'&&!assigned(key)?' (inherited)':'')];
+   });
+   return '<section class="mm-panel mm-existing"><div class="mm-line"><h2>Existing menus</h2>'+button('refresh','Refresh')+'</div>'+
+     '<div class="mm-line"><label>Live menu by location<select id="mmLocation">'+options(choices,'DEFAULT')+'</select></label>'+button('open','Edit menu')+'</div>'+
+     '<p>Inherited pages share the default header. Duplicate a menu and select one location to change only that page.</p>'+
+     '<div class="mm-line">'+(prior().length?button('prior','Import Site Settings · '+prior().length+' links'):'')+
+     '<p>'+(!settings?'Header settings unavailable. Reload to retry.':prior().length?(usingPrior()?'Fallback when no named header is assigned.':'Saved links are inactive. Import to create a separate draft.'):'No saved Site Settings links.')+'</p></div></section>';
  }
- async function importHeader(){
-   const response=await fetch('/api/admin/maintenance/settings',{cache:'no-store'});
-   const settings=response.ok?(await response.json()).settings||{}:{};
-   const saved=settings.featureFlags?.productionNavigation&&settings.navigationConfig;
-   const items=Array.isArray(saved)&&saved.length?saved.map(x=>({...empty(),label:x.label,url:x.url||x.href,enabled:x.enabled!==false,newTab:!!x.newTab,desktop:x.desktop!==false,mobile:x.mobile!==false,style:x.style||'LINK'})):standard.map(([label,url])=>({...empty(label,url),style:url==='/hire'?'CTA':'LINK'}));
-   choose({name:sets.length?'Imported header':'Main Navigation',items,styles:{locations:sets.length?[]:['DEFAULT'],sticky:settings.footerConfig?.stickyNavigation!==false}});
+ function convert(x){
+   let url=String(x.url||x.href||'').trim();
+   if(/^services?$/i.test(String(x.label).trim())&&['/studio','/studio/','#services','/#services'].includes(url))url='/services';
+   if(/^[\w.-]+(?:[/?#]|$)/.test(url)&&!url.startsWith('..'))url='/'+url.replace(/^\.\//,'');
+   return {...empty(),label:x.label,url,enabled:x.enabled!==false,newTab:!!x.newTab,desktop:x.desktop!==false,
+     tablet:x.tablet??(x.desktop!==false),mobile:x.mobile!==false,style:x.style==='CTA'?'CTA':'LINK',
+     icon:x.icon,badge:x.badge,children:Array.isArray(x.children)?x.children.map(convert):[]};
+ }
+ function openLocation(key){
+   const menu=source(key);
+   if(menu)choose(menu);
+   else if(key==='FOOTER')choose({name:'Footer navigation',items:[empty('Contact','/#contact')],styles:{locations:['FOOTER']}});
+   else importHeader();
+   $('#mmLocation').value=key;
+   if(menu&&!draft.styles.locations.includes(assigned(key)?key:'DEFAULT'))notify('The saved draft removes this live location. Review Locations before publishing.');
+ }
+ async function load(id){
+   const [data,config]=await Promise.all([api(),fetch('/api/admin/maintenance/settings',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)]);
+   settings=config?.settings||null;
+   sets=data.presets||[];
+   const found=sets.find(x=>x.id===id)||assigned('DEFAULT')||sets.find(x=>!x.publishedSnapshot&&x.styles?.locations?.includes('DEFAULT'));
+   if(found)return choose(found);
+   if(!settings)return choose(sets[0]||{name:'New menu',items:[]});
+   importHeader();
+ }
+ function importHeader(saved=false){
+   if(!settings)throw Error('Header settings unavailable. Reload before importing.');
+   const items=saved||usingPrior()?prior().map(convert):standard.map(([label,url])=>({...empty(label.toUpperCase(),url),style:url==='/hire'?'CTA':'LINK'}));
+   const base=saved?'Site Settings navigation':'Main Navigation';
+   let name=base;
+   for(let n=2;sets.some(m=>m.name.toLowerCase()===name.toLowerCase());n++)name=base+' '+n;
+   choose({name,items,styles:{locations:assigned('DEFAULT')?[]:['DEFAULT'],sticky:settings.footerConfig?.stickyNavigation!==false}});
    dirty=false;
-   notify('Current navigation loaded. Save to create your first set.');
+   notify('Unsaved copy · Review links and locations before publishing.');
+ }
+ async function shortcuts(item){
+   const res=await fetch('/api/public/studio',{cache:'no-store'});
+   if(!res.ok)throw Error('Could not load service links.');
+   const routes=new Map([['amazon-commerce','amazon-ecommerce'],['brand-systems','brand-systems'],['digital-experiences','digital-experiences']]);
+   const links=(await res.json()).services?.filter(x=>routes.has(x.serviceId)&&x.title);
+   if(!links?.length)throw Error('No service links available. Automatic shortcuts retained.');
+   item.children=[empty('All services','/services'),...links.map(x=>empty(x.title,'/services/'+routes.get(x.serviceId))),empty('Request a quote','/?intent=CLIENT&quote=1#contact')];
  }
  async function checkLinks(){
    const issues=[],links=new Set();
@@ -105,7 +150,9 @@
  }
  async function action(name,record){
    const ok=()=>!dirty||confirm('Discard unsaved edits?');
-   if(name==='import'){if(ok())await importHeader();return}
+   if(name==='refresh'){if(ok())await load(draft.id);return}
+   if(name==='prior'){if(ok())importHeader(true);return}
+   if(name==='open'){if(ok())openLocation($('#mmLocation').value);return}
    if(name==='new'){if(ok())choose({name:'New menu',items:[empty('Home','/')]});return}
    if(name==='copy'){choose({name:draft.name+' copy',items:draft.items,styles:{...draft.styles,locations:[]}});return}
    if(name==='check')return checkLinks();
@@ -147,6 +194,7 @@
    if(name==='add')draft.items.push(empty());
    else if(found){
      const {item,index,items}=found;
+     if(name==='shortcuts')await shortcuts(item);
      if(name==='child')(item.children??=[]).push(empty());
      if(name==='remove')items.splice(index,1);
      if(name==='up'||name==='down'){
@@ -194,7 +242,7 @@
      catch(error){notify(error.message)}
      finally{
        root.inert=false;busy=false;
-       if(['publish','save','new','copy','history','restore','delete','check','import'].includes(button.dataset.action))$('#mmStatus').scrollIntoView({block:'nearest'});
+       if(['publish','save','new','copy','history','restore','delete','check','open','prior'].includes(button.dataset.action))$('#mmStatus').scrollIntoView({block:'nearest'});
      }
    };
    root.ondragstart=e=>{
@@ -216,5 +264,8 @@
    window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
    load(new URLSearchParams(location.search).get('menuSet')).catch(err=>notify(err.message));
  }
+ document.addEventListener('click',event=>{
+   if(event.target.closest('[data-open-menus]'))document.querySelector('.tab[data-tab="production-navigation"]')?.click();
+ });
  window.MenuManager={mount};
 })();

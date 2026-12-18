@@ -250,7 +250,7 @@
     const canEdit = ['ADMIN','EDITOR','WRITER'].includes(currentCmsRole);
     const latest = [...projects].sort((a,b) => Date.parse(b.updatedAt || b.createdAt) - Date.parse(a.updatedAt || a.createdAt)).slice(0,3);
     get('dashboardProjects').innerHTML = latest.map(project => {
-      const cover = projectCover(project.coverImage);
+      const cover = projectCover(project.coverImage)||'/assets/media-placeholder.svg';
       const edit = canEdit && (currentCmsRole !== 'WRITER' || project.status === 'DRAFT');
       return '<div class="dashboard-row dashboard-project-row">' +
         '<div class="dashboard-thumb">' + (cover ? '<img alt="" loading="lazy" src="' + esc(cover) + '">' : icon('projects')) + '</div>' +
@@ -258,7 +258,7 @@
         (edit ? '<button type="button" class="admin-btn" data-dashboard-project="' + esc(project.id) + '">Edit</button>' : '') + '</div>';
     }).join('') || note('No projects yet.');
     get('dashboardProjects').querySelectorAll('img').forEach(image=>{
-      const fallback=()=>{if(image.parentElement)image.parentElement.innerHTML=icon('projects')};
+      const fallback=()=>{if(image.getAttribute('src')!=='/assets/media-placeholder.svg')image.src='/assets/media-placeholder.svg'};
       image.addEventListener('error',fallback,{once:true});
       if(image.complete&&!image.naturalWidth)fallback();
     });

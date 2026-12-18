@@ -81,7 +81,7 @@
   function renderToolCard(tool={}){
     const action=resolvePrimaryAction(tool);
     const tags=Array.isArray(tool.tags)?tool.tags.slice(0,3):[];
-    const image=normalizedDestination(tool.coverImage);
+    const image=normalizedDestination(tool.coverImage)||'/assets/media-placeholder.svg';
     const title=escapeHtml(tool.title||'Untitled tool');
     const description=escapeHtml(tool.shortDescription||tool.subtitle||'Explore this Creative Lab concept.');
     const media=image

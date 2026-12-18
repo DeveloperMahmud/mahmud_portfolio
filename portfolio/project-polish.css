@@ -32,5 +32,4 @@
 }
 @media(prefers-reduced-motion:reduce){.next-project img{transition:none}}
 
-.project-detail .project-detail-hero-frame[hidden]{display:none}
 .project-detail .project-detail-hero-frame:has(img[src*="demo-"]) figcaption{display:none}

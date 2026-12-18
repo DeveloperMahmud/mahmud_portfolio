@@ -80,7 +80,7 @@
     visible:item?.visible!==false
   });
   function applyImage(selector,value,alt,fallback){
-    const image=$(selector),url=safeUrl(value)||safeUrl(fallback?.coverImage||fallback?.homepageImage||'');
+    const image=$(selector),url=safeUrl(value)||safeUrl(fallback?.coverImage||fallback?.homepageImage||'')||'/assets/media-placeholder.svg';
     if(!image)return;
     image.hidden=!url;
     if(url){image.src=url;image.alt=text(alt,fallback?.title||'',180)}else image.removeAttribute('src');
@@ -96,7 +96,7 @@
   }
   function renderProjects(projects){
     const section=$('#servicesWorkSection'),root=$('#servicesWork');section.hidden=!projects.length;
-    root.innerHTML=projects.map(project=>{const url=safeUrl(project.coverImage||project.homepageImage||'');return `<a href="/work/${encodeURIComponent(project.slug)}"><div>${url?`<img src="${esc(url)}" alt="${esc(project.title)}" loading="lazy" decoding="async">`:'<span>MH</span>'}</div><strong>${esc(project.title)}</strong><small>${esc(project.category||'PROJECT')} ↗</small></a>`}).join('');
+    root.innerHTML=projects.map(project=>{const url=safeUrl(project.coverImage||project.homepageImage||'')||'/assets/media-placeholder.svg';return `<a href="/work/${encodeURIComponent(project.slug)}"><div>${url?`<img src="${esc(url)}" alt="${esc(project.title)}" loading="lazy" decoding="async">`:'<span>MH</span>'}</div><strong>${esc(project.title)}</strong><small>${esc(project.category||'PROJECT')} ↗</small></a>`}).join('');
   }
   Promise.all([fetch('/api/public/studio',{cache:'no-store'}),fetch('/api/public/settings',{cache:'no-store'})]).then(async([studioResponse,settingsResponse])=>{
     if(!studioResponse.ok)throw new Error('Services unavailable');

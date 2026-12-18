@@ -225,6 +225,14 @@ for(const width of [390,1440])test('workspace finder and media references '+widt
   await page.keyboard.press('Escape');
   await expect(page.locator('#mediaQuickPreview')).toBeHidden();
   await page.screenshot({path:info.outputPath('media-integrated.png')});
+  const missing=page.locator('.media-card').last();
+  await missing.locator('.media-thumb img').evaluate(img=>{
+    img.loading='eager';
+    img.src='/missing-cms-image.png';
+  });
+  await expect(missing.locator('[data-quick-preview]')).toBeDisabled();
+  await expect(missing.locator('.media-thumb')).toHaveCSS('background-image',/media-placeholder\.svg/);
+  await missing.locator('.media-thumb').screenshot({path:info.outputPath('missing-media.png')});
   await page.locator('#mediaSelectAll').click();
   await expect(page.locator('#mediaStats')).toContainText('3 SELECTED');
   await page.locator('#mediaUsage').selectOption('used');
@@ -408,4 +416,37 @@ for(const width of [390,1440])test('CV hover preserves navigation position '+wid
   const after=await link.boundingBox();
   expect(Math.abs(before.y-after.y)).toBeLessThan(1);
   await expect(link).toHaveAttribute('href','/api/public/cv');
+});
+
+for(const width of [390,820,1440])test('existing menu sources '+width,async({page},info)=>{
+  const navigationConfig=[{label:'Journal',url:'blog.html',desktop:false,newTab:true,children:[{label:'Guides',url:'/guides'}]},{label:'Services',url:'/#services',style:'CTA'}];
+  await openSettings(page,width,{...settings,navigationConfig,featureFlags:{productionNavigation:width===820}});
+  const presets=[{name:'Studio',id:'other',items:[],styles:{locations:['DEFAULT']},usage:{locations:[]},publishedSnapshot:{name:'Studio'}},
+    {name:'Work draft',id:'work',items:[],styles:{locations:['WORK']},usage:{locations:['WORK']},publishedSnapshot:{name:'Portfolio'}}];
+  const writes=[];
+  await page.route('**/api/admin/page-studio/navigation**',route=>{
+    if(route.request().method()!=='GET')writes.push(route.request().method());
+    return route.fulfill({json:{presets}});
+  });
+  await page.route('**/api/public/studio',route=>route.fulfill({json:{services:[{serviceId:'amazon-commerce',title:'Commerce'}]}}));
+  await page.locator('#maintenanceSite [data-open-menus]').evaluate(el=>el.click());
+  const root=page.locator('#menuManager');
+  await expect(root.locator('[data-key=name]')).toHaveValue('Main Navigation');
+  await expect(root.locator('[data-key=label]').first()).toHaveValue(width===820?'Journal':'HOME');
+  await expect(root.locator('[data-key=loc-DEFAULT]')).toBeChecked();
+  await root.locator('#mmLocation').scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('existing.png')});
+  expect(await root.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await root.locator('#mmLocation').selectOption('WORK');
+  await root.locator('[data-action=open]').click();
+  await expect(root.locator('#mmSet')).toHaveValue('work');
+  await root.locator('[data-action=prior]').click();
+  await expect(root.locator('[data-key=url]').first()).toHaveValue('/blog.html');
+  await expect(root.locator('[data-key=tablet]').first()).not.toBeChecked();
+  await expect(root.locator('[data-key=newTab]').first()).toBeChecked();
+  await expect(root.locator('[data-key=label]').nth(1)).toHaveValue('Guides');
+  await expect(root.locator('[data-key=style]').nth(2)).toHaveValue('CTA');
+  await root.locator('[data-action=shortcuts]').click();
+  await expect(root.locator('[data-key=url]').nth(4)).toHaveValue('/services/amazon-ecommerce');
+  expect(writes).toEqual([]);
 });

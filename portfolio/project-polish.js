@@ -36,12 +36,6 @@
       .filter(heading => heading.textContent.trim())
       .map(labelSection);
     const hero = article.querySelector('.project-detail-hero-frame');
-    const cover = hero?.querySelector('img');
-    if (hero) {
-      const hideUnavailable = () => { hero.hidden = true; };
-      if (!cover || (cover.complete && !cover.naturalWidth)) hideUnavailable();
-      else cover.addEventListener('error', hideUnavailable, { once:true });
-    }
     const blocks = article.querySelector('.case-blocks, .project-detail-grid, .project-detail-gallery');
     const actions = document.createElement('section');
     actions.className = 'case-study-actions';

@@ -1,5 +1,21 @@
 # V2 Implementation Checklist
 
+## 2026-12-18 — Menu Manager COMPLETED locally
+
+portfolio/admin-menus.js, admin-menus.css, admin.html and tests/admin-editors-preview.spec.mjs. Edit live header by assignment, distinguish inherited and fallback menus, import inactive Site Settings links as a separate draft, refresh and edit automatic service shortcuts. Existing fallback editor retained for compatibility. node --check, npm.cmd run build, performance budget, Node suite 326 passed and git diff --check clean. Playwright admin-editors named menu and existing menu 5 passed twice. Visually inspected test-results/menu-existing/*/existing.png at 390/820/1440 on http://127.0.0.1:8811/admin.html#admin-production-navigation with mocked APIs. Server auto-stops after node node_modules/@playwright/test/cli.js test -c playwright.admin-editors.config.mjs -g "named menu|existing menu". No production CMS writes or authenticated live verification. Next push main including themed placeholders and check remote head and public assets.
+
+## 2026-12-18 — Existing menus IN_PROGRESS
+
+Updated portfolio/admin-menus.js, admin-menus.css and admin.html with location lookup, legacy import and service shortcuts. node --check passed. Next test responsive editor and publish behavior using fixtures, build and push main with placeholder work per user approval.
+
+## 2026-12-18 — Themed missing media COMPLETED locally
+
+Added portfolio/assets/media-placeholder.svg and updated public-media.js, app.js, app-multitypewriter, hero-card-style, stacked-slider, editorial, homepage journal, services, work, blog, project, preview/share, Creative Lab, Studio renderer and public HTML shells. CMS admin/dashboard and media UX handle missing files without changing records. Preserved brand demos and specialised icon handling. Tests added in tests/site-audit.spec.mjs and tests/admin-editors-preview.spec.mjs. Verified Chrome 390/820/1440 http://127.0.0.1:8832/work/eyeshadow-pink, /work.html, /blog.html with empty, 404 and restored fixtures. 33 public Playwright tests and 4 Studio checks passed. CMS 390/1440 http://127.0.0.1:8811/admin.html media checks 2 passed. Inspected test-results/placeholder-pages/*/empty-hero.png and fallback-admin/*/missing-media.png. Test servers auto-stop. Static http://127.0.0.1:8899/assets/media-placeholder.svg. npm.cmd run build, performance budget, 326 Node tests, 51 focused rechecks and git diff --check passed. No real uploads/deletes, deployment or live verification. Next await authorization before pushing.
+
+## 2026-12-18 — Main push and live brand release VERIFIED
+
+git push origin main succeeded. git ls-remote matched 44771643f344636b13a4e3e10373c2d2c76ca50e. node test-results/verify-4477164.mjs passed on https://mahmudportfolio-azure.vercel.app/ with Google, Adidas, Puma and Nike decoded at 390/820/1440, no page errors. Inspected test-results/release-4477164-{390,820,1440}.png. Mobile fixed WhatsApp can overlap a passing mark at bottom edge. Eight public page/asset requests returned 200. Protected CMS mutations and external delivery not exercised. Next include these notes at the next authorized commit.
+
 ## 2026-12-18 — Main release IN_PROGRESS
 
 User authorized push of accumulated portfolio, Creative Lab, CMS, studio, media, portal, demo logos and guide changes. git ls-remote origin refs/heads/main matched local base 573f623. npm.cmd run build and node --test --test-concurrency=2 scripts/*.test.mjs passed (326/326). Next push, compare remote SHA and verify deployed public assets and normal homepage.
