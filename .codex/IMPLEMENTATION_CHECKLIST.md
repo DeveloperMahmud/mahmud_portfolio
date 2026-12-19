@@ -1,5 +1,13 @@
 # V2 Implementation Checklist
 
+## 2026-12-18 — Release documentation VERIFIED locally
+
+Updated CHANGELOG.md and docs/CMS_GUIDE_BN.md for 0228316 with location inheritance, import, service shortcuts, publishing, recovery and placeholder replacement. Node checked nine UI labels, guide anchor and SVG path. git diff --check passed. Documentation only. Next push main per request and compare git ls-remote with HEAD. Authenticated production edits remain untested.
+
+## 2026-12-18 — Menu Manager release VERIFIED for static delivery
+
+Pushed 0228316 to origin/main. git ls-remote confirmed 02283164dd3a5b05f1ed2e787cc2dd5e47c66908. Node fetch confirmed https://mahmudportfolio-azure.vercel.app/admin.html references v2 and deployed admin-menus.js, admin-menus.css, assets/media-placeholder.svg match local files after newline normalization. No authenticated live publish or menu data changes. Next review live placements with admin access before any requested content changes. Include these notes at next authorized commit.
+
 ## 2026-12-18 — Menu Manager COMPLETED locally
 
 portfolio/admin-menus.js, admin-menus.css, admin.html and tests/admin-editors-preview.spec.mjs. Edit live header by assignment, distinguish inherited and fallback menus, import inactive Site Settings links as a separate draft, refresh and edit automatic service shortcuts. Existing fallback editor retained for compatibility. node --check, npm.cmd run build, performance budget, Node suite 326 passed and git diff --check clean. Playwright admin-editors named menu and existing menu 5 passed twice. Visually inspected test-results/menu-existing/*/existing.png at 390/820/1440 on http://127.0.0.1:8811/admin.html#admin-production-navigation with mocked APIs. Server auto-stops after node node_modules/@playwright/test/cli.js test -c playwright.admin-editors.config.mjs -g "named menu|existing menu". No production CMS writes or authenticated live verification. Next push main including themed placeholders and check remote head and public assets.
