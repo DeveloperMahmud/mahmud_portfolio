@@ -1,0 +1,114 @@
+(() => {
+  'use strict';
+  const form = document.querySelector('#inquiryForm');
+  const services = document.querySelector('#services .services-list');
+  if (form && services) {
+    const select = form.elements.service;
+    function addActions() {
+      for (const panel of services.querySelectorAll('.service-accordion-content')) {
+        const title = panel.closest('[data-service-item]').querySelector('.service-title').textContent.trim();
+        if (!title || panel.querySelector('[data-quote-action]') || form.closest('[hidden]')) continue;
+        const link = panel.querySelector('a[href="#contact"]') || document.createElement('a');
+        link.dataset.quoteAction = '';
+        if (!link.isConnected) {
+          link.className = 'service-quote';
+          link.href = '#contact';
+          link.textContent = 'Request a quote ↗';
+          link.setAttribute('aria-label', 'Request a quote for ' + title);
+          const actions = document.createElement('div');
+          actions.className = 'service-actions';
+          const related = panel.querySelector('a');
+          if (related) actions.append(related);
+          actions.append(link);
+          panel.append(actions);
+        }
+        link.addEventListener('click', event => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const label = title.slice(0,120);
+          select.querySelector('[data-custom-service]')?.remove();
+          if (![...select.options].some(option => option.value === label)) {
+            const option = new Option(label, label);
+            option.dataset.customService = '';
+            select.add(option);
+          }
+          select.value = label;
+          form.elements.intent.value = 'CLIENT';
+          form.querySelector('.inquiry-optional').open = true;
+          select.dispatchEvent(new Event('change', {bubbles:true}));
+        });
+      }
+    }
+    addActions();
+    new MutationObserver(addActions).observe(services, {childList:true});
+  }
+
+  function safeImage(value) {
+    if (typeof value !== 'string' || !value.trim()) return;
+    try {
+      const url = new URL(value, location.href);
+      if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password &&
+          !url.pathname.endsWith('/media-placeholder.svg')) return url.href;
+    } catch {}
+  }
+  function comparison(item) {
+    if (!Array.isArray(item.projectBlocks)) return;
+    for (const block of item.projectBlocks.filter(b => b?.enabled !== false && b?.type === 'BEFORE_AFTER')
+      .sort((a,b) => a.sortOrder - b.sortOrder)) {
+      const data = block.data || {};
+      const before = safeImage(data.beforeUrl || data.before?.url);
+      const after = safeImage(data.afterUrl || data.after?.url);
+      if (before && after && before !== after) return {before, after, data};
+    }
+  }
+
+  function showComparison(item, pair) {
+    const modal = document.createElement('dialog');
+    modal.className = 'work-compare';
+    modal.setAttribute('aria-labelledby','compareTitle');
+    modal.innerHTML = '<header><h2 id="compareTitle"></h2><form method="dialog"><button aria-label="Close comparison">×</button></form></header>' +
+      '<div class="compare-canvas"><img alt=""><img alt=""><span></span><span></span><i aria-hidden="true">↔</i>' +
+      '<input autofocus type="range" min="0" max="100" value="50" aria-label="Reveal before image"></div>' +
+      '<p role="status">Drag to compare or use the arrow keys</p>';
+    const canvas = modal.querySelector('.compare-canvas');
+    const slider = canvas.querySelector('input');
+    const labels = canvas.querySelectorAll('span');
+    const images = canvas.querySelectorAll('img');
+    modal.querySelector('h2').textContent = item.title;
+    slider.oninput = () => canvas.style.setProperty('--split', slider.value + '%');
+    slider.oninput();
+    images.forEach((image, i) => {
+      const key = i ? 'after' : 'before';
+      labels[i].textContent = image.alt = pair.data[key+'Label'] || (i ? 'After' : 'Before');
+      image.onload = () => {
+        if ([...images].every(img => img.naturalHeight)) {
+          const ratio = Math.max(...[...images].map(img => img.naturalWidth / img.naturalHeight));
+          modal.style.setProperty('--image-ratio', String(ratio));
+        }
+      };
+      image.addEventListener('error', () => {
+        canvas.hidden = true;
+        modal.querySelector('p').textContent = 'Comparison images unavailable.';
+        modal.querySelector('button').focus();
+      }, {once:true});
+      image.src = pair[key];
+    });
+    modal.onclose = () => modal.remove();
+    document.body.append(modal);
+    modal.showModal();
+  }
+
+  window.syncSpotlight = (root, item) => {
+    const stage = root.querySelector('.featured-stage');
+    if (!stage) return;
+    stage.querySelector('.compare-open')?.remove();
+    const pair = comparison(item);
+    if (!pair) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'compare-open';
+    button.textContent = '↔  Before / After';
+    button.setAttribute('aria-haspopup','dialog');
+    button.onclick = () => showComparison(item, pair);
+    stage.append(button);
+  };
+})();

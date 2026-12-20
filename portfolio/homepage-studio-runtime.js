@@ -40,7 +40,7 @@ function applySectionOverrides(node,data={},key=''){
   }else if(key==='brands')text('.brand-strip-head span:first-child','eyebrow');
   else if(key==='featured_slider'){text('.special-head .kicker','eyebrow');heading('.special-head h2')}
   else if(key==='stacked_sliders'){text('.stack-slider-copy > span','eyebrow');heading('.stack-slider-copy h2')}
-  else if(key==='selected_work'){text('.section-head .kicker','eyebrow');heading('.section-head h2');text('.section-head>p','description');link('.work-library-tools > a','primaryLabel','primaryUrl')}
+  else if(key==='selected_work'){text('.section-head .kicker','eyebrow');heading('.section-head h2');text('.section-head>p','description');link('.work-library-tools > a, .work-view-actions > a','primaryLabel','primaryUrl')}
   else if(key==='creative_lab'){text('#creativeLabTeaserEyebrow','eyebrow');heading('#creativeLabTeaserTitle');text('#creativeLabTeaserSummary','description');link('#creativeLabTeaserCta','primaryLabel','primaryUrl')}
   else if(key==='editorial_modules'){text('.editorial-copy .kicker','eyebrow');heading('.editorial-copy h2');text('.editorial-copy>p','description');link('.editorial-actions a:nth-child(1)','primaryLabel','primaryUrl');link('.editorial-actions a:nth-child(2)','secondaryLabel','secondaryUrl')}
   else if(key==='amazon'){text('.amazon-intro .kicker','eyebrow');heading('.amazon-intro h2');text('.amazon-intro p','description')}

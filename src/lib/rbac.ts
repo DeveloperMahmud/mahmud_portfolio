@@ -10,7 +10,7 @@ const readScopes:Record<string,RegExp[]>={
     /^\/review-workspaces(?:\/|$)/,
     /^\/page-studio(?:\/|$)/,
     /^\/seo(?:\/|$)/,
-    /^\/operations\/(?:revisions|trash|previews|media\/maintenance)(?:\/|$)/
+    /^\/operations\/(?:revisions|trash|previews|media\/maintenance|media\/[^/]+\/impact)(?:\/|$)/
   ],
   WRITER:[/^\/ai-content(?:\/|$)/,/^\/(?:projects|content|brands)(?:\/|$)/],
   MODERATOR:[
@@ -43,7 +43,9 @@ function editorMayWrite(path:string){return editorWriteScopes.some(pattern=>patt
 export async function enforceAdminAccess(req:Request,res:Response,next:NextFunction){
   try{
     const session=res.locals.user as {sub?:string}|undefined;
-    const user=session?.sub?await db.user.findUnique({where:{id:session.sub},select:{id:true,role:true,active:true}}):null;
+    const user=!session?.sub?null:res.locals.currentUser?.id===session.sub
+      ?res.locals.currentUser
+      :await db.user.findUnique({where:{id:session.sub},select:{id:true,role:true,active:true}});
     if(!user?.active)return res.status(401).json({error:'This CMS account is unavailable.'});
     res.locals.currentUser=user;
     const path=req.path.toLowerCase();

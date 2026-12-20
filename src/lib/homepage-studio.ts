@@ -129,7 +129,9 @@ export function parseHomepageStudioState(value:unknown):HomepageStudioState{
   const fallback=defaultHomepageStudioState();
   const source=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
   const parsed=homepageStudioStateSchema.safeParse({...fallback,...source});
-  const state=parsed.success?parsed.data:fallback;if(!collectHomepageBlocks(state.draft).some(block=>block.type==='PROOF_STRIP')){const proof=defaultHomepageStudioLayout().blocks.find(block=>block.type==='PROOF_STRIP');const brands=state.draft.blocks.findIndex(block=>block.type==='HOME_SECTION'&&block.data.sectionKey==='brands');if(proof)state.draft.blocks.splice(brands<0?1:brands+1,0,proof)}if(!collectHomepageBlocks(state.draft).some(block=>block.type==='HOME_SECTION'&&block.data.sectionKey==='creative_lab')){const teaser=defaultHomepageStudioLayout().blocks.find(block=>block.type==='HOME_SECTION'&&block.data.sectionKey==='creative_lab'),work=state.draft.blocks.findIndex(block=>block.type==='HOME_SECTION'&&block.data.sectionKey==='selected_work');if(teaser)state.draft.blocks.splice(work<0?state.draft.blocks.length:work+1,0,teaser)}return state;
+  // A missing module in a saved layout is a deliberate editor choice.
+  // Defaults belong to new layouts, never to an existing draft or revision.
+  return parsed.success ? parsed.data : fallback;
 }
 
 export function collectHomepageBlocks(layout:HomepageStudioLayout){

@@ -1,0 +1,90 @@
+name: Quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Build and regression checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Prisma validate needs a syntactically valid URL. This job never connects to it.
+      DATABASE_URL: postgresql://quality:quality@127.0.0.1:5432/quality
+      NODE_ENV: test
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Type-check and build
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Run Node regression suite
+        run: node --test --test-concurrency=2 scripts/*.test.mjs
+
+      - name: Enforce performance budget
+        run: npm run test:performance-budget
+
+      - name: Run static smoke checks
+        run: npm run test:smoke:static
+
+  recovery:
+    name: PostgreSQL rehearsal (${{ matrix.suite }})
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [recovery, studio, creative-tools, menu]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: rehearsal
+          POSTGRES_PASSWORD: ephemeral
+          POSTGRES_DB: portfolio_rehearsal
+        ports:
+          - 127.0.0.1:55432:5432
+        options: >-
+          --health-cmd "pg_isready -U rehearsal -d portfolio_rehearsal"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://rehearsal:ephemeral@127.0.0.1:55432/portfolio_rehearsal
+      TEST_DATABASE_URL: postgresql://rehearsal:ephemeral@127.0.0.1:55432/portfolio_rehearsal
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run prisma:deploy
+      - run: node scripts/${{ matrix.suite }}-rehearsal.mjs

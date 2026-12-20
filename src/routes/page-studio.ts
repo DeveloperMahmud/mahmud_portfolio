@@ -126,16 +126,67 @@ router.patch('/pages/:id',async(req,res)=>{
   const merged={...existing,...req.body,status:existing.status,blocks:req.body.blocks??existing.blocks,scheduledAt:req.body.scheduledAt===undefined?(existing.scheduledAt?.toISOString()||null):req.body.scheduledAt,termIds:Array.isArray(req.body.termIds)?req.body.termIds:undefined};const parsed=basePageSchema.safeParse(merged);if(!parsed.success)return res.status(400).json({error:parsed.error.flatten()});
   try{const normalized=await normalizeInput(parsed.data,existing.id);const {termIds,status:_ignoredStatus,...data}=normalized;const page=await db.$transaction(async tx=>{const result=await tx.customPage.updateMany({where:{id:existing.id,updatedAt:expectedUpdatedAt},data:{...data,blocks:jsonValue(data.blocks),scheduledAt:data.scheduledAt?new Date(data.scheduledAt):null}});if(result.count!==1)throw new Error('EDIT_CONFLICT');if(Array.isArray(req.body.termIds)){await tx.pageTaxonomyAssignment.deleteMany({where:{pageId:existing.id}});if(termIds.length)await tx.pageTaxonomyAssignment.createMany({data:termIds.map(termId=>({pageId:existing.id,termId})),skipDuplicates:true})}return tx.customPage.findUniqueOrThrow({where:{id:existing.id}})});res.json({page});}catch(error){if(error instanceof Error&&error.message==='EDIT_CONFLICT')return res.status(409).json({error:'This page changed while you were saving. Reload it before trying again.',code:'EDIT_CONFLICT'});res.status(400).json({error:error instanceof Error?error.message:'Could not save page.'})}
 });
+const staleStudioEdit={code:'EDIT_CONFLICT',error:'This draft changed in another session. Reload and review the current version before continuing.'};
+async function commitPageChange(page:{id:string;updatedAt:Date;title:string}, data:Prisma.CustomPageUncheckedUpdateManyInput, actorId:string|undefined, action:'PUBLISH'|'UNPUBLISH'|'RESTORE', retentionCount?:number, restoredTerms?:string[]){
+  return db.$transaction(async tx=>{
+    const result=await tx.customPage.updateMany({where:{id:page.id,updatedAt:page.updatedAt,deletedAt:null},data});
+    if(!result.count)return null;
+    const termIds=(await tx.pageTaxonomyAssignment.findMany({where:{pageId:page.id},select:{termId:true}})).map(item=>item.termId);
+    if(action!=='UNPUBLISH')await createRevisionInTransaction(tx,'CUSTOM_PAGE',page.id,{...page,termIds},{
+      actorId,summary:action==='PUBLISH'?'Published Page Studio page':'Before revision restore',sourceAction:action,retentionCount
+    });
+    if(restoredTerms){
+      await tx.pageTaxonomyAssignment.deleteMany({where:{pageId:page.id}});
+      if(restoredTerms.length)await tx.pageTaxonomyAssignment.createMany({data:restoredTerms.map(termId=>({pageId:page.id,termId}))});
+    }
+    await tx.activityLog.create({data:{action,entity:'CUSTOM_PAGE',entityId:page.id,actorId,label:page.title}});
+    return tx.customPage.findUniqueOrThrow({where:{id:page.id},include:{taxonomy:{include:{term:true}}}});
+  });
+}
+
 router.post('/pages/:id/publish',async(req,res)=>{
-  const page=await db.customPage.findFirst({where:{id:req.params.id,deletedAt:null}});if(!page)return res.status(404).json({error:'Page not found.'});const blocks=studioBlocksSchema.parse(page.blocks);await validateEmbeds(blocks);const issues=await studioPublishIssues({title:page.title,seoTitle:page.seoTitle,seoDescription:page.seoDescription,templateKey:page.templateKey,blocks}),blocking=issues.filter(issue=>issue.severity==='ERROR');if(blocking.length)return res.status(422).json({error:'Publish preflight found required fixes.',issues});
+  const page=await db.customPage.findFirst({where:{id:req.params.id,deletedAt:null}});
+  if(!page)return res.status(404).json({error:'Page not found.'});
+  if(req.body?.expectedUpdatedAt!==page.updatedAt.toISOString())return res.status(409).json(staleStudioEdit);
+  const blocks=studioBlocksSchema.parse(page.blocks);
+  await validateEmbeds(blocks);
+  const issues=await studioPublishIssues({title:page.title,seoTitle:page.seoTitle,seoDescription:page.seoDescription,templateKey:page.templateKey,blocks});
+  if(issues.some(issue=>issue.severity==='ERROR'))return res.status(422).json({error:'Publish preflight found required fixes.',issues});
   const studioConfig=await config();
-  await createRevision('CUSTOM_PAGE',page.id,page,{actorId:actor(res),summary:'Published Page Studio page',sourceAction:'PUBLISH',retentionCount:studioConfig.maxRevisions});const now=new Date(),{publishedSnapshot:_previousSnapshot,...pageFields}=page,publishedSnapshot=jsonValue(JSON.parse(JSON.stringify({...pageFields,blocks,publishedPath:page.path,publishedAt:page.publishedAt||now,publicModifiedAt:now})));const updated=await db.customPage.update({where:{id:page.id},data:{status:'PUBLISHED',publishedPath:page.path,publishedSnapshot,publishedAt:page.publishedAt||now,publicModifiedAt:now}});await db.activityLog.create({data:{action:'PUBLISH',entity:'CUSTOM_PAGE',entityId:page.id,actorId:actor(res),label:page.title}});res.json({page:updated,url:updated.publishedPath,issues});
+  const now=new Date(),{publishedSnapshot:_previousSnapshot,...pageFields}=page;
+  const publishedSnapshot=jsonValue(JSON.parse(JSON.stringify({...pageFields,blocks,publishedPath:page.path,publishedAt:page.publishedAt||now,publicModifiedAt:now})));
+  const updated=await commitPageChange(page,{status:'PUBLISHED',publishedPath:page.path,publishedSnapshot,publishedAt:page.publishedAt||now,publicModifiedAt:now},actor(res),'PUBLISH',studioConfig.maxRevisions);
+  if(!updated)return res.status(409).json(staleStudioEdit);
+  res.json({page:updated,url:updated.publishedPath,issues});
 });
-router.post('/pages/:id/unpublish',async(req,res)=>{const page=await db.customPage.update({where:{id:req.params.id},data:{status:'DRAFT',publishedPath:null}});await db.activityLog.create({data:{action:'UNPUBLISH',entity:'CUSTOM_PAGE',entityId:page.id,actorId:actor(res),label:page.title}});res.json({page});});
+router.post('/pages/:id/unpublish',async(req,res)=>{
+  const page=await db.customPage.findFirst({where:{id:req.params.id,deletedAt:null}});
+  if(!page)return res.status(404).json({error:'Page not found.'});
+  if(req.body?.expectedUpdatedAt!==page.updatedAt.toISOString())return res.status(409).json(staleStudioEdit);
+  const updated=await commitPageChange(page,{status:'DRAFT',publishedPath:null},actor(res),'UNPUBLISH');
+  if(!updated)return res.status(409).json(staleStudioEdit);
+  res.json({page:updated});
+});
 router.post('/pages/:id/duplicate',async(req,res)=>{const source=await db.customPage.findFirst({where:{id:req.params.id,deletedAt:null},include:{taxonomy:true}});if(!source)return res.status(404).json({error:'Page not found.'});let slug=`${source.slug}-copy`,index=2;while(await db.customPage.findUnique({where:{slug}}))slug=`${source.slug}-copy-${index++}`;const rekey=(blocks:StudioBlock[]):StudioBlock[]=>blocks.map(block=>({...block,id:crypto.randomUUID(),children:rekey(block.children||[])}));const page=await db.customPage.create({data:{title:`${source.title} — Copy`,slug,path:`/pages/${slug}`,status:'DRAFT',visibility:source.visibility,templateKey:source.templateKey,blocks:jsonValue(rekey(cloneBlocks(source.blocks))),navbarPresetId:source.navbarPresetId,seoTitle:source.seoTitle,seoDescription:source.seoDescription,ogImage:source.ogImage,noIndex:true,noFollow:source.noFollow,includeSitemap:false,taxonomy:{create:source.taxonomy.map(x=>({term:{connect:{id:x.termId}}}))}}});res.status(201).json({page});});
 router.delete('/pages/:id',async(req,res)=>{const page=await db.customPage.update({where:{id:req.params.id},data:{deletedAt:new Date(),status:'ARCHIVED'}});await db.activityLog.create({data:{action:'TRASH',entity:'CUSTOM_PAGE',entityId:page.id,actorId:actor(res),label:page.title}});res.status(204).end();});
 router.get('/pages/:id/revisions',async(req,res)=>res.json({revisions:await db.contentRevision.findMany({where:{resourceType:'CUSTOM_PAGE',resourceId:req.params.id},orderBy:{revision:'desc'},take:50})}));
-router.post('/pages/:id/revisions/:revisionId/restore',async(req,res)=>{const [page,revision]=await Promise.all([db.customPage.findFirst({where:{id:req.params.id,deletedAt:null}}),db.contentRevision.findUnique({where:{id:req.params.revisionId}})]);if(!page||!revision||revision.resourceType!=='CUSTOM_PAGE'||revision.resourceId!==page.id)return res.status(404).json({error:'Page revision not found.'});await createRevision('CUSTOM_PAGE',page.id,page,{actorId:actor(res),summary:'Before revision restore',sourceAction:'RESTORE'});const snapshot=revision.snapshot as any;const blocks=studioBlocksSchema.parse(snapshot.blocks||[]);const restored=await db.customPage.update({where:{id:page.id},data:{title:snapshot.title||page.title,blocks:jsonValue(blocks),seoTitle:snapshot.seoTitle,seoDescription:snapshot.seoDescription,ogImage:snapshot.ogImage}});res.json({page:restored,notice:page.status==='PUBLISHED'?'Revision restored to the working draft. The current live snapshot remains unchanged until you publish again.':'Revision restored to the working draft.'});});
+router.post('/pages/:id/revisions/:revisionId/restore',async(req,res)=>{const [page,revision]=await Promise.all([db.customPage.findFirst({where:{id:req.params.id,deletedAt:null}}),db.contentRevision.findUnique({where:{id:req.params.revisionId}})]);if(!page||!revision||revision.resourceType!=='CUSTOM_PAGE'||revision.resourceId!==page.id)return res.status(404).json({error:'Page revision not found.'});
+  if(req.body?.expectedUpdatedAt!==page.updatedAt.toISOString())return res.status(409).json(staleStudioEdit);
+  const snapshot=revision.snapshot as Record<string,unknown>;
+  const parsed=basePageSchema.safeParse({...page,scheduledAt:page.scheduledAt?.toISOString()??null,...snapshot});
+  if(!parsed.success)return res.status(422).json({error:'This revision is not a valid page draft.'});
+  let restored;
+  try{
+    const {termIds,status:_status,blocks,scheduledAt,...fields}=await normalizeInput(parsed.data,page.id);
+    restored=await commitPageChange(page,{...fields,blocks:jsonValue(blocks),scheduledAt:scheduledAt?new Date(scheduledAt):null},
+      actor(res),'RESTORE',undefined,Array.isArray(snapshot.termIds)?termIds:undefined);
+  }catch(error){
+    if(error instanceof Prisma.PrismaClientKnownRequestError && ['P2002','P2003'].includes(error.code))
+      return res.status(409).json({error:'A URL or resource in this revision is no longer available. No changes were saved.'});
+    return res.status(422).json({error:'Review the revision content and linked resources before restoring.'});
+  }
+  if(!restored)return res.status(409).json(staleStudioEdit);
+  res.json({page:restored,notice:page.status==='PUBLISHED'?'Revision restored to the working draft. The current live snapshot remains unchanged until you publish again.':'Revision restored to the working draft.'});});
 
 const namedBlocksSchema=z.object({name:z.string().min(1).max(120),slug:z.string().optional(),description:z.string().max(500).nullable().optional(),category:z.string().max(60).default('CONTENT'),mode:z.enum(['GLOBAL','COPY']).default('GLOBAL'),block:studioBlockSchema});
 router.post('/reusable-blocks',adminOnly,async(req,res)=>{const p=namedBlocksSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:p.error.flatten()});const slug=p.data.slug?slugify(p.data.slug):slugify(p.data.name);const row=await db.reusableBlock.create({data:{...p.data,slug,block:jsonValue(p.data.block)}});res.status(201).json({reusableBlock:row});});
@@ -184,21 +235,53 @@ async function navigationUsage(id:string){
   return (await menuReferences())(preset);
 }
 async function navigationRecord(id:string){return db.navigationPreset.findFirst({where:{id,deletedAt:null}})}
+// Serialize assignment transfers with saves and restores. Recheck after the lock,
+// because an earlier transaction may have reassigned this menu in the meantime.
+const staleMenu={code:'EDIT_CONFLICT',error:'Menu changed in another session. Copy any unsaved edits, then refresh the menu before trying again.'};
+async function lockMenu(tx:Prisma.TransactionClient,id:string,expected:unknown){
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(723841) IS NULL AS locked`;
+  const row=await tx.navigationPreset.findFirst({where:{id,deletedAt:null}});
+  return row && typeof expected==='string' && row.updatedAt.toISOString()===expected ? row : null;
+}
+
+async function reviseMenu(id:string,expected:unknown,data:Prisma.NavigationPresetUncheckedUpdateInput,actorId:string|undefined,summary:string,sourceAction:string){
+  return db.$transaction(async tx=>{
+    const current=await lockMenu(tx,id,expected);
+    if(!current)return null;
+    await createRevisionInTransaction(tx,NAVIGATION_REVISION,id,current,{actorId,summary,sourceAction});
+    return tx.navigationPreset.update({where:{id},data});
+  });
+}
 router.get('/navigation',adminOnly,async(_req,res)=>{const presets=await db.navigationPreset.findMany({where:{deletedAt:null},orderBy:[{isGlobal:'desc'},{name:'asc'}]});const usage=await menuReferences();res.json({presets:presets.map(preset=>({...preset,usage:usage(preset)}))})});
 router.post('/navigation',adminOnly,async(req,res)=>{const p=navigationPresetSchema.safeParse(req.body);if(!p.success)return res.status(400).json({error:p.error.flatten()});try{const {slug,...data}=p.data,preset=await db.navigationPreset.create({data:{...data,slug:slugify(slug||data.name)||crypto.randomUUID(),items:jsonValue(data.items),styles:jsonValue(data.styles),status:'DRAFT'}});await db.activityLog.create({data:{action:'CREATE',entity:NAVIGATION_REVISION,entityId:preset.id,actorId:actor(res),label:preset.name}});res.status(201).json({preset,usage:await navigationUsage(preset.id)})}catch(error){if(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002')return res.status(409).json({error:'A menu set with that name or slug already exists.'});throw error}});
-router.patch('/navigation/:id',adminOnly,async(req,res)=>{const current=await navigationRecord(req.params.id);if(!current)return res.status(404).json({error:'Menu set not found.'});const merged={name:current.name,slug:current.slug,description:current.description,isGlobal:current.isGlobal,enabled:current.enabled,items:current.items,styles:current.styles,...req.body},p=navigationPresetSchema.safeParse(merged);if(!p.success)return res.status(400).json({error:p.error.flatten()});await createRevision(NAVIGATION_REVISION,current.id,current,{actorId:actor(res),summary:'Menu set draft saved',sourceAction:'SAVE'});const {items,styles,slug,...fields}=p.data;const preset=await db.navigationPreset.update({where:{id:current.id},data:{...fields,slug:slugify(slug||fields.name),items:jsonValue(items),styles:jsonValue(styles)}});res.json({preset,usage:await navigationUsage(preset.id)})});
+router.patch('/navigation/:id',adminOnly,async(req,res)=>{const current=await navigationRecord(req.params.id);if(!current)return res.status(404).json({error:'Menu set not found.'});const {expectedUpdatedAt,...changes}=req.body||{};
+  if(expectedUpdatedAt!==current.updatedAt.toISOString())return res.status(409).json(staleMenu);
+  const merged={name:current.name,slug:current.slug,description:current.description,isGlobal:current.isGlobal,enabled:current.enabled,items:current.items,styles:current.styles,...changes},p=navigationPresetSchema.safeParse(merged);if(!p.success)return res.status(400).json({error:p.error.flatten()});
+  const {items,styles,slug,...fields}=p.data;
+  const preset=await reviseMenu(current.id,expectedUpdatedAt,{...fields,slug:slugify(slug||fields.name),items:jsonValue(items),styles:jsonValue(styles)},actor(res),'Menu set draft saved','SAVE');
+  if(!preset)return res.status(409).json(staleMenu);
+  res.json({preset,usage:await navigationUsage(preset.id)})});
 router.post('/navigation/:id/publish',adminOnly,async(req,res)=>{const current=await navigationRecord(req.params.id);if(!current)return res.status(404).json({error:'Menu set not found.'});const parsed=menuDraft(current);if(!parsed.success)return res.status(422).json({error:'Resolve menu validation errors before publishing.',issues:parsed.error.flatten()});if(!parsed.data.items.some(item=>item.enabled))return res.status(422).json({error:'Enable at least one link before publishing.'});const now=new Date(),requested=new Set(parsed.data.styles.locations),snapshot={...parsed.data,id:current.id,slug:current.slug,publishedAt:(current.publishedAt||now).toISOString(),publicModifiedAt:now.toISOString()};const preset=await db.$transaction(async tx=>{
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(723841) IS NULL AS locked`;
+    if(req.body?.expectedUpdatedAt!==current.updatedAt.toISOString()||!await lockMenu(tx,current.id,req.body.expectedUpdatedAt))return null;
     const others=await tx.navigationPreset.findMany({where:{id:{not:current.id},deletedAt:null,status:'PUBLISHED'}});
-    for(const other of others){const published=publicMenuSet(other.publishedSnapshot),draft=menuDraft(other);if(!published&&!draft.success)continue;const oldLocations=published?.styles.locations||[],nextLocations=oldLocations.filter(location=>!requested.has(location));const losesGlobal=parsed.data.isGlobal&&Boolean(published?.isGlobal||other.isGlobal);if(nextLocations.length===oldLocations.length&&!losesGlobal)continue;const nextPublished=published?{...published,isGlobal:losesGlobal?false:published.isGlobal,styles:{...published.styles,locations:nextLocations}}:other.publishedSnapshot;const nextStyles=draft.success?{...draft.data.styles,locations:draft.data.styles.locations.filter(location=>!requested.has(location))}:other.styles;await tx.navigationPreset.update({where:{id:other.id},data:{isGlobal:losesGlobal?false:other.isGlobal,styles:jsonValue(nextStyles),publishedSnapshot:jsonValue(nextPublished)}})}
+    for(const other of others){const published=publicMenuSet(other.publishedSnapshot),draft=menuDraft(other);if(!published&&!draft.success)continue;const oldLocations=published?.styles.locations||[],nextLocations=oldLocations.filter(location=>!requested.has(location));const losesGlobal=parsed.data.isGlobal&&Boolean(published?.isGlobal||other.isGlobal);if(nextLocations.length===oldLocations.length&&!losesGlobal)continue;const nextPublished=published?{...published,isGlobal:losesGlobal?false:published.isGlobal,styles:{...published.styles,locations:nextLocations}}:other.publishedSnapshot;const nextStyles=draft.success?{...draft.data.styles,locations:draft.data.styles.locations.filter(location=>!requested.has(location))}:other.styles;await createRevisionInTransaction(tx,NAVIGATION_REVISION,other.id,other,{actorId:actor(res),summary:'Before reassignment to '+current.name,sourceAction:'REASSIGN'});
+      await tx.navigationPreset.update({where:{id:other.id},data:{publicModifiedAt:now,isGlobal:losesGlobal?false:other.isGlobal,styles:jsonValue(nextStyles),publishedSnapshot:jsonValue(nextPublished)}})}
     await createRevisionInTransaction(tx,NAVIGATION_REVISION,current.id,current,{actorId:actor(res),summary:'Menu set published',sourceAction:'PUBLISH'});
     return tx.navigationPreset.update({where:{id:current.id},data:{status:'PUBLISHED',publishedSnapshot:jsonValue(snapshot),publishedAt:current.publishedAt||now,publicModifiedAt:now}})
-  });await db.activityLog.create({data:{action:'PUBLISH',entity:NAVIGATION_REVISION,entityId:preset.id,actorId:actor(res),label:preset.name}});res.json({preset,menuSet:publicMenuSet(preset.publishedSnapshot),usage:await navigationUsage(preset.id)})});
+  });if(!preset)return res.status(409).json(staleMenu);
+  await db.activityLog.create({data:{action:'PUBLISH',entity:NAVIGATION_REVISION,entityId:preset.id,actorId:actor(res),label:preset.name}});res.json({preset,menuSet:publicMenuSet(preset.publishedSnapshot),usage:await navigationUsage(preset.id)})});
 router.get('/navigation/:id/usage',adminOnly,async(req,res)=>{if(!await navigationRecord(req.params.id))return res.status(404).json({error:'Menu set not found.'});res.json({usage:await navigationUsage(req.params.id)})});
 router.get('/navigation/:id/revisions',adminOnly,async(req,res)=>{if(!await navigationRecord(req.params.id))return res.status(404).json({error:'Menu set not found.'});res.json({revisions:await db.contentRevision.findMany({where:{resourceType:NAVIGATION_REVISION,resourceId:req.params.id},orderBy:{revision:'desc'},take:50,select:{id:true,revision:true,summary:true,sourceAction:true,actorId:true,createdAt:true}})})});
 router.get('/navigation/:id/revisions/:revisionId',adminOnly,async(req,res)=>{const revision=await db.contentRevision.findFirst({where:{id:req.params.revisionId,resourceType:NAVIGATION_REVISION,resourceId:req.params.id}});if(!revision)return res.status(404).json({error:'Menu revision not found.'});res.json({revision})});
-router.post('/navigation/:id/revisions/:revisionId/restore',adminOnly,async(req,res)=>{const [current,revision]=await Promise.all([navigationRecord(req.params.id),db.contentRevision.findFirst({where:{id:req.params.revisionId,resourceType:NAVIGATION_REVISION,resourceId:req.params.id}})]);if(!current||!revision)return res.status(404).json({error:'Menu revision not found.'});const snapshot=menuDraft(revision.snapshot);if(!snapshot.success)return res.status(422).json({error:'This revision cannot be restored because its menu data is invalid.'});await createRevision(NAVIGATION_REVISION,current.id,current,{actorId:actor(res),summary:`Before restoring revision ${revision.revision}`,sourceAction:'RESTORE'});const {items,styles,slug,...fields}=snapshot.data,preset=await db.navigationPreset.update({where:{id:current.id},data:{...fields,slug:slugify(slug||fields.name),items:jsonValue(items),styles:jsonValue(styles)}});res.json({preset,notice:current.status==='PUBLISHED'?'Revision restored to the working draft. The live menu stays unchanged until you publish again.':'Revision restored to the working draft.'})});
-router.delete('/navigation/:id',adminOnly,async(req,res)=>{const preset=await navigationRecord(req.params.id);if(!preset)return res.status(404).json({error:'Menu set not found.'});const usage=await navigationUsage(preset.id);if(!usage.canDelete)return res.status(409).json({error:'Remove this menu set from every location, page and widget before deleting it.',usage});await createRevision(NAVIGATION_REVISION,preset.id,preset,{actorId:actor(res),summary:'Menu set moved to trash',sourceAction:'DELETE'});await db.navigationPreset.update({where:{id:preset.id},data:{enabled:false,isGlobal:false,deletedAt:new Date()}});res.status(204).end()});
+router.post('/navigation/:id/revisions/:revisionId/restore',adminOnly,async(req,res)=>{const [current,revision]=await Promise.all([navigationRecord(req.params.id),db.contentRevision.findFirst({where:{id:req.params.revisionId,resourceType:NAVIGATION_REVISION,resourceId:req.params.id}})]);if(!current||!revision)return res.status(404).json({error:'Menu revision not found.'});const snapshot=menuDraft(revision.snapshot);if(!snapshot.success)return res.status(422).json({error:'This revision cannot be restored because its menu data is invalid.'});
+  const {items,styles,slug,...fields}=snapshot.data;
+  const preset=await reviseMenu(current.id,req.body?.expectedUpdatedAt,{...fields,slug:slugify(slug||fields.name),items:jsonValue(items),styles:jsonValue(styles)},actor(res),'Before restoring revision '+revision.revision,'RESTORE');
+  if(!preset)return res.status(409).json(staleMenu);
+  res.json({preset,notice:current.status==='PUBLISHED'?'Revision restored to the working draft. The live menu stays unchanged until you publish again.':'Revision restored to the working draft.'})});
+router.delete('/navigation/:id',adminOnly,async(req,res)=>{const preset=await navigationRecord(req.params.id);if(!preset)return res.status(404).json({error:'Menu set not found.'});const usage=await navigationUsage(preset.id);if(!usage.canDelete)return res.status(409).json({error:'Remove this menu set from every location, page and widget before deleting it.',usage});
+  const removed=await reviseMenu(preset.id,req.body?.expectedUpdatedAt,{enabled:false,isGlobal:false,deletedAt:new Date()},actor(res),'Menu set moved to trash','DELETE');
+  if(!removed)return res.status(409).json(staleMenu);
+  res.status(204).end()});
 
 const embedSchema=z.object({name:z.string().min(1).max(120),origin:z.string().url(),enabled:z.boolean().default(true),allowIframe:z.boolean().default(true),allowRemoteJson:z.boolean().default(false)});
 function normalizeEmbedOrigin(value:string){const url=new URL(value);if(url.protocol!=='https:')throw new Error('Trusted embed origins must use HTTPS.');return url.origin}
@@ -271,18 +354,24 @@ router.post('/homepage-studio/publish',async(req,res)=>{
     const issues=await studioPublishIssues({homepage:true,blocks:collectHomepageBlocks(layout) as unknown as StudioBlock[]}),blocking=issues.filter(issue=>issue.severity==='ERROR');
     if(blocking.length)return res.status(422).json({error:'Homepage publish preflight found required fixes.',issues});
     const studioConfig=await config();
-    await createRevision('HOMEPAGE_STUDIO',row.id,current,{actorId:actor(res),summary:'Published Homepage Studio layout',sourceAction:'PUBLISH',retentionCount:studioConfig.maxRevisions});
     const now=new Date().toISOString(),next={live:true,draft:layout,published:layout,updatedAt:now,publishedAt:now};
-    const result=await db.homepageSection.updateMany({where:{id:row.id,updatedAt:row.updatedAt},data:{config:jsonValue(next)}});
-    if(result.count!==1)return res.status(409).json({error:'The homepage changed while publishing. Reload before trying again.',code:'EDIT_CONFLICT'});
-    await db.activityLog.create({data:{action:'PUBLISH',entity:'HOMEPAGE_STUDIO',entityId:row.id,actorId:actor(res),label:'Homepage Studio layout published'}});
+    const saved=await db.$transaction(async tx=>{
+      const result=await tx.homepageSection.updateMany({where:{id:row.id,updatedAt:row.updatedAt},data:{config:jsonValue(next)}});
+      if(!result.count)return false;
+      await createRevisionInTransaction(tx,'HOMEPAGE_STUDIO',row.id,current,{actorId:actor(res),summary:'Published Homepage Studio layout',sourceAction:'PUBLISH',retentionCount:studioConfig.maxRevisions});
+      await tx.activityLog.create({data:{action:'PUBLISH',entity:'HOMEPAGE_STUDIO',entityId:row.id,actorId:actor(res),label:'Homepage Studio layout published'}});
+      return true;
+    });
+    if(!saved)return res.status(409).json(staleStudioEdit);
     res.json({state:next,issues});
   }catch(error){res.status(400).json({error:error instanceof Error?error.message:'Could not publish Homepage Studio.'})}
 });
 
-router.post('/homepage-studio/disable',async(_req,res)=>{
+router.post('/homepage-studio/disable',async(req,res)=>{
   const row=await homepageStudioRow(),current=parseHomepageStudioState(row.config),next={...current,live:false,updatedAt:new Date().toISOString()};
-  await db.homepageSection.update({where:{id:row.id},data:{config:jsonValue(next)}});
+  if(req.body?.expectedUpdatedAt!==current.updatedAt)return res.status(409).json(staleStudioEdit);
+  const result=await db.homepageSection.updateMany({where:{id:row.id,updatedAt:row.updatedAt},data:{config:jsonValue(next)}});
+  if(!result.count)return res.status(409).json(staleStudioEdit);
   await db.activityLog.create({data:{action:'UNPUBLISH',entity:'HOMEPAGE_STUDIO',entityId:row.id,actorId:actor(res),label:'Homepage Studio layout disabled'}});
   res.json({state:next});
 });
@@ -295,8 +384,15 @@ router.get('/homepage-studio/revisions',async(_req,res)=>{
 router.post('/homepage-studio/revisions/:revisionId/restore',async(req,res)=>{
   const [row,revision]=await Promise.all([homepageStudioRow(),db.contentRevision.findUnique({where:{id:req.params.revisionId}})]);
   if(!revision||revision.resourceType!=='HOMEPAGE_STUDIO'||revision.resourceId!==row.id)return res.status(404).json({error:'Homepage Studio revision not found.'});
-  const current=parseHomepageStudioState(row.config),snapshot=parseHomepageStudioState(revision.snapshot),next={...current,draft:snapshot.published||snapshot.draft,updatedAt:new Date().toISOString()};
-  await db.homepageSection.update({where:{id:row.id},data:{config:jsonValue(next)}});
+  const current=parseHomepageStudioState(row.config),snapshot=parseHomepageStudioState(revision.snapshot),next={...current,draft:revision.sourceAction==='RESTORE'?snapshot.draft:snapshot.published||snapshot.draft,updatedAt:new Date().toISOString()};
+  if(req.body?.expectedUpdatedAt!==current.updatedAt)return res.status(409).json(staleStudioEdit);
+  const saved=await db.$transaction(async tx=>{
+    const result=await tx.homepageSection.updateMany({where:{id:row.id,updatedAt:row.updatedAt},data:{config:jsonValue(next)}});
+    if(!result.count)return false;
+    await createRevisionInTransaction(tx,'HOMEPAGE_STUDIO',row.id,current,{actorId:actor(res),summary:'Before homepage revision restore',sourceAction:'RESTORE'});
+    return true;
+  });
+  if(!saved)return res.status(409).json(staleStudioEdit);
   res.json({state:next,notice:'Revision restored to draft. Publish when the preview is ready.'});
 });
 

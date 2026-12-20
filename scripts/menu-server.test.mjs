@@ -8,12 +8,13 @@ test('Menu drafts, assignments, published snapshots and history stay separate',a
   t.after(register());
   const records=[],revisions=[],pages=[];
   const db={
+    user:{findUnique:async()=>({active:true,role,updatedAt:new Date(0)})},
     siteSettings:{findFirst:async()=>({pageStudioConfig:{cmsEnabled:true}})},
     navigationPreset:{
       findMany:async({where})=>records.filter(r=>!r.deletedAt&&(!where.status||where.status===r.status)&&where.id?.not!==r.id),
       findFirst:async({where})=>records.find(r=>r.id===where.id&&!r.deletedAt),
-      create:async({data})=>{const row={...data,id:'menu'+records.length};records.push(row);return row},
-      update:async({where,data})=>{const index=records.findIndex(r=>r.id===where.id);return records[index]={...records[index],...data}}
+      create:async({data})=>{const row={...data,updatedAt:new Date(1),id:'menu'+records.length};records.push(row);return row},
+      update:async({where,data})=>{const index=records.findIndex(r=>r.id===where.id);return records[index]={...records[index],...data,updatedAt:new Date(+records[index].updatedAt+1)}}
     },
     customPage:{findMany:async()=>pages},homepageSection:{findUnique:async()=>null},reusableBlock:{findMany:async()=>[]},
     contentRevision:{
@@ -45,7 +46,9 @@ test('Menu drafts, assignments, published snapshots and history stay separate',a
   const server=app.listen(0,'127.0.0.1');
   await once(server,'listening');
   t.after(()=>{server.closeAllConnections();server.close();delete globalThis.portfolioPrisma});
-  const request=async(path='',method='GET',body)=>fetch('http://127.0.0.1:'+server.address().port+'/navigation'+path,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+  const request=async(path='',method='GET',body)=>{
+    if(path && method!=='GET')body={expectedUpdatedAt:records.find(row=>row.id===path.split('/')[1])?.updatedAt,...body};
+    return fetch('http://127.0.0.1:'+server.address().port+'/navigation'+path,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});};
   const initial={name:'Main',styles:{locations:['HOME']},items:[{id:'a',label:'Home',url:'/',children:[{id:'b',label:'Work',url:'/work.html'}]},{id:'c',label:'Hidden',url:'/hire',enabled:false}]};
   role=null;assert.equal((await request()).status,401);
   role='EDITOR';assert.equal((await request('','POST',initial)).status,403);
@@ -56,6 +59,7 @@ test('Menu drafts, assignments, published snapshots and history stay separate',a
   assert.equal((await request('','POST',initial)).status,201);
   assert.equal(publicMenuSet(records[0].publishedSnapshot),null);
   assert.equal((await request('/menu0/publish','POST')).status,200);
+  assert.equal((await request('/menu0/publish','POST',{expectedUpdatedAt:new Date(1)})).status,409);
   const live=()=>publicMenuSet(records[0].publishedSnapshot);
   assert.equal(live().items.length,1);
   assert.equal(live().items[0].children[0].label,'Work');

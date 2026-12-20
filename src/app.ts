@@ -28,7 +28,7 @@ import { captureIncident } from './lib/monitoring.js';
 import { validateEnvironment } from './lib/env.js';
 import { featureEnabled } from './lib/feature-flags.js';
 import { requireAuth } from './lib/auth.js';
-import { readSession } from './lib/auth.js';
+import { readSession, sessionMatchesAccount } from './lib/auth.js';
 import { enforceAdminAccess } from './lib/rbac.js';
 import { readAdminSecurity } from './lib/admin-security.js';
 import { publishedCreativeTool } from './lib/creative-tools.js';
@@ -65,13 +65,34 @@ app.get('/sitemap.xml',async(_req,res)=>{
   res.type('application/xml').send(xml);
 });
 app.use('/api/auth',auth);app.use('/api/public/reviews',publicReviews);app.use('/api/public',publicRoutes);app.use('/api/analytics',publicAnalytics);app.use('/api/admin/creative-tools',creativeToolsAdmin);app.use('/api/admin/review-workspaces',reviewWorkspaces);app.use('/api/admin',admin);app.use('/api/admin/analytics',adminAnalytics);app.use('/api/admin/seo',rateLimit({windowMs:15*60*1000,limit:120,standardHeaders:'draft-8',legacyHeaders:false}),seo);app.use('/api/admin/maintenance',maintenance);app.use('/api/admin/operations',operations);app.use('/api/admin/page-studio',rateLimit({windowMs:15*60*1000,limit:240,standardHeaders:'draft-8',legacyHeaders:false}),pageStudio);app.use('/api/public/page-studio',pageStudioPublic);app.use('/api',content);
-app.use(async(req,res,next)=>{if(req.method!=='GET'||(req.path.includes('.')&&req.path!=='/admin.html'))return next();try{const config=await readAdminSecurity();if(req.path===config.adminPath){res.set('Cache-Control','private, no-store');return res.sendFile(path.join(frontend,'admin.html'))}if(req.path==='/admin.html'&&config.hideCanonicalAdmin&&!readSession(req))return res.status(404).sendFile(path.join(frontend,'404.html'));next()}catch{next()}});
+app.use(async(req,res,next)=>{
+  if(req.method!=='GET'||(req.path.includes('.')&&req.path!=='/admin.html'))return next();
+  try{
+    const config=await readAdminSecurity();
+    if(req.path===config.adminPath){
+      res.set('Cache-Control','private, no-store');
+      return res.sendFile(path.join(frontend,'admin.html'));
+    }
+    if(req.path==='/admin.html'&&config.hideCanonicalAdmin){
+      res.set('Cache-Control','private, no-store');
+      const session=readSession(req);
+      const account=session&&await db.user.findUnique({where:{id:session.sub},select:{active:true,updatedAt:true}});
+      if(!session||!sessionMatchesAccount(session,account))return res.status(404).sendFile(path.join(frontend,'404.html'));
+    }
+    next();
+  }catch(error){
+    if(req.path==='/admin.html')return next(error);
+    next();
+  }
+});
 app.get('/share/:token',(_req,res)=>res.set({'X-Robots-Tag':'noindex,nofollow,noarchive','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}).sendFile(path.join(frontend,'share.html')));
 app.get('/client-portal-admin.html',(_req,res)=>res.set({'X-Robots-Tag':'noindex,nofollow,noarchive','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer'}).sendFile(path.join(frontend,'client-portal-admin.html')));
 app.get('/creative-review.html',(_req,res)=>res.set({'X-Robots-Tag':'noindex,nofollow,noarchive','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}).sendFile(path.join(frontend,'creative-review.html')));
 app.get('/preview/:token',(_req,res)=>res.set({'X-Robots-Tag':'noindex,nofollow,noarchive','Cache-Control':'private, no-store'}).sendFile(path.join(frontend,'preview.html')));
 app.use(async(req,res,next)=>{if(req.path.startsWith('/api/')||['/robots.txt','/sitemap.xml','/health'].includes(req.path))return next();try{const rule=await db.redirectRule.findUnique({where:{sourcePath:req.path}});if(rule?.enabled){void db.redirectRule.update({where:{id:rule.id},data:{hitCount:{increment:1}}}).catch(()=>{});return res.redirect(rule.statusCode,rule.destination)}}catch{}next()});
-async function staticSeo(file:string,input:{title:string;description:string;route:string}){const ctx=await seoContext();let html=await fs.readFile(path.join(frontend,file),'utf8');const title=input.route==='/'&&ctx.settings?.defaultTitle?ctx.settings.defaultTitle:input.title,description=input.route==='/'&&ctx.settings?.defaultDescription?ctx.settings.defaultDescription:input.description,image=absolute(ctx.settings?.defaultOgImage,ctx.origin);const graph=[{"@type":"WebSite","@id":ctx.websiteId,url:`${ctx.origin}/`,name:ctx.settings?.siteName||'Mahmudul Hassan',inLanguage:ctx.settings?.siteLanguage||'en',publisher:{"@id":ctx.personId}},{"@type":"Person","@id":ctx.personId,name:ctx.entity?.publicName||'Mahmudul Hassan',alternateName:ctx.entity?.alternateName||undefined,jobTitle:ctx.entity?.professionalTitle||undefined,description:ctx.entity?.shortBio||undefined,image:absolute(ctx.entity?.portrait,ctx.origin)||undefined,url:absolute(ctx.entity?.profilePath||'/#about',ctx.origin),sameAs:ctx.entity?.socialProfiles||[]}];return replaceHead(html,metadataHtml({title,description,canonical:`${ctx.origin}${input.route}`,image,twitterCard:ctx.settings?.twitterCard,verification:{google:ctx.settings?.googleVerification||process.env.GOOGLE_SITE_VERIFICATION,bing:ctx.settings?.bingVerification||process.env.BING_SITE_VERIFICATION},jsonLd:[{"@context":"https://schema.org","@graph":graph}]}))}
+async function staticSeo(file:string,input:{title:string;description:string;route:string}){const ctx=await seoContext();let html=await fs.readFile(path.join(frontend,file),'utf8');const title=input.route==='/'&&ctx.settings?.defaultTitle?ctx.settings.defaultTitle:input.title,description=input.route==='/'&&ctx.settings?.defaultDescription?ctx.settings.defaultDescription:input.description,configuredImage=absolute(ctx.settings?.defaultOgImage?.trim(),ctx.origin);
+  const image=/^https?:\/\//i.test(configuredImage)?configuredImage:absolute('/assets/portfolio-share.jpg',ctx.origin);
+  const graph=[{"@type":"WebSite","@id":ctx.websiteId,url:`${ctx.origin}/`,name:ctx.settings?.siteName||'Mahmudul Hassan',inLanguage:ctx.settings?.siteLanguage||'en',publisher:{"@id":ctx.personId}},{"@type":"Person","@id":ctx.personId,name:ctx.entity?.publicName||'Mahmudul Hassan',alternateName:ctx.entity?.alternateName||undefined,jobTitle:ctx.entity?.professionalTitle||undefined,description:ctx.entity?.shortBio||undefined,image:absolute(ctx.entity?.portrait,ctx.origin)||undefined,url:absolute(ctx.entity?.profilePath||'/#about',ctx.origin),sameAs:ctx.entity?.socialProfiles||[]}];return replaceHead(html,metadataHtml({title,description,canonical:`${ctx.origin}${input.route}`,image,twitterCard:ctx.settings?.twitterCard,verification:{google:ctx.settings?.googleVerification||process.env.GOOGLE_SITE_VERIFICATION,bing:ctx.settings?.bingVerification||process.env.BING_SITE_VERIFICATION},jsonLd:[{"@context":"https://schema.org","@graph":graph}]}))}
 app.get('/',async(_req,res,next)=>{try{res.type('html').send(await staticSeo('index.html',{title:'Mahmudul Hassan — Visual Designer & Art Director',description:'Portfolio of Mahmudul Hassan, a visual and e-commerce designer specializing in Amazon creative, branding and digital experiences.',route:'/'}))}catch(e){next(e)}});
 app.get('/work.html',async(_req,res,next)=>{try{res.type('html').send(await staticSeo('work.html',{title:'Selected Work — Mahmudul Hassan',description:'Browse selected branding, e-commerce, Amazon, digital and motion design projects by Mahmudul Hassan.',route:'/work.html'}))}catch(e){next(e)}});
 app.get('/blog.html',async(req,res,next)=>{if(typeof req.query.slug==='string')return res.redirect(301,`/journal/${encodeURIComponent(req.query.slug)}`);try{res.type('html').send(await staticSeo('blog.html',{title:'Journal — Mahmudul Hassan',description:'Articles on design, Amazon creative, visual communication and the thinking behind the work.',route:'/blog.html'}))}catch(e){next(e)}});

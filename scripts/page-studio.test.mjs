@@ -52,7 +52,8 @@ test('custom pages keep analytics, SEO, backup and media maintenance coverage',(
   assert.match(html,/\/analytics\.js/);
   assert.match(app,/publicStudioEnabled/);
   assert.match(operations,/customPages/);
-  assert.match(operations,/publishedSnapshot:row\.publishedSnapshot/);
+  assert.match(operations,/applyMediaPlan\(tx,plan\)/);
+  assert.match(read('src/lib/media-bulk-refs.ts'),/customPage:.*blocks ogImage publishedSnapshot/);
 });
 
 test('publish waits for the newest draft save to succeed',()=>{

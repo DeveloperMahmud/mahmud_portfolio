@@ -351,10 +351,13 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
   await expect(page.locator('#faq details[open] p')).toBeVisible();
   await page.locator('#faq').screenshot({path:info.outputPath('faq.png')});
   await page.evaluate(()=>window.HomepageStudioRuntime.applyLayout({preview:true,layout:{blocks:[
-    {id:'work',type:'HOME_SECTION',data:{sectionKey:'selected_work',primaryLabel:'Browse all',primaryUrl:'/work.html'}},
+    {id:'work',type:'HOME_SECTION',data:{sectionKey:'selected_work',primaryLabel:'Browse all',primaryUrl:'/work.html?from=selected'}},
     {id:'faq',type:'HOME_SECTION',data:{sectionKey:'faq',description:'Ask a question.'}}
   ]}}));
-  await expect(page.locator('#work .work-library-tools > a')).toHaveText('Browse all');
+  const archive=page.locator('#work .work-view-actions > a');
+  await expect(archive).toHaveText('Browse all');
+  await expect(archive).toHaveAttribute('href','/work.html?from=selected');
+  await page.locator('#work .work-library-tools').screenshot({path:info.outputPath('archive.png')});
   await expect(page.locator('#faq .section-head a')).toHaveAttribute('href','#contact');
   expect(errors).toEqual([]);
 });
@@ -711,4 +714,104 @@ test('About and Skills land below the header from Work and after layout shifts',
   await navigate('about');
   await page.mouse.wheel(0,480);
   await expect.poll(()=>page.locator('#about .section-head').evaluate(el=>el.getBoundingClientRect().top)).toBeLessThan(0);
+});
+test('homepage spotlight comparison and service quote',async({page,baseURL},info)=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const projects=rows.map((row,i)=>({...row,featured:true,projectBlocks:[
+    {type:'BEFORE_AFTER',enabled:false,data:{beforeUrl:'/a',afterUrl:'/b'}},
+    {type:'BEFORE_AFTER',data:{beforeUrl:row.coverImage,after:{url:rows[1].coverImage}}}
+  ]}));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects,settings:{availability:true,availabilityLabel:'Open for commissions',sliderConfig:{autoplay:false}},brands:[],testimonials:[]}});
+    if(url.pathname==='/')return route.fulfill({path:'portfolio/index.html'});
+    return route.continue();
+  });
+  await page.goto('/');
+  await expect(page.locator('.hero-availability')).toBeVisible();
+  await page.screenshot({path:info.outputPath('hero.png')});
+  const open=page.locator('.compare-open');
+  await open.scrollIntoViewIfNeeded();
+  await page.locator('#featuredSlider').screenshot({path:info.outputPath('spotlight.png')});
+  await open.click({timeout:6000});
+  const range=page.locator('.compare-canvas input');
+  await range.press('ArrowRight');
+  await expect(range).toHaveValue('51');
+  await expect.poll(()=>page.locator('.compare-canvas img').evaluateAll(images=>images.every(image=>image.naturalWidth>0))).toBe(true);
+  await page.screenshot({path:info.outputPath('compare.png')});
+  await page.keyboard.press('Escape');
+  await expect(range).toHaveCount(0);
+  await page.locator('#featuredSlider').press('ArrowRight');
+  await expect(open).toHaveCount(0);
+  const service=page.locator('[data-service-item]').first();
+  const trigger=service.locator('button').first();
+  if(await trigger.getAttribute('aria-expanded')!=='true')await trigger.click();
+  const title=(await service.locator('.service-title').innerText()).trim();
+  await service.screenshot({path:info.outputPath('service.png')});
+  expect(await service.evaluate(el=>el.querySelector('.service-quote').getBoundingClientRect().right<=el.getBoundingClientRect().right)).toBe(true);
+  await page.locator('#inquiryForm textarea').evaluate(el=>el.value='Keep my message');
+  await service.locator('.service-quote').click({timeout:5000});
+  await expect(page.locator('#inquiryForm textarea')).toHaveValue('Keep my message');
+  await expect(page.locator('#inquiryForm [name=intent]')).toHaveValue('CLIENT');
+  expect((await page.locator('#inquiryForm [name=service]').inputValue()).toLowerCase()).toBe(title.toLowerCase());
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('case chapters and results respect project settings',async({page,baseURL},info)=>{
+  const path='/work/'+rows[0].slug;
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const project={...rows[0],coverImage:'assets/demo-brand.svg',projectBlocks:[
+    {type:'BEFORE_AFTER',data:{beforeUrl:rows[0].coverImage,afterUrl:rows[1].coverImage}},
+    {type:'DESIGN_DECISIONS',data:{items:[{title:'Direction',description:'Fixture decision'}]}}
+  ],resultMetrics:[
+    {id:'a',label:'Page weight',value:'2.1',suffix:' MB',beforeValue:'4.8',afterValue:'2.1',publicNote:'Test fixture only',sourceNote:'Internal evidence'},
+    {id:'b',label:'Errors',value:0,beforeValue:2,afterValue:0},
+    {id:'c',label:'Hidden result',value:5,visible:false}
+  ]};
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname===path)return route.fulfill({path:'portfolio/project.html'});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{project,settings:{},nextProject:rows[2],relatedProjects:[rows[1]]}});
+    return route.continue();
+  });
+  await page.goto(path);
+  const article=page.locator('.project-detail');
+  await expect(article.locator('.project-detail-hero')).toHaveAttribute('src','/assets/demo-brand.svg');
+  const nav=article.locator('.case-chapters');
+  await expect(nav.locator('a')).toHaveCount(4);
+  await nav.screenshot({path:info.outputPath('chapters.png')});
+  const results=article.locator('.case-results');
+  await expect(results.locator('strong')).toHaveText(['2.1 MB','0']);
+  await expect(article).not.toContainText('Internal evidence');
+  await expect(article.locator('a[href*="intent=CLIENT"]')).toHaveCount(1);
+  await expect(article.locator('.case-inquiry a')).toHaveAttribute('href',/quote=1&sourcePath=%2Fwork%2Feyeshadow-pink#contact/);
+  await nav.getByText('Results ↓').click();
+  await expect(results).toBeInViewport();
+  await results.screenshot({path:info.outputPath('results.png')});
+  await article.locator('.case-inquiry').screenshot({path:info.outputPath('inquiry.png')});
+  const grip=article.locator('.compare-grip');
+  await grip.scrollIntoViewIfNeeded();
+  const box=await grip.boundingBox();
+  expect(box.height).toBeLessThanOrEqual(page.viewportSize().height*.68+1);
+  await page.mouse.move(box.x+22,box.y+box.height/2);
+  await page.mouse.down();
+  await page.mouse.move(box.x+75,box.y+box.height/2,{steps:4});
+  await page.mouse.up();
+  expect(Number(await article.locator('.compare input').inputValue())).toBeGreaterThan(50);
+  await article.locator('.compare').screenshot({path:info.outputPath('slider.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  project.projectBlocks.push({type:'METRICS',data:{metricIds:['b','unknown','b']}});
+  await page.goto(path);
+  await expect(results.locator('strong')).toHaveText(['0']);
+  project.projectBlocks.at(-1).enabled=false;
+  await page.reload();
+  await expect(article.locator('.case-inquiry')).toBeVisible();
+  await expect(results).toHaveCount(0);
+  await expect(nav.getByText('Results ↓')).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

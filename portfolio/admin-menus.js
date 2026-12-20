@@ -162,11 +162,12 @@
      if(name==='publish'&&!confirm('Publish '+draft.name+' to all linked pages and selected locations?'+(conflicts.length?' This replaces assignments from '+conflicts.map(m=>m.name).join(', ')+'.':'')))return;
      const {items,styles,name:title,isGlobal,description}=draft;
      notify('Saving…');
-     const {preset}=await api(draft.id?'/'+draft.id:'',draft.id?'PATCH':'POST',{name:title,items,styles,isGlobal:!!isGlobal,description,enabled:true});
+     const {preset}=await api(draft.id?'/'+draft.id:'',draft.id?'PATCH':'POST',{name:title,items,styles,isGlobal:!!isGlobal,description,enabled:true,expectedUpdatedAt:draft.id?draft.updatedAt:undefined});
      draft.id=preset.id;
+     draft.updatedAt=preset.updatedAt;
      dirty=false;
      if(name==='publish'){
-       try{await api('/'+preset.id+'/publish','POST')}
+       try{await api('/'+preset.id+'/publish','POST',{expectedUpdatedAt:preset.updatedAt})}
        catch(error){await load(preset.id);throw Error('Draft saved. Publish failed. '+error.message)}
      }
      await load(preset.id);
@@ -183,9 +184,9 @@
      }
      if(name==='delete'){
        if(draft.usage?.canDelete===false)throw Error('Remove saved locations and widget assignments before deleting. Publish your changes first.');
-       if(confirm('Delete '+draft.name+'?')){await api(path,'DELETE');await load()}
+       if(confirm('Delete '+draft.name+'?')){await api(path,'DELETE',{expectedUpdatedAt:draft.updatedAt});await load()}
      }else if(confirm('Replace this draft with the selected revision?')){
-       await api(path+'/revisions/'+record+'/restore','POST');
+       await api(path+'/revisions/'+record+'/restore','POST',{expectedUpdatedAt:draft.updatedAt});
        await load(draft.id);notify('Restored to draft');
      }
      return;

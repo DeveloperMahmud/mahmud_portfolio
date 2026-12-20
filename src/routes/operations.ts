@@ -1,3 +1,4 @@
+import {loadMediaReferenceCatalog,mediaPlan,mediaImpact,applyMediaPlan} from '../lib/media-bulk-refs.js';
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -26,13 +27,16 @@ const json=(value:unknown)=>JSON.stringify(value);
 const nowFile=()=>new Date().toISOString().replace(/[:.]/g,'-');
 
 async function portableSnapshot(includePrivate=false){
-  const [projects,projectMetrics,content,brands,settings,testimonials,homepage,seoSettings,entityProfiles,redirectRules,media,customPages,pageTemplates,reusableBlocks,navigationPresets,taxonomyTerms,pageTaxonomyAssignments,trustedEmbedSources,creativeTools]=await Promise.all([
-    db.project.findMany(),db.projectMetric.findMany(),db.content.findMany(),db.brand.findMany(),db.siteSettings.findMany(),db.testimonial.findMany(),db.homepageSection.findMany(),db.seoSettings.findMany(),db.entityProfile.findMany(),db.redirectRule.findMany(),db.media.findMany(),db.customPage.findMany(),db.pageTemplate.findMany(),db.reusableBlock.findMany(),db.navigationPreset.findMany(),db.taxonomyTerm.findMany(),db.pageTaxonomyAssignment.findMany(),db.trustedEmbedSource.findMany(),db.creativeTool.findMany()
-  ]);
-  const rawData:any={projects,projectMetrics,content,brands,settings,testimonials,homepage,seoSettings,entityProfiles,redirectRules,media,customPages,pageTemplates,reusableBlocks,navigationPresets,taxonomyTerms,pageTaxonomyAssignments,trustedEmbedSources,creativeTools};
-  if(includePrivate)rawData.inquiries=await db.inquiry.findMany();
+  // One consistent read on one connection, including the optional private section.
+  const rawData=await db.$transaction(async tx=>{
+    const [projects,projectMetrics,content,brands,settings,testimonials,homepage,seoSettings,entityProfiles,redirectRules,media,customPages,pageTemplates,reusableBlocks,navigationPresets,taxonomyTerms,pageTaxonomyAssignments,trustedEmbedSources,creativeTools]=await Promise.all([
+      tx.project.findMany(),tx.projectMetric.findMany(),tx.content.findMany(),tx.brand.findMany(),tx.siteSettings.findMany(),tx.testimonial.findMany(),tx.homepageSection.findMany(),tx.seoSettings.findMany(),tx.entityProfile.findMany(),tx.redirectRule.findMany(),tx.media.findMany(),tx.customPage.findMany(),tx.pageTemplate.findMany(),tx.reusableBlock.findMany(),tx.navigationPreset.findMany(),tx.taxonomyTerm.findMany(),tx.pageTaxonomyAssignment.findMany(),tx.trustedEmbedSource.findMany(),tx.creativeTool.findMany()
+    ]);
+    const rawData={projects,projectMetrics,content,brands,settings,testimonials,homepage,seoSettings,entityProfiles,redirectRules,media,customPages,pageTemplates,reusableBlocks,navigationPresets,taxonomyTerms,pageTaxonomyAssignments,trustedEmbedSources,creativeTools};
+    return includePrivate?{...rawData,inquiries:await tx.inquiry.findMany()}:rawData;
+  },{isolationLevel:Prisma.TransactionIsolationLevel.RepeatableRead,maxWait:5000,timeout:45000});
   const data=safeSnapshot(rawData) as any;
-  const mediaManifest=media.map(m=>({id:m.id,key:m.key,url:m.url,provider:m.provider,originalName:m.originalName,mimeType:m.mimeType,size:m.size,checksum:m.checksum,width:m.width,height:m.height}));
+  const mediaManifest=rawData.media.map(m=>({id:m.id,key:m.key,url:m.url,provider:m.provider,originalName:m.originalName,mimeType:m.mimeType,size:m.size,checksum:m.checksum,width:m.width,height:m.height}));
   const recordCounts=Object.fromEntries(Object.entries(data).map(([key,value])=>[key,Array.isArray(value)?value.length:0]));
   const manifest={schemaVersion:VERSION,applicationVersion:process.env.npm_package_version||'8.2.0',createdAt:new Date().toISOString(),environment:process.env.VERCEL_ENV||process.env.NODE_ENV||'development',recordCounts,includedSections:Object.keys(data),mediaManifestIncluded:true,mediaFilesIncluded:false,includesPrivateData:includePrivate};
   const payload={format:FORMAT,manifest,data,mediaManifest};
@@ -56,9 +60,9 @@ router.get('/health',async(_req,res)=>{
   const storageConfigured=Boolean(process.env.BLOB_READ_WRITE_TOKEN||process.env.S3_BUCKET||process.env.GITHUB_TOKEN);
   const emailConfigured=Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL);
   const monitoringConfigured=process.env.ERROR_MONITORING_ENABLED==='true'&&Boolean(process.env.SENTRY_DSN);
-  const [lastBackup,failedEmails,unresolvedErrors,events,seo]=await Promise.all([db.backupRecord.findFirst({where:{status:'COMPLETE'},orderBy:{completedAt:'desc'}}),db.emailDelivery.count({where:{status:{in:['FAILED_TEMPORARY','FAILED_PERMANENT']}}}),db.errorIncident.count({where:{resolved:false}}),db.analyticsEvent.count().catch(()=>0),db.seoSettings.count().catch(()=>0)]);
+  const [lastBackup,failedEmails,unresolvedErrors,events,seo]=await Promise.all([db.backupRecord.findFirst({where:{status:'COMPLETE',payload:{not:Prisma.AnyNull}},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true,checksum:true}}),db.emailDelivery.count({where:{status:{in:['FAILED_TEMPORARY','FAILED_PERMANENT']}}}),db.errorIncident.count({where:{resolved:false}}),db.analyticsEvent.count().catch(()=>0),db.seoSettings.count().catch(()=>0)]);
   const backupHealth=storedBackupHealth(lastBackup,checkedAt);
-  const backupMessage=backupHealth.reason==='MISSING'?'No successful application export recorded.':backupHealth.reason==='EXPIRED'?'Latest export has expired. Create and securely retain a new export.':backupHealth.reason==='STALE'?'Latest export is older than 30 days. Create a current export.':backupHealth.reason==='MISSING_CHECKSUM'?'Latest export has no recorded checksum. Create a new verified export.':backupHealth.reason==='MISSING_COMPLETION'?'Latest export has no completion timestamp.':`Last verified export ${lastBackup!.completedAt!.toISOString()}.`;
+  const backupMessage=backupHealth.reason==='MISSING'?'No stored recovery copy found.':backupHealth.reason==='EXPIRED'?'Latest export has expired. Create and securely retain a new export.':backupHealth.reason==='STALE'?'Latest export is older than 30 days. Create a current export.':backupHealth.reason==='MISSING_CHECKSUM'?'Latest export has no recorded checksum. Create a new verified export.':backupHealth.reason==='MISSING_COMPLETION'?'Latest export has no completion timestamp.':`Last stored recovery copy ${lastBackup!.completedAt!.toISOString()}.`;
   const checks=[{service:'Application/API',status:'HEALTHY',message:'Authenticated operations API is responding.'},database,{service:'Media storage',status:storageConfigured?'HEALTHY':'NOT CONFIGURED',message:storageConfigured?'External storage credentials are configured.':'Using local development storage; configure durable storage for production.'},{service:'Email provider',status:emailConfigured?'HEALTHY':'NOT CONFIGURED',message:emailConfigured?'Resend is configured; delivery status remains provider-reported.':'Inquiry storage continues without email.'},{service:'Analytics',status:'HEALTHY',message:`Collector/reporting data is reachable (${events} stored events).`},{service:'SEO / sitemap',status:seo?'HEALTHY':'DEGRADED',message:seo?'SEO settings and dynamic sitemap are available.':'SEO tables are not initialized.'},{service:'Error monitoring',status:monitoringConfigured?'HEALTHY':'NOT CONFIGURED',message:monitoringConfigured?'External monitoring adapter is enabled.':'No external provider is enabled.'},{service:'Latest backup',status:backupHealth.status,message:backupMessage},{service:'Email retries',status:failedEmails?'DEGRADED':'HEALTHY',message:failedEmails?`${failedEmails} delivery attempt(s) need review.`:'No failed delivery attempts.'},{service:'Error incidents',status:unresolvedErrors?'DEGRADED':'HEALTHY',message:unresolvedErrors?`${unresolvedErrors} unresolved incident(s).`:'No unresolved stored incidents.'}];
   await db.systemCheck.createMany({data:checks.map(c=>({service:c.service,status:c.status,message:c.message,checkedAt}))}).catch(()=>{});
   const [usage,heavy,missing]=await Promise.all([
@@ -142,50 +146,61 @@ router.get('/previews',async(_req,res)=>res.json({previews:await db.previewToken
 router.post('/previews',async(req,res)=>{const p=z.object({resourceType:z.enum(['PROJECT','CONTENT']),resourceId:z.string().min(1),hours:z.number().int().min(1).max(168).default(24)}).safeParse(req.body);if(!p.success)return res.status(400).json({error:p.error.flatten()});const exists=p.data.resourceType==='PROJECT'?await db.project.findUnique({where:{id:p.data.resourceId}}):await db.content.findUnique({where:{id:p.data.resourceId}});if(!exists)return res.status(404).json({error:'Resource not found'});const token=randomBytes(32).toString('base64url'),expiresAt=new Date(Date.now()+p.data.hours*3600000);const row=await db.previewToken.create({data:{tokenHash:hashShareToken(token),resourceType:p.data.resourceType,resourceId:p.data.resourceId,createdById:actor(res),expiresAt}});res.status(201).json({preview:{id:row.id,url:`/preview/${token}`,expiresAt}});});
 router.delete('/previews/:id',async(req,res)=>{await db.previewToken.update({where:{id:req.params.id},data:{revokedAt:new Date()}});res.status(204).end();});
 
-function replaceDeep(value:any,oldUrl:string,newUrl:string):any{if(typeof value==='string')return value===oldUrl?newUrl:value.replaceAll(oldUrl,newUrl);if(Array.isArray(value))return value.map(x=>replaceDeep(x,oldUrl,newUrl));if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,replaceDeep(v,oldUrl,newUrl)]));return value;}
-async function loadMediaReferences(){const [projects,content,brands,testimonials,settings,seo,customPages,pageTemplates,reusableBlocks,navigationPresets,creativeTools,homepage]=await Promise.all([db.project.findMany(),db.content.findMany(),db.brand.findMany(),db.testimonial.findMany(),db.siteSettings.findMany(),db.seoSettings.findMany(),db.customPage.findMany(),db.pageTemplate.findMany(),db.reusableBlock.findMany(),db.navigationPreset.findMany(),db.creativeTool.findMany(),db.homepageSection.findMany()]);
-  const references:Array<{body:string;hit:{type:string;id:string;label:string}}>=[];
-  for(const [type,rows] of Object.entries({homepage,project:projects,content,brand:brands,testimonial:testimonials,settings,seo,customPage:customPages,pageTemplate:pageTemplates,reusableBlock:reusableBlocks,navigationPreset:navigationPresets,creativeTool:creativeTools}))for(const row of rows as any[]){
-    references.push({body:json(row),hit:{type,id:row.id,label:row.title||row.name||row.client||type}});
-  }
-  return (url:string)=>references.filter(entry=>entry.body.includes(url)).map(entry=>entry.hit);
+async function mediaUsage(url:string){
+  return mediaPlan(await loadMediaReferenceCatalog(db),url).map(p=>p.usage);
 }
-async function mediaUsage(url:string){return (await loadMediaReferences())(url);}
-router.get('/media/maintenance',async(_req,res)=>{const media=await db.media.findMany({where:{deletedAt:null},orderBy:{createdAt:'desc'},take:500});const [lookup,active,retained]=await Promise.all([loadMediaReferences(),db.media.count({where:{deletedAt:null}}),db.media.count({where:{deletedAt:{not:null}}})]);
-  const report=[];for(const item of media){const usages=lookup(item.url);let broken=false,reason='';try{const u=new URL(item.url,'http://local');if(item.url.startsWith('/')){const target=path.resolve(frontend,item.url.replace(/^\//,''));if(!target.startsWith(frontend)||!(await fs.stat(target).catch(()=>null))){broken=true;reason='Local file is missing.'}}else if(!['http:','https:'].includes(u.protocol)){broken=true;reason='Unsupported URL scheme.'}}catch{broken=true;reason='Invalid URL.'}report.push({...item,usageCount:usages.length,usages,unused:usages.length===0&&!item.keep,broken,brokenReason:reason,duplicate:Boolean(item.checksum&&media.some(x=>x.id!==item.id&&x.checksum===item.checksum))});}res.json({media:report,summary:{active,retained,total:report.length,unused:report.filter(x=>x.unused).length,broken:report.filter(x=>x.broken).length,estimatedReclaimBytes:report.filter(x=>x.unused).reduce((s,x)=>s+x.size,0)},remoteAssetsRequireManualReview:true});});
+router.get('/media/maintenance',async(req,res)=>{
+  const page=Math.max(1,Math.min(100000,Math.floor(Number(req.query.page)||1)));
+  const take=Math.min(500,Math.max(10,Math.floor(Number(req.query.pageSize)||500)));
+  const [media,catalog,active,retained]=await Promise.all([
+    db.media.findMany({where:{deletedAt:null},orderBy:[{createdAt:'desc'},{id:'desc'}],skip:(page-1)*take,take}),
+    loadMediaReferenceCatalog(db),db.media.count({where:{deletedAt:null}}),db.media.count({where:{deletedAt:{not:null}}})
+  ]);
+  const counts=new Map<string,number>();
+  for(const item of media)counts.set(item.url,(counts.get(item.url)||0)+1);
+  const report=[];
+  for(const item of media){
+    const usages=mediaPlan(catalog,item.url).map(p=>p.usage);
+    let broken=false,reason='';
+    try{
+      const u=new URL(item.url,'http://local');
+      if(item.url.startsWith('/')&&!item.url.startsWith('//')){
+        const target=path.resolve(frontend,decodeURIComponent(u.pathname).slice(1));
+        if(!target.startsWith(frontend+path.sep)||!(await fs.stat(target).catch(()=>null))?.isFile()){
+          broken=true;reason='Local file missing. Check the public URL before replacing.';
+        }
+      }else if(!/^https?:\/\//i.test(item.url)){broken=true;reason='Invalid media URL.'}
+    }catch{broken=true;reason='Invalid media URL.'}
+    report.push({...item,usageCount:usages.length,usages,unused:!usages.length&&!item.keep,broken,brokenReason:reason,duplicate:(counts.get(item.url)||0)>1});
+  }
+  const unused=report.filter(x=>x.unused);
+  res.set('Cache-Control','private, no-store').json({page,pages:Math.max(1,Math.ceil(active/take)),media:report,
+    summary:{active,retained,total:report.length,unused:unused.length,broken:report.filter(x=>x.broken).length,estimatedReclaimBytes:unused.reduce((s,x)=>s+x.size,0)},remoteAssetsRequireManualReview:true});
+});
+router.get('/media/:id/impact',async(req,res)=>{
+  const item=await db.media.findFirst({where:{id:req.params.id,deletedAt:null}});
+  if(!item)return res.status(404).json({error:'Active image not found.'});
+  const impact=mediaImpact(mediaPlan(await loadMediaReferenceCatalog(db),item.url),item.id,item.url);
+  res.set('Cache-Control','private, no-store').json({media:item,...impact,replaceAllowed:impact.replaceAllowed&&item.mimeType.startsWith('image/')});
+});
 router.post('/media/:id/replace',async(req,res)=>{
-  const parsed=z.object({replacementMediaId:z.string().min(1),confirmation:z.literal('REPLACE ASSET EVERYWHERE')}).safeParse(req.body);
-  if(!parsed.success)return res.status(400).json({error:'Replacement asset and exact confirmation are required.'});
-  const [oldMedia,replacement]=await Promise.all([db.media.findUnique({where:{id:req.params.id}}),db.media.findUnique({where:{id:parsed.data.replacementMediaId}})]);
-  if(!oldMedia||!replacement||oldMedia.deletedAt||replacement.deletedAt)return res.status(404).json({error:'Active media record not found.'});
-  const usages=await mediaUsage(oldMedia.url);
-  await db.$transaction(async tx=>{
-    const projects=await tx.project.findMany();
-    for(const row of projects)if(json(row).includes(oldMedia.url))await tx.project.update({where:{id:row.id},data:replaceDeep({coverImage:row.coverImage,gallery:row.gallery,projectBlocks:row.projectBlocks,homepageImage:row.homepageImage,sliderImage:row.sliderImage,sliderMobileImage:row.sliderMobileImage,ogImage:row.ogImage},oldMedia.url,replacement.url)});
-    const content=await tx.content.findMany();
-    for(const row of content)if(json(row).includes(oldMedia.url))await tx.content.update({where:{id:row.id},data:replaceDeep({coverImage:row.coverImage,gallery:row.gallery,body:row.body,ogImage:row.ogImage},oldMedia.url,replacement.url)});
-    const brands=await tx.brand.findMany();
-    for(const row of brands)if(json(row).includes(oldMedia.url))await tx.brand.update({where:{id:row.id},data:replaceDeep({logoAsset:row.logoAsset,logoDark:row.logoDark},oldMedia.url,replacement.url)});
-    const testimonials=await tx.testimonial.findMany();
-    for(const row of testimonials)if(json(row).includes(oldMedia.url))await tx.testimonial.update({where:{id:row.id},data:{photo:row.photo===oldMedia.url?replacement.url:row.photo}});
-    const settings=await tx.siteSettings.findMany();
-    for(const row of settings)if(json(row).includes(oldMedia.url))await tx.siteSettings.update({where:{id:row.id},data:replaceDeep({heroImage:row.heroImage,ogImage:row.ogImage,heroConfig:row.heroConfig,sliderConfig:row.sliderConfig,seoConfig:row.seoConfig,themeConfig:row.themeConfig},oldMedia.url,replacement.url)});
-    const seo=await tx.seoSettings.findMany();
-    for(const row of seo)if(json(row).includes(oldMedia.url))await tx.seoSettings.update({where:{id:row.id},data:{defaultOgImage:row.defaultOgImage===oldMedia.url?replacement.url:row.defaultOgImage}});
-    const customPages=await tx.customPage.findMany();
-    for(const row of customPages)if(json(row).includes(oldMedia.url)){const replaced=replaceDeep({blocks:row.blocks,ogImage:row.ogImage,publishedSnapshot:row.publishedSnapshot},oldMedia.url,replacement.url);await tx.customPage.update({where:{id:row.id},data:{blocks:replaced.blocks,ogImage:replaced.ogImage,publishedSnapshot:replaced.publishedSnapshot}})}
-    const templates=await tx.pageTemplate.findMany();
-    for(const row of templates)if(json(row).includes(oldMedia.url))await tx.pageTemplate.update({where:{id:row.id},data:{blocks:replaceDeep(row.blocks,oldMedia.url,replacement.url)}});
-    const reusable=await tx.reusableBlock.findMany();
-    for(const row of reusable)if(json(row).includes(oldMedia.url))await tx.reusableBlock.update({where:{id:row.id},data:{block:replaceDeep(row.block,oldMedia.url,replacement.url),version:{increment:1}}});
-    const navigation=await tx.navigationPreset.findMany();
-    for(const row of navigation)if(json(row).includes(oldMedia.url))await tx.navigationPreset.update({where:{id:row.id},data:{items:replaceDeep(row.items,oldMedia.url,replacement.url),styles:replaceDeep(row.styles,oldMedia.url,replacement.url)}});
-    const creativeTools=await tx.creativeTool.findMany();
-    for(const row of creativeTools)if(json(row).includes(oldMedia.url)){const replaced=replaceDeep({coverImage:row.coverImage,galleryImages:row.galleryImages,pageBlocks:row.pageBlocks,ogImage:row.ogImage,publishedSnapshot:row.publishedSnapshot},oldMedia.url,replacement.url);await tx.creativeTool.update({where:{id:row.id},data:{coverImage:replaced.coverImage,galleryImages:replaced.galleryImages,pageBlocks:replaced.pageBlocks,ogImage:replaced.ogImage,publishedSnapshot:replaced.publishedSnapshot}})}
-    await tx.media.update({where:{id:oldMedia.id},data:{deletedAt:new Date(),status:'REPLACED'}});
-  });
-  await db.activityLog.create({data:{action:'MEDIA_REPLACE',entity:'MEDIA',entityId:oldMedia.id,label:`${oldMedia.filename} → ${replacement.filename}; ${usages.length} reference group(s)`}});
-  res.json({ok:true,replacedReferences:usages,previousAssetRetained:true});
+  const input=z.object({replacementMediaId:z.string().min(1),impactToken:z.string().length(64),confirmation:z.literal('REPLACE ASSET EVERYWHERE')}).safeParse(req.body);
+  if(!input.success)return res.status(400).json({error:'Review the affected records and confirm the replacement.'});
+  const {replacementMediaId,impactToken}=input.data;
+  const id=String(req.params.id);
+  const result=await db.$transaction(async tx=>{
+    const [from,to]=await Promise.all([id,replacementMediaId].map(key=>tx.media.findFirst({where:{id:key,deletedAt:null}})));
+    if(!from||!to||!from.mimeType.startsWith('image/')||!to.mimeType.startsWith('image/')||to.visibility!=='PUBLIC'||to.status!=='COMPLETE'||from.url===to.url||!/^\/(?!\/)|^https:\/\//.test(to.url))
+      return {error:'Choose a different, active public image.'};
+    const plan=mediaPlan(await loadMediaReferenceCatalog(tx),from.url,to.url);
+    const impact=mediaImpact(plan,id,from.url);
+    if(!impact.replaceAllowed||impact.impactToken!==impactToken)return {error:'Usage changed. Close and review this image again.'};
+    await applyMediaPlan(tx,plan);
+    const replacedReferences=impact.usages.filter(u=>!u.locked);
+    await tx.activityLog.create({data:{action:'MEDIA_REPLACE',entity:'MEDIA',entityId:id,actorId:actor(res),label:from.filename+' → '+to.filename+' · '+replacedReferences.length+' records'}});
+    return {ok:true,replacedReferences,previousAssetRetained:true};
+  },{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,timeout:30000});
+  res.status('error' in result?409:200).json(result);
 });
 
 router.get('/inquiries',async(req,res)=>{const page=Math.max(1,Number(req.query.page)||1),pageSize=Math.min(100,Math.max(10,Number(req.query.pageSize)||50)),status=String(req.query.status||'');const where=status?{status}:{};const [inquiries,total]=await Promise.all([db.inquiry.findMany({where,orderBy:{createdAt:'desc'},skip:(page-1)*pageSize,take:pageSize}),db.inquiry.count({where})]);const inquiryIds=inquiries.map(x=>x.id);const [deliveries,activities]=await Promise.all([db.emailDelivery.findMany({where:{inquiryId:{in:inquiryIds}},orderBy:{createdAt:'desc'}}),db.inquiryActivity.findMany({where:{inquiryId:{in:inquiryIds}},orderBy:{createdAt:'desc'},take:500})]);res.json({inquiries:inquiries.map(x=>({...x,emailDeliveries:deliveries.filter(d=>d.inquiryId===x.id),activities:activities.filter(a=>a.inquiryId===x.id)})),total,page,pageSize});});

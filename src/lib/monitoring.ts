@@ -2,17 +2,21 @@ import { Prisma } from '@prisma/client';
 import { db } from './db.js';
 
 const sensitive=/authorization|cookie|password|secret|token|api.?key|dsn|message|email|name/i;
+const privateValue=/(bearer\s+)[^\s]+|(?:password|secret|token|api[_ -]?key|cookie|authorization)\s*[:=]\s*(?:bearer\s+)?[^\s,;]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi;
+export function sanitizeIncidentMessage(value:unknown){
+  return String(value||'Unknown error').replace(privateValue,match=>match.includes('@')?'[redacted-email]':match.replace(/([:=]\s*|bearer\s+).*/i,'$1[redacted]')).slice(0,1000);
+}
 export function redact(input:unknown,depth=0):unknown{
   if(depth>4)return '[truncated]';
   if(Array.isArray(input))return input.slice(0,20).map(x=>redact(x,depth+1));
   if(input&&typeof input==='object')return Object.fromEntries(Object.entries(input as Record<string,unknown>).slice(0,40).map(([key,value])=>[key,sensitive.test(key)?'[redacted]':redact(value,depth+1)]));
-  if(typeof input==='string')return input.replace(/(bearer\s+)[^\s]+/gi,'$1[redacted]').slice(0,1000);
+  if(typeof input==='string')return input?sanitizeIncidentMessage(input):input;
   return input;
 }
 
 export async function captureIncident(error:unknown,source:string,context:Record<string,unknown>={}){
   if(process.env.ERROR_MONITORING_ENABLED!=='true')return;
-  const message=(error instanceof Error?error.message:String(error||'Unknown error')).slice(0,1000);
+  const message=sanitizeIncidentMessage(error instanceof Error?error.message:error);
   const environment=process.env.SENTRY_ENVIRONMENT||process.env.VERCEL_ENV||process.env.NODE_ENV||'development';
   await db.errorIncident.create({data:{source,environment,release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,40),message,context:redact(context) as Prisma.InputJsonValue}}).catch(()=>{});
   const dsn=process.env.SENTRY_DSN;

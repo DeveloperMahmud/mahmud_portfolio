@@ -371,3 +371,74 @@ for(const [name,viewport] of Object.entries(sizes))test('legacy Soft Future stay
   await skills.scrollIntoViewIfNeeded();
   await page.screenshot({path:'test-results/soft-home-'+name+'.png'});
 });
+
+test('Homepage Studio keeps edits made while saving and stops pending publish',async({page})=>{
+  const bootstrap=homepageStudioBootstrap();
+  let release;
+  const hold=new Promise(resolve=>{release=resolve});
+  const writes=[];
+  let publishes=0;
+  await page.route('**/api/**',async route=>{
+    const req=route.request();
+    if(req.url().endsWith('/homepage-studio/publish'))publishes++;
+    if(!req.url().endsWith('/homepage-studio'))return route.fulfill({json:{}});
+    if(req.method()==='PATCH'){
+      const payload=req.postDataJSON();
+      writes.push(payload);
+      if(writes.length===1)await hold;
+      bootstrap.state.draft=payload.layout;
+      bootstrap.state.updatedAt='2026-12-16T09:00:0'+writes.length+'.000Z';
+    }
+    await route.fulfill({json:bootstrap});
+  });
+  await page.setViewportSize(sizes.desktop);
+  await page.goto('/homepage-studio.html',{waitUntil:'domcontentloaded'});
+  await page.locator('#structureTree [data-block="home-hero"] [data-action="edit"]').first().click();
+  const input=page.locator('[data-field="paddingTop"]');
+  await input.fill('55');
+  await page.locator('#publishLayout').click();
+  await expect.poll(()=>writes.length).toBe(1);
+  await input.fill('88');
+  release();
+  await expect(page.locator('#saveState')).toHaveText('UNSAVED DRAFT');
+  await page.locator('#saveDraft').click();
+  await expect(page.locator('#saveState')).toHaveText('DRAFT SAVED');
+  expect(writes[1].expectedUpdatedAt).toBe('2026-12-16T09:00:01.000Z');
+  expect(JSON.stringify(writes[1].layout)).toContain('"paddingTop":88');
+  expect(publishes).toBe(0);
+});
+
+test('Page Studio undo keeps current server version and publish uses last saved draft',async({page})=>{
+  const bootstrap=pageStudioBootstrap(),versions=[];
+  const original=bootstrap.pages[0];
+  original.updatedAt='2026-12-16T09:00:00.000Z';
+  await page.route('**/api/admin/page-studio/**',route=>{
+    const req=route.request();
+    if(req.url().endsWith('/bootstrap'))return route.fulfill({json:bootstrap});
+    if(req.method()==='PATCH'){
+      const body=req.postDataJSON();
+      versions.push(body.updatedAt);
+      Object.assign(original,body,{updatedAt:'2026-12-16T09:00:0'+versions.length+'.000Z'});
+      return route.fulfill({json:{page:original}});
+    }
+    if(req.url().endsWith('/publish')){
+      versions.push(req.postDataJSON().expectedUpdatedAt);
+      return route.fulfill({json:{page:{...original,status:'PUBLISHED'},url:original.path}});
+    }
+    return route.fulfill({json:{}});
+  });
+  await page.setViewportSize(sizes.desktop);
+  await page.goto('/page-studio.html',{waitUntil:'domcontentloaded'});
+  const heading=page.locator('#widgetLibrary [data-widget-type="HEADING"]');
+  await heading.click();
+  await page.locator('#deselectBlock').click();
+  await heading.click();
+  await page.locator('#studioSave').click();
+  await expect(page.locator('#studioSaveState')).toHaveText('SAVED');
+  await page.locator('#studioUndo').click();
+  page.once('dialog',d=>d.accept());
+  await page.locator('#studioPublish').click();
+  await expect(page.locator('#studioSaveState')).toHaveText('PUBLISHED');
+  expect(original.blocks).toHaveLength(1);
+  expect(versions).toEqual([0,1,2].map(i=>'2026-12-16T09:00:0'+i+'.000Z'));
+});

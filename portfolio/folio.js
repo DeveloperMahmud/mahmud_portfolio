@@ -40,24 +40,66 @@
     save.onclick=()=>refresh(true);
     refresh();
     row.append(save);
-    const inquiry=document.createElement('a');
-    inquiry.className='button button-fill';
-    inquiry.href='/?intent=CLIENT&sourcePath='+encodeURIComponent(location.pathname)+'#contact';
-    inquiry.textContent='Start a similar project ↗';
-    article.insertBefore(inquiry,article.querySelector('.next-project'));
+    const chapters = new Map([
+      ['design-breakdown','Process'], ['case-before-after','Compare'],
+      ['case-system','Design system'], ['case-results','Results'],
+      ['case-gallery','Gallery'], ['project-detail-gallery','Gallery'],
+      ['related-work','Related work']
+    ]);
+    const nav = document.createElement('nav');
+    nav.className = 'case-chapters';
+    nav.setAttribute('aria-label','In this project');
+    const seen = new Set();
+    for (const section of article.querySelectorAll('.case-block,.project-detail-gallery,.related-work')) {
+      const label = chapters.get([...section.classList].find(name => chapters.has(name)));
+      if (!label || seen.has(label)) continue;
+      seen.add(label);
+      section.id = 'case-' + label.toLowerCase().replaceAll(' ','-');
+      section.tabIndex = -1;
+      const link = document.createElement('a');
+      link.href = '#' + section.id;
+      link.textContent = label + ' ↓';
+      nav.append(link);
+    }
+    if (seen.size > 1) article.querySelector('.project-detail-hero-frame')?.before(nav);
     for(const block of article.querySelectorAll('.case-before-after')){
-      if(block.querySelectorAll('img').length!==2)continue;
+      const images = [...block.querySelectorAll('img')];
+      if(images.length!==2 || images[0].src===images[1].src ||
+         images.some(img=>img.src.endsWith('/media-placeholder.svg')))continue;
       const slider=document.createElement('input');
       slider.type='range';
       slider.value='50';
       slider.setAttribute('aria-label','Compare before and after');
-      slider.oninput=()=>block.style.setProperty('--split',slider.value+'%');
+      slider.oninput=()=>{
+        block.style.setProperty('--split',slider.value+'%');
+        slider.setAttribute('aria-valuetext',slider.value+'% '+images[0].alt+', '+(100-slider.value)+'% '+images[1].alt);
+      };
+      slider.oninput();
       const first=block.querySelector('img');
-      const size=()=>{if(first.naturalWidth)block.style.setProperty('--compare-ratio',Math.max(.65,Math.min(2,first.naturalWidth/first.naturalHeight)))};
+      const size=()=>{if(first.naturalWidth)block.style.setProperty('--compare-ratio',Math.min(3,first.naturalWidth/first.naturalHeight))};
       first.addEventListener('load',size,{once:true});
       size();
       block.classList.add('compare');
-      block.append(slider);
+      const grip = document.createElement('span');
+      grip.className = 'compare-grip';
+      grip.setAttribute('aria-hidden','true');
+      grip.textContent = '↔';
+      grip.onpointerdown = event => {
+        grip.setPointerCapture(event.pointerId);
+        slider.focus({preventScroll:true});
+      };
+      grip.onpointermove = event => {
+        if (!grip.hasPointerCapture(event.pointerId)) return;
+        const rect = first.getBoundingClientRect();
+        slider.value = String(100 * (event.clientX - rect.left) / rect.width);
+        slider.oninput();
+      };
+      block.append(slider,grip);
+      for (const img of images) img.addEventListener('error',()=>{
+        block.classList.remove('compare');
+        slider.remove();
+        grip.remove();
+      },{once:true});
     }
   }
 

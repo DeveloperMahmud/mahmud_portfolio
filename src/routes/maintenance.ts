@@ -35,7 +35,7 @@ router.get('/dashboard', async (_req, res) => {
       footerConfig:true, navigationConfig:true, featureFlags:true, skillsConfig:true, email:true, inquiryRecipientEmail:true
     }}) : null,
     role === 'ADMIN' ? db.homepageSection.findUnique({where:{key:HOMEPAGE_STUDIO_KEY},select:{config:true}}) : null,
-    role === 'ADMIN' ? db.backupRecord.findFirst({where:{status:'COMPLETE'},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true,checksum:true}}) : null,
+    role === 'ADMIN' ? db.backupRecord.findFirst({where:{status:'COMPLETE',payload:{not:Prisma.AnyNull}},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true,checksum:true}}) : null,
     role === 'ADMIN' ? db.seoSettings.findFirst({select:{defaultTitle:true,defaultDescription:true,canonicalOrigin:true}}) : null,
     role === 'ADMIN' ? db.project.findMany({where:{deletedAt:null},select:{status:true,seoTitle:true,seoDescription:true,coverImage:true,title:true,gallery:true}}) : [],
     role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']}}}) : 0,

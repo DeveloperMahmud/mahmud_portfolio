@@ -21,7 +21,7 @@ router.post('/login', async (req, res) => {
   if (!parsed.success) return res.status(400).json({ error: 'Invalid credentials format' });
   const user = await db.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
   if (!user || !user.active || !(await verifyPassword(parsed.data.password, user.passwordHash))) return res.status(401).json({ error: 'Invalid email or password' });
-  setSession(res, user.id, user.role);
+  setSession(res, user.id, user.role,user.updatedAt);
   res.json({ user: { id: user.id, email: user.email, role: user.role } });
 });
 router.post('/logout', (_req, res) => { clearSession(res); res.status(204).end(); });
@@ -40,7 +40,7 @@ router.post('/password', requireAuth, async (req, res) => {
   if (!user || !(await verifyPassword(parsed.data.currentPassword, user.passwordHash))) return res.status(401).json({ error: 'Current password is incorrect.' });
   const passwordHash = await hashPassword(parsed.data.newPassword);
   const updated = await db.user.update({ where: { id: user.id }, data: { passwordHash } });
-  setSession(res, updated.id, updated.role);
+  setSession(res, updated.id, updated.role,updated.updatedAt);
   res.json({ user: { id: updated.id, email: updated.email, role: updated.role } });
 });
 

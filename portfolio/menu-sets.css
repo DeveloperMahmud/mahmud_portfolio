@@ -55,6 +55,7 @@ footer.ms-footer,.ms-footer{display:block;max-width:100%;padding:20px 5vw}
 @media(min-width:601px) and (max-width:1024px){.ms-entry.ms-hide-tablet{display:none!important}}
 @media(max-width:600px){.ms-entry.ms-hide-mobile{display:none!important}
  .ms-menu .ms-links{flex-basis:100%}
+ .ms-menu .ms-links:has(>.ms-entry:only-child):not(:has(.ms-toggle)){flex-basis:auto}
  .ms-menu .ms-sub{position:static;flex-basis:100%;min-width:0;box-shadow:none}
  .ms-menu .ms-entry:has(.ms-toggle){flex-basis:100%}
 }

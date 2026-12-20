@@ -1,3 +1,4 @@
+import {mediaModels,mediaPlan,loadMediaReferenceCatalog} from '../dist/src/lib/media-bulk-refs.js';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -47,7 +48,7 @@ async function createRoute(){
   })).reverse();
   const calls=[];
   const applyWhere=where=>assets.filter(item=>!where.mimeType||item.mimeType.startsWith(where.mimeType.startsWith));
-  const db={
+  const db={...Object.fromEntries(mediaModels.map(key=>[key,{findMany:async()=>[]} ])),
     media:{
       count:async({where})=>{calls.push({kind:'count',where});return applyWhere(where).length},
       findMany:async(args)=>{calls.push({kind:'media',args});return applyWhere(args.where).slice(args.skip||0,(args.skip||0)+(args.take||assets.length))}
@@ -56,11 +57,11 @@ async function createRoute(){
     content:{findMany:async()=>{calls.push({kind:'content'});return []}},
     brand:{findMany:async()=>{calls.push({kind:'brands'});return []}},
     testimonial:{findMany:async()=>{calls.push({kind:'testimonials'});return []}},
-    siteSettings:{findFirst:async()=>{calls.push({kind:'settings'});return null}}
+    siteSettings:{findMany:async()=>{calls.push({kind:'settings'});return []}}
   };
   let handler;
-  new Function('router','db','createMediaUsageResolver','mediaMatchesSearch','paginateMedia',routeJs)(
-    {get:(_path,value)=>{handler=value}},db,helper.createMediaUsageResolver,helper.mediaMatchesSearch,helper.paginateMedia
+  new Function('router','db','loadMediaReferenceCatalog','mediaPlan','createMediaUsageResolver','mediaMatchesSearch','paginateMedia',routeJs)(
+    {get:(_path,value)=>{handler=value}},db,loadMediaReferenceCatalog,mediaPlan,helper.createMediaUsageResolver,helper.mediaMatchesSearch,helper.paginateMedia
   );
   const request=async query=>{
     let payload;

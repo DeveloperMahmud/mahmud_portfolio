@@ -15,8 +15,8 @@ import { createHash } from 'node:crypto';
 import { notifyIndexNow } from '../lib/indexnow.js';
 import { createRevision } from '../lib/revisions.js';
 import { projectPublishIssues, publishBlocked } from '../lib/publish-safety.js';
-import { findMediaReferences, loadMediaReferenceCatalog } from '../lib/media-bulk-refs.js';
-import { createMediaUsageResolver, mediaMatchesSearch, paginateMedia } from '../lib/media-list.js';
+import { mediaPlan, findMediaReferences, loadMediaReferenceCatalog } from '../lib/media-bulk-refs.js';
+import { mediaMatchesSearch, paginateMedia } from '../lib/media-list.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -186,7 +186,8 @@ router.get('/media',async(req,res)=>{
   const pageSize=Math.min(100,Math.max(10,Math.floor(Number(req.query.pageSize)||40)));
   const requestedPage=Math.max(1,Math.floor(Number(req.query.page)||1));
   const usage=req.query.usage==='used'||req.query.usage==='none'?req.query.usage:'';
-  const where={deletedAt:null,...(type?{mimeType:{startsWith:type}}:{})};
+  const folder=String(req.query.folder||'').trim();
+  const where={deletedAt:null,...(type?{mimeType:{startsWith:type}}:{}),...(folder?{folder}:{})};
   let media:Prisma.MediaGetPayload<Record<string,never>>[];
   let basePage:{media:typeof media;total:number;page:number;pageSize:number;pages:number}|null=null;
   // Search and usage filters require the full candidate set to preserve tag and substring semantics.
@@ -200,12 +201,8 @@ router.get('/media',async(req,res)=>{
     basePage={media,total,page,pageSize,pages};
   }
   if(!media.length)return res.json({media:[],total:0,page:1,pageSize,pages:1});
-  const projects=await db.project.findMany({where:{deletedAt:null},select:{title:true,coverImage:true,gallery:true,homepageImage:true,sliderImage:true,sliderMobileImage:true,ogImage:true}});
-  const content=await db.content.findMany({where:{deletedAt:null},select:{title:true,coverImage:true,gallery:true,body:true}});
-  const brands=await db.brand.findMany({where:{deletedAt:null},select:{name:true,logoAsset:true,logoDark:true}});
-  const testimonials=await db.testimonial.findMany({where:{deletedAt:null},select:{client:true,photo:true}});
-  const settings=await db.siteSettings.findFirst({select:{heroImage:true,ogImage:true}});
-  const usageFor=createMediaUsageResolver({projects,content,brands,testimonials,settings});
+  const catalog=await loadMediaReferenceCatalog(db);
+  const usageFor=(url:string)=>mediaPlan(catalog,url).map(({usage})=>({kind:usage.type,label:usage.label||usage.type}));
   const withUsage=(item:typeof media[number])=>({...item,usage:usageFor(item.url)});
   // Only a library-wide reference filter requires usage checks outside the current page.
   if(usage==='used'||usage==='none'){
@@ -215,6 +212,16 @@ router.get('/media',async(req,res)=>{
   res.json({...result,media:result.media.map(withUsage)});
 });
 router.get('/media/quota',async(_req,res)=>{const quota=Number(process.env.MEDIA_STORAGE_QUOTA_BYTES||1073741824),groups=await db.media.groupBy({by:['mimeType','visibility'],_sum:{size:true},_count:{_all:true}}),used=groups.reduce((sum,row)=>sum+(row._sum.size||0),0),percent=quota?used/quota*100:0;res.json({used,quota,available:Math.max(0,quota-used),percent,assets:groups.reduce((sum,row)=>sum+row._count._all,0),provider:process.env.BLOB_READ_WRITE_TOKEN?'VERCEL BLOB':process.env.S3_BUCKET?'S3':process.env.GITHUB_TOKEN?'GITHUB':'LOCAL',health:'HEALTHY',strict:process.env.STRICT_STORAGE_QUOTA==='true',level:percent>=95?'CRITICAL':percent>=85?'WARNING':percent>=70?'NOTICE':'OK',breakdown:groups})});
+router.get('/media/folders',async(_req,res)=>{
+  const rows=await db.media.groupBy({by:['folder'],where:{deletedAt:null,folder:{not:null}},_count:{_all:true},orderBy:{folder:'asc'}});
+  res.json({folders:rows.filter(x=>x.folder).map(x=>({name:x.folder,count:x._count._all}))});
+});
+router.post('/media/bulk-folder',async(req,res)=>{
+  const p=z.object({ids:z.array(z.string().min(1).max(100)).min(1).max(100),folder:z.string().trim().min(1).max(120).nullable()}).safeParse(req.body);
+  if(!p.success)return res.status(400).json({error:'Select up to 100 files and a valid folder.'});
+  const result=await db.media.updateMany({where:{deletedAt:null,id:{in:p.data.ids}},data:{folder:p.data.folder}});
+  res.json({updated:result.count});
+});
 router.post('/media/sync',async(_req,res)=>{
   // Resolve the project root robustly for both `tsx` development and compiled/runtime builds.
   // Do not rely only on import.meta.url pathname because the server may be launched from a
@@ -281,12 +288,13 @@ router.post('/media/bulk-delete',async(req,res)=>{
   const ids=z.array(z.string()).min(1).max(100).safeParse(req.body?.ids);
   if(!ids.success)return res.status(400).json({error:'ids required'});
   const result=await db.$transaction(async tx=>{
-    const rows=await tx.media.findMany({where:{id:{in:ids.data},deletedAt:null},select:{id:true,url:true,filename:true}});
+    const rows=await tx.media.findMany({where:{id:{in:ids.data},deletedAt:null},select:{id:true,url:true,filename:true,keep:true}});
     if(!rows.length)return {deleted:0,blocked:[],permanent:false};
     const catalog=await loadMediaReferenceCatalog(tx);
     const blocked:Array<{id:string;filename:string;references:string[]}>=[],deletable:string[]=[];
     for(const media of rows){
       const references=findMediaReferences(catalog,media.url);
+      if(media.keep)references.push('Protected with Keep');
       if(references.length)blocked.push({id:media.id,filename:media.filename,references});else deletable.push(media.id);
     }
     const deleted=deletable.length?(await tx.media.updateMany({where:{id:{in:deletable},deletedAt:null},data:{deletedAt:new Date(),status:'TRASHED'}})).count:0;

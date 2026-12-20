@@ -65,9 +65,9 @@ export function createMediaUsageResolver(sources:MediaUsageSources){
   };
 }
 
-export function mediaMatchesSearch(media:{originalName?:unknown;filename?:unknown;alt?:unknown;title?:unknown;description?:unknown;tags?:unknown},query:string){
+export function mediaMatchesSearch(media:{originalName?:unknown;filename?:unknown;alt?:unknown;title?:unknown;description?:unknown;tags?:unknown;folder?:unknown},query:string){
   const tags=Array.isArray(media.tags)?media.tags:[];
-  return [media.originalName,media.filename,media.alt,media.title,media.description,...tags]
+  return [media.originalName,media.filename,media.alt,media.title,media.description,media.folder,...tags]
     .filter(Boolean).join(' ').toLowerCase().includes(query.trim().toLowerCase());
 }
 

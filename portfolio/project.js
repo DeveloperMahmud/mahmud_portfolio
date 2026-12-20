@@ -32,7 +32,7 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     document.querySelector('meta[name="description"]')?.setAttribute('content', description);
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
-    if (image) document.querySelector('meta[property="og:image"]')?.setAttribute('content', new URL(image, location.href).href);
+    if (image) document.querySelector('meta[property="og:image"]')?.setAttribute('content', new URL(projectAsset(image), location.href).href);
     const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.href = project.canonicalUrl || `${location.origin}/work/${encodeURIComponent(project.slug)}`;
     if (project.noIndex) {
@@ -43,7 +43,12 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     }
   }
 
+  function projectAsset(url) {
+    return typeof url==='string' ? url.replace(/^(?:\.\/)?assets\//,'/assets/') : url;
+  }
+
   function image(url, alt, className = '') {
+    url=projectAsset(url);
     return `<img class="${className}" src="${esc(url||'/assets/media-placeholder.svg')}" alt="${esc(alt || '')}" ${className==='project-detail-hero'?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async">`;
   }
 
@@ -195,6 +200,24 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     return color?`<button type="button" class="design-color" data-color="${value}" style="--sample:${value}">${contents}<span aria-live="polite">Copy hex</span></button>`:`<article>${contents}</article>`;
   }
 
+  // The public detail endpoint only selects visible, verified ProjectMetric rows.
+  function renderResults(data, title) {
+    const available = Array.isArray(project.resultMetrics) ? project.resultMetrics : [];
+    const selected = Array.isArray(data.metricIds) && data.metricIds.length
+      ? [...new Set(data.metricIds)].map(id => available.find(item => item.id === id))
+      : Array.isArray(data.items) ? data.items : available;
+    const cards = selected.filter(item => item && item.visible !== false && item.verified !== false)
+      .map(item => {
+        const value = [item.value, item.afterValue, item.title].find(v => v != null && String(v).trim());
+        const label = item.label || item.description;
+        if (value == null || !label) return '';
+        const change = [item.beforeValue,item.afterValue].every(v => v != null && String(v).trim())
+          ? `<small>${esc(item.beforeValue)} → ${esc(item.afterValue)}</small>` : '';
+        return `<article><span>${esc(label)}</span><strong>${esc(item.prefix || '')}${esc(value)}${esc(item.suffix || '')}</strong>${change}${item.publicNote ? `<p>${esc(item.publicNote)}</p>` : ''}</article>`;
+      }).filter(Boolean).slice(0,6);
+    return cards.length ? `<section class="case-block case-results"><h2>${esc(title || 'Project results')}</h2><div>${cards.join('')}</div></section>` : '';
+  }
+
   function renderBlock(block, galleryMap = new Map()) {
     const data = inheritGalleryPresentation(block.data || {}, galleryMap);
     const title = data.heading || data.title || '';
@@ -219,7 +242,7 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
       case 'DESIGN_SYSTEM': return Array.isArray(data.items)&&data.items.length?`<section class="case-block case-system"><h2>${esc(title||'Design system')}</h2><div>${data.items.filter(Boolean).map(tokenCard).join('')}</div></section>`:'';
       case 'QUOTE': return `<blockquote class="case-block case-quote">“${esc(data.quote || data.text || '')}”${data.attribution ? `<cite>${esc(data.attribution)}</cite>` : ''}</blockquote>`;
       case 'RESULTS':
-      case 'METRICS': {const selected=Array.isArray(data.metricIds)&&data.metricIds.length?data.metricIds.map(id=>(project?.resultMetrics||[]).find(item=>item.id===id)).filter(Boolean):(data.items||project?.resultMetrics||[]);return `<section class="case-block case-results">${title ? `<h2>${esc(title)}</h2>` : ''}<div>${selected.slice(0,6).map(item => `<article><strong>${esc(`${item.prefix||''}${item.value||item.afterValue||item.title||''}${item.suffix||''}`)}</strong><span>${esc(item.label || item.description)}</span>${item.beforeValue&&item.afterValue?`<small>${esc(item.beforeValue)} → ${esc(item.afterValue)}</small>`:''}${item.publicNote?`<p>${esc(item.publicNote)}</p>`:''}</article>`).join('')}</div></section>`;}
+      case 'METRICS': return renderResults(data, title);
       case 'DELIVERABLES':
       case 'CREDITS': return `<section class="case-block case-list">${title ? `<h2>${esc(title)}</h2>` : ''}<ul>${(data.items || []).map(item => `<li>${esc(item.label ? `${item.label}: ${item.value}` : item)}</li>`).join('')}</ul></section>`;
       case 'SPACER': return '<div class="case-block case-spacer" aria-hidden="true"></div>';
@@ -281,7 +304,15 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     contact.className='button button-fill';
     contact.textContent='Request a quote ↗';
     contact.href='/?intent=CLIENT&quote=1&sourcePath='+encodeURIComponent(location.pathname)+'#contact';
-    article.append(contact);
+    const hasResultBlock = Array.isArray(project.projectBlocks) &&
+      project.projectBlocks.some(block => ['RESULTS','METRICS'].includes(block.type));
+    const next = article.querySelector('.next-project');
+    const finish = document.createElement('section');
+    finish.className = 'case-inquiry';
+    finish.innerHTML = '<h2>Have a similar project in mind?</h2>';
+    finish.append(contact);
+    article.insertBefore(finish, next);
+    if (!hasResultBlock) finish.insertAdjacentHTML('beforebegin', renderResults({}, 'Project results'));
     classifyProjectMedia(root);
     root.querySelectorAll('.design-color').forEach(button=>{
       button.onclick=async()=>{

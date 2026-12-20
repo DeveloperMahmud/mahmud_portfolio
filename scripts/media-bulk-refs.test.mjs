@@ -3,19 +3,23 @@ import {readFile} from 'node:fs/promises';
 import test from 'node:test';
 import ts from 'typescript';
 
-import {findMediaReferences,loadMediaReferenceCatalog} from '../dist/src/lib/media-bulk-refs.js';
+import {mediaModels,findMediaReferences,loadMediaReferenceCatalog} from '../dist/src/lib/media-bulk-refs.js';
 import {z} from 'zod';
 import {Prisma} from '@prisma/client';
+const models=()=>Object.fromEntries(mediaModels.map(key=>[key,{findMany:async()=>[]}]));
 const adminSource=await readFile(new URL('../src/routes/admin.ts',import.meta.url),'utf8');
 
-test('media reference catalog preserves every existing deletion guard',()=>{
-  const catalog={
+test('media reference catalog preserves every existing deletion guard',async()=>{
+  const fixture={
     projects:[{title:'Case study',coverImage:'/assets/cover.jpg?width=900',gallery:[{url:'/assets/gallery.jpg'}],projectBlocks:[{data:{image:'/assets/block.jpg'}}]}],
     content:[{title:'Journal',coverImage:'/assets/journal.jpg',gallery:[{url:'/assets/journal-gallery.jpg'}],body:'Inline ![](/assets/body.jpg)'}],
     brands:[{name:'Brand',logoAsset:'/assets/brand.svg',logoDark:'/assets/brand-dark.svg'}],
     testimonials:[{client:'Client',photo:'/assets/person.jpg'}],
-    settings:{heroImage:'/assets/hero.jpg',ogImage:'/assets/og.jpg',nested:{image:'/assets/nested.jpg'}}
+    settings:{heroImage:'/assets/hero.jpg',ogImage:'/assets/og.jpg',skillsConfig:{image:'/assets/nested.jpg'}}
   };
+  const client=models();
+  for(const [key,rows] of Object.entries({project:fixture.projects,content:fixture.content,brand:fixture.brands,testimonial:fixture.testimonials,siteSettings:[fixture.settings]}))client[key]={findMany:async()=>rows};
+  const catalog=await loadMediaReferenceCatalog(client);
   assert.deepEqual(findMediaReferences(catalog,'/assets/cover.jpg'),['Project: Case study']);
   assert.deepEqual(findMediaReferences(catalog,'/assets/gallery.jpg'),['Project: Case study']);
   assert.deepEqual(findMediaReferences(catalog,'/assets/block.jpg'),['Project: Case study']);
@@ -42,19 +46,16 @@ test('bulk media trash uses one shared catalog and one atomic update',()=>{
   assert.match(route,/TransactionIsolationLevel\.Serializable/);
 });
 
-test('one catalog load stays at five queries for a 100-file bulk request',async()=>{
+test('one catalog load reads each reference surface once for a 100-file bulk request',async()=>{
   const calls=[];
   const model=(name,result=[])=>({findMany:async args=>{calls.push([name,args]);return result}});
-  const client={
-    project:model('project'),content:model('content'),brand:model('brand'),testimonial:model('testimonial'),
-    siteSettings:{findFirst:async()=>{calls.push(['siteSettings']);return null}}
-  };
+  const client=Object.fromEntries(mediaModels.map(name=>[name,model(name)]));
   const catalog=await loadMediaReferenceCatalog(client);
   const rows=Array.from({length:100},(_,index)=>({url:`/asset-${index}.jpg`}));
-  assert.equal(calls.length,5);
+  assert.equal(calls.length,mediaModels.length);
   assert.equal(rows.filter(row=>findMediaReferences(catalog,row.url).length).length,0);
-  assert.equal(calls.length,5);
-  assert.deepEqual(calls.map(([name])=>name).sort(),['brand','content','project','siteSettings','testimonial']);
+  assert.equal(calls.length,mediaModels.length);
+  assert.deepEqual(calls.map(([name])=>name).sort(),[...mediaModels].sort());
 });
 
 test('single media trash is atomic and keeps its activity record',()=>{
@@ -73,9 +74,9 @@ test('bulk route keeps referenced files, skips missing rows and only trashes act
   const routeJs=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
   let handler,payload,write;
   const empty={findMany:async()=>[]};
-  const tx={
+  const tx={...models(),
     project:{findMany:async()=>[{title:'Used',projectBlocks:[{url:'/used.jpg'}]}]},
-    content:empty,brand:empty,testimonial:empty,siteSettings:{findFirst:async()=>null},
+    content:empty,brand:empty,testimonial:empty,siteSettings:empty,
     media:{
       findMany:async args=>{
         assert.equal(args.where.deletedAt,null);
@@ -95,4 +96,32 @@ test('bulk route keeps referenced files, skips missing rows and only trashes act
   assert.deepEqual(write.where,{id:{in:['free']},deletedAt:null});
   assert.equal(write.data.status,'TRASHED');
   assert.deepEqual(payload,{deleted:1,blocked:[{id:'used',filename:'used.jpg',references:['Project: Used']}],permanent:false});
+});
+
+test('CMS image replacement respects URL boundaries and keeps review records immutable',async()=>{
+  const {mediaPlan,mediaImpact,applyMediaPlan}=await import('../dist/src/lib/media-bulk-refs.js');
+  const client=models(),url='/uploads/one.jpg',target='/uploads/two.webp',writes=[];
+  const entry=(id,fields)=>({id,...fields});
+  for(const [model,fields] of Object.entries({
+    project:{projectBlocks:[{url:url+'?w=40'}],sliderThumbnail:url},
+    customPage:{blocks:[{src:url}],publishedSnapshot:{cover:url}},
+    homepageSection:{config:{cover:url}},
+    navigationPreset:{publishedSnapshot:{icon:url}},
+    pageTemplate:{thumbnail:url},reusableBlock:{block:{image:url}},creativeTool:{publishedSnapshot:{ogImage:url}},
+    entityProfile:{portrait:url},seoSettings:{defaultOgImage:url},testimonial:{photo:url},brand:{logoDark:url},
+    siteSettings:{skillsConfig:[{icon:url}]},
+    content:{body:'<img src="'+url+'"> ![]('+url+') '+url+'.png https://example.org'+url},
+    reviewWorkspace:{portalConfig:{image:url}},reviewVersion:{publicUrl:url}
+  }))client[model]={findMany:async()=>[entry(model,fields)],update:async change=>writes.push(change)};
+  const catalog=await loadMediaReferenceCatalog(client),plan=mediaPlan(catalog,url,target);
+  assert.equal(plan.length,15);
+  const before=mediaImpact(mediaPlan(catalog,url),'source',url);
+  assert.equal(before.impactToken,mediaImpact(plan,'source',url).impactToken);
+  assert.notEqual(before.impactToken,mediaImpact(plan.slice(1),'source',url).impactToken);
+  assert.equal(before.usages.filter(u=>u.locked).length,2);
+  await applyMediaPlan(client,plan);
+  assert.equal(writes.length,13);
+  assert.equal(writes.find(x=>x.where.id==='project').data.projectBlocks[0].url,target+'?w=40');
+  assert.equal(writes.find(x=>x.where.id==='content').data.body,'<img src="'+target+'"> ![]('+target+') '+url+'.png https://example.org'+url);
+  assert.equal(writes.filter(x=>x.where.id.startsWith('review')).length,0);
 });
