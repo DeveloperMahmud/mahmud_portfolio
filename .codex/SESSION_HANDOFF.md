@@ -1,5 +1,9 @@
 # Session Handoff
 
+## Phase 07 release — main deployed, CI browser setup follow-up
+
+0d6e87afcf298b7665b0756d1bf1267e59215a8d pushed to origin/main and ls-remote matched. Vercel GfspgbekThxnpumpV2LPeFqA5BAc success. Read-only live verification https://mahmudportfolio-azure.vercel.app returned 200 with og:image and twitter:image on all seven main routes, 85267-byte JPEG, both updated JS assets, project detail and /api/health ok. Public settings show 1 published menu, 20 public projects, homepage layout live=false (legacy fallback in use). No live edits performed. GitHub Actions 50653548270 passed all four disposable PostgreSQL jobs. Regression job lacked a Chromium executable, so .github/workflows/quality.yml now installs the matching headless shell. CLI option verified and local node --test scripts/admin-draft-recovery.test.mjs passed. Next verify follow-up push and CI, then Phase 08 portal access and expiry testing. Search Console deferred by owner.
+
 ## Roadmap 07 — Menu Manager VERIFIED locally
 
 src/routes/page-studio.ts, portfolio/admin-menus.js, admin.html, custom-page.html, menu-sets.css, scripts/menu-server.test.mjs, scripts/menu-rehearsal.mjs. Added expectedUpdatedAt and transactional history for draft save, restore and soft delete. Publish rechecks version after locking and records assignment transfers on affected menus. Single-link mobile layouts stay inline when space permits. Updated CHANGELOG.md, docs/CMS_GUIDE_BN.md and .github/workflows/quality.yml with disposable rehearsal matrix.
