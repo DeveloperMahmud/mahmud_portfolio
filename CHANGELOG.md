@@ -1,5 +1,17 @@
 # Portfolio release history
 
+## Unreleased — Phase 12 · Recovery checks
+
+- The daily job checks the stored payload, record status, expiry, manifest and checksum before confirming a copy. A failed check preserves the record and returns HTTP 503.
+- System Health accounts for the CMS backup export switch. The recovery rehearsal covers daily repeats, missing data, corruption and expiry.
+- Use `npm run test:smoke -- --read-only` with SMOKE_BASE_URL to omit the invalid inquiry POST.
+
+## Unreleased — Phase 11 · Social previews and crawler rules
+
+- Public pages share one Open Graph and Twitter image selection rule. Page image, cover, site default and branded JPEG are tried in order. SVG covers remain on the page.
+- Named crawler groups inherit the private path exclusions. The sitemap link uses the configured canonical origin.
+- Added PostgreSQL checks for published and excluded records, canonical links, social images and sitemap paths.
+
 ## Unreleased — Phase 10 · Ask MH
 
 - Use the legacy Gemini secret only when Primary is empty. Deduplicate the backup across Ask MH and CMS suggestions.

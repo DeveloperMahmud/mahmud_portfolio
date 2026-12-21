@@ -1,5 +1,24 @@
 # V2 Implementation Checklist
 
+## Roadmap 12 — Local recovery VERIFIED, production sign-off IN_PROGRESS
+
+Phase report. src/lib/scheduled-care.ts verifies daily copies before confirming storage/reuse. src/routes/operations.ts accounts for the backup switch. scripts/recovery-rehearsal.mjs, scripts/backup-integrity.test.mjs and scripts/smoke.mjs cover cron behavior, payload integrity and GET-only smoke mode. Updated CHANGELOG.md and docs/CMS_GUIDE_BN.md.
+TESTED npm.cmd run release:check against dummy loopback URL (Prisma validate, typecheck and build), node test-results/p12-run.cjs with fresh disposable PostgreSQL, 29 migrations, CMS writes, rollback, restore, media bytes, permission invalidation, simulated cron authorization, disabled exports, repeat and four bad row cases. All passed, local HTTP and DB stopped automatically. Initial unit fixture lacked manifest time and media declarations, corrected fixture. node --test scripts/backup-integrity.test.mjs 5/5 and node --test --test-concurrency=2 scripts/*.test.mjs 343/343 final. Static smoke, performance budget and git diff --check passed. SMOKE_BASE_URL=https://mahmudportfolio-azure.vercel.app node scripts/smoke.mjs --read-only passed 9 live checks, skipped inquiry POST. No visual layout edits or production mutations.
+NOT VERIFIED live authenticated CMS writes, live daily run, current offsite DB and media copies or provider recovery. Search Console deferred. Phases 11 and 12 local only. Next upon push authorization ship these changes to main, verify build status, repeat live GET checks including 16 missing images, verify latest backup evidence via authorized CMS. No production restore.
+
+## Roadmap 12 — Release readiness IN_PROGRESS
+
+Initial local release:check and disposable PostgreSQL scripts/recovery-rehearsal.mjs passed restore, transaction rollback, media recovery, references and session invalidation. Found daily job reused any matching ID and health ignored backupExport. src/lib/scheduled-care.ts and src/routes/operations.ts now verify daily records and account for CMS switch. npm.cmd run release:check passed after changes. Extended scripts/recovery-rehearsal.mjs for simulated cron with no mail or remote monitoring. Next confirm test-results/p12-finalpg.log, regression suite, update operator guide. No production changes.
+
+## Roadmap 11 — SEO COMPLETED locally
+
+Phase report. IMPLEMENTED shared social image selection, canonical sitemap origin and private route exclusions in src/lib/seo.ts, src/app.ts, src/routes/page-studio-public.ts. portfolio/app.js and project.js keep server image tags intact. Updated scripts/creative-lab-discovery-analytics.test.mjs to assert generated robots output after the old literal test failed. Added scripts/seo-sharing.test.mjs, scripts/seo-rehearsal.mjs and .github/workflows/quality.yml job, CHANGELOG.md and docs/CMS_GUIDE_BN.md.
+TESTED npm.cmd run build, node --test scripts/seo-sharing.test.mjs (2), node --test --test-concurrency=2 scripts/*.test.mjs (342/342 final), npm.cmd run test:smoke:static, npm.cmd run test:performance-budget, git diff --check. node test-results/p11-run.cjs passed 14 published paths on disposable PostgreSQL, including canonical domain change, exclusions and image priority (test-results/p11-pg2.log). Random loopback HTTP port and DB stopped automatically. No visual layout changes. NOT VERIFIED social platform cache/rendering, remote image availability at runtime, Search Console or indexing. Changes unpushed. Next Phase 12 release readiness audit and recovery evidence, no production writes without authorization.
+
+## Roadmap 11 — SEO IN_PROGRESS
+
+Phases 08–10 pushed and verified on origin/main at f7ea2b5. Public admin shell includes Phase 09 version, GitHub status API rate limited. Read-only node test-results/p11-live.mjs on mahmudportfolio-azure.vercel.app found 47 unique 200 pages, 16 missing social images (12 tools, 3 services, 1 studio page). Local shared image fallback and crawler groups implemented. npm.cmd run build and node --test scripts/seo-sharing.test.mjs passed. node test-results/p11-run.cjs passed 14 disposable PostgreSQL routes before robots origin change. Next confirm full suite and final DB rerun.
+
 ## Roadmap 10 — Ask MH COMPLETED locally
 
 Phase report. IMPLEMENTED shared key precedence and duplicate handling in src/lib/{assistant-keys,cms-ai,scheduled-care}.ts, src/routes/{maintenance,public,operations}.ts. Public per-process 429 backoff, one provider timeout, sanitized errors, fallback usage counts and key readiness. Updated scripts/{assistant-provider,frontend-regressions,growth}.test.mjs, scripts/assistant-rehearsal.mjs, .github/workflows/quality.yml, CHANGELOG.md and docs/CMS_GUIDE_BN.md.

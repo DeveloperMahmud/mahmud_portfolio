@@ -42,3 +42,15 @@ test('manifest validation rejects malformed collections before conflict lookup',
     assert.match(backupManifestErrors(body).join(' '),/Invalid record collection for projects/);
   }
 });
+
+test('daily recovery checks stored payload before confirming reuse',async()=>{
+  const {verifyDailyCopy}=await import('../dist/src/lib/scheduled-care.js');
+  const backup={mediaManifest:[],manifest:{createdAt:now.toISOString(),mediaManifestIncluded:true,mediaFilesIncluded:false,includedSections:['brands'],recordCounts:{brands:1}},data:{brands:[{name:'Test'}]}};
+  const checksum=backupChecksum(backup);
+  const row={status:'COMPLETE',includesPrivateData:false,checksum,completedAt:now,expiresAt:new Date(+now+86400000),payload:{...backup,checksum}};
+  assert.doesNotThrow(()=>verifyDailyCopy(row,now));
+  for(const change of [{payload:null},{status:'FAILED'},{includesPrivateData:true},{expiresAt:now},{checksum:'other'},
+    {payload:{...row.payload,data:{brands:[{name:'Changed'}]}}}]){
+    assert.throws(()=>verifyDailyCopy({...row,...change},now));
+  }
+});

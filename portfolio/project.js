@@ -32,7 +32,7 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     document.querySelector('meta[name="description"]')?.setAttribute('content', description);
     document.querySelector('meta[property="og:title"]')?.setAttribute('content', title);
     document.querySelector('meta[property="og:description"]')?.setAttribute('content', description);
-    if (image) document.querySelector('meta[property="og:image"]')?.setAttribute('content', new URL(projectAsset(image), location.href).href);
+    if (image && !document.querySelector('meta[name="twitter:image"]')) document.querySelector('meta[property="og:image"]')?.setAttribute('content', new URL(projectAsset(image), location.href).href);
     const canonical = document.querySelector('link[rel="canonical"]');
     if (canonical) canonical.href = project.canonicalUrl || `${location.origin}/work/${encodeURIComponent(project.slug)}`;
     if (project.noIndex) {

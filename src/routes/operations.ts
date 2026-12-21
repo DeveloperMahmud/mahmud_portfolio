@@ -81,7 +81,7 @@ router.get('/health',async(_req,res)=>{
     {service:'Project SEO',status:missing===null?'UNKNOWN':missing?'DEGRADED':'HEALTHY',message:missing===null?'Project counts unavailable.':`${missing} public projects without a custom search description.`}
   );
   const {operationsReadiness}=await import('../lib/scheduled-care.js');
-  checks.push(...operationsReadiness());
+  checks.push(...operationsReadiness(await featureEnabled('backupExport')));
   res.json({checks,checkedAt,release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||null,deployment:process.env.VERCEL_ENV||null});
 });
 

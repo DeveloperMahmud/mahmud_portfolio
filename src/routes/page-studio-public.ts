@@ -4,7 +4,7 @@ import { Router } from 'express';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { db } from '../lib/db.js';
-import { absolute, metadataHtml, replaceHead, seoContext } from '../lib/seo.js';
+import { socialImage, metadataHtml, replaceHead, seoContext } from '../lib/seo.js';
 import { pageStudioSystemEnabled, parsePageStudioConfig, resolveGlobalBlocks, studioBlocksSchema } from '../lib/page-studio.js';
 import { HOMEPAGE_STUDIO_KEY, parseHomepageStudioState, resolveHomepageStudioSections } from '../lib/homepage-studio.js';
 import { pageStudioCreativeTools } from '../lib/page-studio-creative-tools.js';
@@ -34,7 +34,7 @@ export async function sendStudioPage(req:Request,res:Response,next:NextFunction)
     const published=page.publishedSnapshot as any,scheduledAt=published.scheduledAt?new Date(published.scheduledAt):null;
     if(!['PUBLIC','UNLISTED'].includes(published.visibility)||scheduledAt&&scheduledAt>new Date())return next();
     const [ctx,data,origins,masters]=await Promise.all([seoContext(),dynamicData(),trustedOrigins(),db.reusableBlock.findMany({where:{active:true}})]);
-    const blocks=resolveGlobalBlocks(studioBlocksSchema.parse(published.blocks),masters),publicPath=published.publishedPath||page.publishedPath||page.path,canonical=published.canonicalUrl||`${ctx.origin}${publicPath}`,title=published.seoTitle||`${published.title} — ${ctx.settings?.siteName||'Mahmudul Hassan'}`,description=(published.seoDescription||`Explore ${published.title} by ${ctx.settings?.siteName||'Mahmudul Hassan'}.`).slice(0,300),image=absolute(published.ogImage,ctx.origin);
+    const blocks=resolveGlobalBlocks(studioBlocksSchema.parse(published.blocks),masters),publicPath=published.publishedPath||page.publishedPath||page.path,canonical=published.canonicalUrl||`${ctx.origin}${publicPath}`,title=published.seoTitle||`${published.title} — ${ctx.settings?.siteName||'Mahmudul Hassan'}`,description=(published.seoDescription||`Explore ${published.title} by ${ctx.settings?.siteName||'Mahmudul Hassan'}.`).slice(0,300),image=socialImage(ctx,published.ogImage);
     let html=await fs.readFile(path.join(frontend,'custom-page.html'),'utf8');
     html=replaceHead(html,metadataHtml({title,description,canonical,image,noIndex:published.noIndex||published.visibility==='UNLISTED',noFollow:published.noFollow,twitterCard:ctx.settings?.twitterCard,jsonLd:[{"@context":"https://schema.org","@type":"WebPage",name:published.title,description,url:canonical,dateModified:String(published.publicModifiedAt||page.publicModifiedAt||page.updatedAt),isPartOf:{"@id":ctx.websiteId}}]}));
     const navigationPreset=data.settings.menuSets.find(menu=>menu.id===published.navbarPresetId)||data.settings.menuSets.find(menu=>menu.isGlobal);

@@ -9,6 +9,7 @@ await check('sitemap','/sitemap.xml',(r,t)=>r.ok&&/<urlset/i.test(t));
 await check('robots','/robots.txt',(r,t)=>r.ok&&/User-agent:/i.test(t)&&/Sitemap:/i.test(t));
 await check('admin login','/admin.html',(r,t)=>r.ok&&/loginForm/.test(t));
 await check('protected operations','/api/admin/operations/health',r=>r.status===401);
-await check('invalid inquiry','/api/public/inquiries',r=>r.status===400,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
+if(process.argv.includes('--read-only'))results.push({name:'invalid inquiry',skipped:'Read-only mode'});
+else await check('invalid inquiry','/api/public/inquiries',r=>r.status===400,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});
 const projectResponse=await fetch(base+'/api/public/projects').catch(()=>null);if(!projectResponse?.ok){const allowed=process.env.SMOKE_ALLOW_DATA_UNAVAILABLE==='true';results.push({name:'published project',ok:allowed,status:projectResponse?.status,skipped:allowed?'Data-backed route unavailable before pending migration':'Public projects API unavailable'});if(!allowed)process.exitCode=1}else{const projects=await projectResponse.json();if(projects?.projects?.[0]?.slug)await check('published project',`/work/${encodeURIComponent(projects.projects[0].slug)}`,(r,t)=>r.ok&&/rel="canonical"/i.test(t));else results.push({name:'published project',ok:true,skipped:'No published fixture/data available'})}
 console.table(results);if(process.exitCode)throw new Error('Smoke checks failed');

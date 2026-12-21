@@ -94,6 +94,35 @@ try{
   assert.equal((await request('admin/media?folder=Other',undefined,200,'GET')).total,0);
   assert.equal((await request('admin/media?folder=Campaign',undefined,200,'GET')).total,2);
   console.log('PASS folder assignment and exact folder filter');
+  // Exercise the production-only cron handler on this disposable loopback server.
+  process.env.VERCEL_ENV='production';
+  process.env.CRON_SECRET=randomBytes(32).toString('hex');
+  delete process.env.OPS_ALERT_EMAIL;
+  process.env.ERROR_MONITORING_ENABLED='false';
+  const cron=()=>fetch(base+'/api/cron/daily-care',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}});
+  assert.equal((await fetch(base+'/api/cron/daily-care')).status,401);
+  await request('admin/maintenance/control-center',{flags:{backupExport:false}},200,'PATCH');
+  const health=await request('admin/operations/health',undefined,200,'GET');
+  assert.equal(health.checks.find(x=>x.service==='Daily recovery').status,'NOT CONFIGURED');
+  assert.equal((await (await cron()).json()).disabled,true);
+  await request('admin/maintenance/control-center',{flags:{backupExport:true}},200,'PATCH');
+  const created=await (await cron()).json();
+  assert.equal(created.stored,true);
+  assert.equal(created.reused,false);
+  assert.equal((await (await cron()).json()).reused,true);
+  const daily=await db.backupRecord.findMany({where:{id:{startsWith:'daily-'}}});
+  assert.equal(daily.length,1);
+  const row=daily[0],where={id:row.id};
+  assert.equal(row.includesPrivateData,false);
+  assert.equal((await backupCall('validate',row.payload)).valid,true);
+  const {Prisma}=await import('@prisma/client');
+  for(const change of [{expiresAt:new Date(0)},{payload:{...row.payload,data:{}}},{status:'FAILED'},{payload:Prisma.DbNull}]){
+    await db.backupRecord.update({where,data:change});
+    assert.equal((await cron()).status,503);
+    await db.backupRecord.update({where,data:{expiresAt:row.expiresAt,payload:row.payload,status:row.status}});
+  }
+  assert.equal((await (await cron()).json()).reused,true);
+  console.log('PASS cron authorization, export switch, daily reuse, expired, altered and failed backup handling');
   await db.user.update({where:{id:user.id},data:{role:'VIEWER'}});
   await request('auth/me',undefined,401,'GET');
   console.log('PASS restore, rollback, retained safety copy, original media bytes and session invalidation');

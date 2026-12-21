@@ -5,7 +5,7 @@ import {Prisma} from '@prisma/client';
 import {db} from './db.js';
 import {featureEnabled} from './feature-flags.js';
 import {captureIncident} from './monitoring.js';
-import {backupChecksum,backupManifestErrors} from './backup-restore.js';
+import {backupChecksum,backupManifestErrors,storedBackupHealth} from './backup-restore.js';
 import type {portableSnapshot} from '../routes/operations.js';
 
 export function validCron(header:string|undefined,secret:string|undefined){
@@ -14,23 +14,43 @@ export function validCron(header:string|undefined,secret:string|undefined){
   return expected.length===actual.length&&timingSafeEqual(actual,expected);
 }
 
-export function operationsReadiness(){
+export function operationsReadiness(backupEnabled=true){
   const {keys,primary,secondary}=assistantKeys();
   const scheduled=(process.env.CRON_SECRET?.trim().length||0)>=24 && process.env.VERCEL_ENV==='production';
   const alerts=Boolean(process.env.OPS_ALERT_EMAIL&&process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL);
   const memory=process.memoryUsage(),cpu=process.cpuUsage();
   return [
-    {service:'Daily recovery',status:scheduled?'CONFIGURED':'NOT CONFIGURED',message:scheduled?'Daily UTC schedule · see Backup for actual runs.':'Production schedule needs CRON_SECRET (24+ characters). Manual copies are available in Backup.'},
+    {service:'Daily recovery',status:scheduled&&backupEnabled?'CONFIGURED':'NOT CONFIGURED',message:!backupEnabled?'Backup export is disabled in Control Center.':scheduled?'Daily UTC schedule · see Backup for actual runs.':'Production schedule needs CRON_SECRET (24+ characters). Manual copies are available in Backup.'},
     {service:'Incident digest',status:alerts&&scheduled&&process.env.ERROR_MONITORING_ENABLED==='true'?'CONFIGURED':'NOT CONFIGURED',message:'Requires daily recovery, incident monitoring, OPS_ALERT_EMAIL and Resend. Counts only.'},
     {service:'Function process',status:'INFO',message:Math.round(memory.rss/1048576)+' MiB resident · '+Math.round((cpu.user+cpu.system)/1000)+' ms CPU over '+Math.floor(process.uptime())+'s of process uptime. Host usage unavailable.'},
     {service:'Gemini keys',status:keys.length?'CONFIGURED':'NOT CONFIGURED',message:(keys.length===2?'Backup key available.':secondary && secondary===primary?'Duplicate key. No separate backup.':secondary?'Secondary only. No separate backup.':'No separate backup.')+' Key presence does not verify provider access.'}
   ];
 }
 
+const dailyFields={status:true,completedAt:true,expiresAt:true,checksum:true,payload:true,includesPrivateData:true} as const;
+type DailyRecord=Prisma.BackupRecordGetPayload<{select:typeof dailyFields}>;
+export function verifyDailyCopy(row:DailyRecord,now:Date){
+  const body=row.payload;
+  if(row.status!=='COMPLETE'||row.includesPrivateData||storedBackupHealth(row,now).status!=='HEALTHY'||
+    !body||typeof body!=='object'||Array.isArray(body)||!body.manifest||!body.data){
+    throw new Error('Daily recovery copy unavailable');
+  }
+  const {checksum,...unsigned}=body;
+  if(checksum!==row.checksum||backupChecksum(unsigned)!==checksum||backupManifestErrors(body).length){
+    throw new Error('Daily recovery copy verification failed');
+  }
+}
+
 export async function storeRecovery(snapshot:typeof portableSnapshot,daily:boolean){
   if(!await featureEnabled('backupExport'))return {stored:false,disabled:true};
   const now=new Date(),id=daily?'daily-'+now.toISOString().slice(0,10):undefined;
-  if(id&&await db.backupRecord.findUnique({where:{id},select:{id:true}}))return {stored:true,reused:true};
+  if(id){
+    const existing=await db.backupRecord.findUnique({where:{id},select:dailyFields});
+    if(existing){
+      verifyDailyCopy(existing,now);
+      return {stored:true,reused:true};
+    }
+  }
   const payload=await snapshot(false);
   const {checksum,...unsigned}=payload;
   if(backupManifestErrors(payload).length||checksum!==backupChecksum(unsigned))throw new Error('Recovery copy verification failed');
@@ -39,7 +59,8 @@ export async function storeRecovery(snapshot:typeof portableSnapshot,daily:boole
     includedData:payload.manifest.includedSections,recordCounts:payload.manifest.recordCounts,
     payload:payload as Prisma.InputJsonValue,completedAt:now,expiresAt:new Date(+now+retention*86400000),includesPrivateData:false};
   if(id){
-    await db.backupRecord.upsert({where:{id},create:data,update:{},select:{id:true}});
+    const stored=await db.backupRecord.upsert({where:{id},create:data,update:{},select:dailyFields});
+    verifyDailyCopy(stored,now);
     await db.backupRecord.updateMany({where:{id:{startsWith:'daily-'},expiresAt:{lte:now},status:'COMPLETE'},data:{payload:Prisma.DbNull}});
   }else await db.backupRecord.create({data,select:{id:true}});
   return {stored:true,reused:false};
