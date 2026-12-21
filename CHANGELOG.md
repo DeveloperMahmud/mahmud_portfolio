@@ -1,71 +1,91 @@
 # Portfolio release history
 
-## Unreleased — Phase 12 · Recovery checks
+<a id="release-2026-12-21"></a>
+## 2026-12-21 · Production · Phases 08–12
+
+[বাংলা CMS গাইড](docs/CMS_GUIDE_BN.md) · [লাইভ সেটআপের অবস্থা](docs/CMS_GUIDE_BN.md#live-status)
+
+| পর্যায় | main commit | পরিবর্তন |
+|---|---|---|
+| 11–12 | [0ef4d16](https://github.com/DeveloperMahmud/mahmud_portfolio/commit/0ef4d1699b59238ccc10662f5fc327211453108f) | শেয়ার ছবি, crawler নিয়ম ও দৈনিক ব্যাকআপ যাচাই |
+| 08–10 | [f7ea2b5](https://github.com/DeveloperMahmud/mahmud_portfolio/commit/f7ea2b545f7216ed17d25dda2871a44cc70e614b) | ক্লায়েন্ট রিভিউ, ড্যাশবোর্ড ও Gemini fallback |
+
+Vercel deployment ও GitHub-এর ৯টি চেক সফল হয়েছে। লোকাল ৩৪৩টি টেস্ট ও লাইভ ৯টি রিড-অনলি চেক পাস করেছে। sitemap-এর ৪৭টি পেজেই একই ছবির জন্য Open Graph ও Twitter ট্যাগ পাওয়া গেছে। আগের ১৬টি পেজের শেয়ার ছবির ঘাটতি মিটেছে। দৈনিক ব্যাকআপের কোড প্রকাশিত হয়েছে। চালু করতে [সেটআপের ধাপ](docs/CMS_GUIDE_BN.md#phase-12) দেখুন।
+
+### Phase 12 · Recovery checks
 
 - The daily job checks the stored payload, record status, expiry, manifest and checksum before confirming a copy. A failed check preserves the record and returns HTTP 503.
 - System Health accounts for the CMS backup export switch. The recovery rehearsal covers daily repeats, missing data, corruption and expiry.
 - Use `npm run test:smoke -- --read-only` with SMOKE_BASE_URL to omit the invalid inquiry POST.
 
-## Unreleased — Phase 11 · Social previews and crawler rules
+### Phase 11 · Social previews and crawler rules
 
 - Public pages share one Open Graph and Twitter image selection rule. Page image, cover, site default and branded JPEG are tried in order. SVG covers remain on the page.
 - Named crawler groups inherit the private path exclusions. The sitemap link uses the configured canonical origin.
 - Added PostgreSQL checks for published and excluded records, canonical links, social images and sitemap paths.
 
-## Unreleased — Phase 10 · Ask MH
+### Phase 10 · Ask MH
 
 - Use the legacy Gemini secret only when Primary is empty. Deduplicate the backup across Ask MH and CMS suggestions.
 - Ask MH respects per-process 429 cooldowns, shares a 12-second provider deadline across attempts and returns generic public error messages.
 - Operations shows successful fallback answers over 24 hours. Added simulated provider and disposable PostgreSQL tests. No schema change.
 
-## Unreleased — Phase 09 · Dashboard
+### Phase 09 · Dashboard
 
 - Added process-local median and P95 response times, sample size and 5xx count for completed public API responses. Only administrators receive this snapshot.
 - Added tracked sessions with form starts and submissions to dashboard performance. Partial reports omit the rate.
 - Added a disposable PostgreSQL dashboard rehearsal and responsive browser checks. No migration required.
 
-## Unreleased — Phase 08 · Client Portal
+### Phase 08 · Client Portal
 
 - Portal Manager-এ ভার্সন অনুযায়ী মন্তব্য, সিদ্ধান্ত, তারিখ ও সর্বশেষ সিদ্ধান্ত দেখা যায়। **Refresh feedback** অসম্পূর্ণ progress edit অক্ষত রাখে। **Export review history** সব ভার্সনের রেকর্ড JSON আকারে দেয়।
 - Client Portal-এ ভার্সন বদলালে অসম্পূর্ণ মন্তব্য ও সিদ্ধান্ত আলাদা থাকে। অনুমোদনের আগে ভার্সন নিশ্চিত করতে হয়। মেয়াদ শেষ হলে ফর্ম বন্ধ হয়।
 - একই সময়ে ভার্সন যোগ, পুরোনো progress সেভ, লিংক বাতিল ও পোর্টাল বন্ধ করার সময় ডেটাবেসে যাচাই যোগ হয়েছে। Progress API ব্যবহার করলে বর্তমান workspace-এর `updatedAt` মানটি `expectedUpdatedAt` হিসেবে পাঠান।
 
-## Phase 07 — Menu Manager ও Phase 01-এর বাকি যাচাই
+## 2026-12-20 · Production · Phases 01–07
+
+[0d6e87a](https://github.com/DeveloperMahmud/mahmud_portfolio/commit/0d6e87afcf298b7665b0756d1bf1267e59215a8d) · [CI ও লাইভ যাচাই](https://github.com/DeveloperMahmud/mahmud_portfolio/commit/dec541a) · [ব্যবহার নির্দেশিকা](docs/CMS_GUIDE_BN.md#phase-01)
+
+### Phase 07 · Menu Manager ও অডিটের পরের সংশোধন
 
 - একই মেনু দুই ট্যাব থেকে বদলালে পুরোনো সেভ, প্রকাশ, রিস্টোর ও ডিলিট আটকে যায়। নতুন মেনুকে লোকেশন দিলে আগের মেনুর ইতিহাসেও সেই পরিবর্তন থাকে।
 - সাতটি প্রধান পেজে ডিফল্ট শেয়ার ইমেজ যুক্ত হয়েছে। SEO-তে নিজের ছবি দিলে সেটিই প্রাধান্য পায়। প্রজেক্টের পুরোনো আপেক্ষিক কভার লিংকও ঠিক করা হয়েছে।
 - আলাদা PostgreSQL ডেটাবেসে মেনু, Creative Tools, Studio ও ব্যাকআপ পরীক্ষা চালানোর জন্য CI-তে আলাদা জব রয়েছে।
 
-## Unreleased — Phase 06
+### Phase 06 · স্টুডিও ড্রাফট ও রিভিশন
 
 - Page Studio ও Homepage Studio এখন পুরোনো ট্যাব থেকে প্রকাশ, প্রকাশ বন্ধ বা রিভিশন ফিরিয়ে আনার চেষ্টা থামায়। অন্য API ক্লায়েন্ট থাকলে এই অনুরোধগুলোতে সর্বশেষ `expectedUpdatedAt` পাঠাতে হবে।
 - Homepage Studio-তে সেভ চলার সময় নতুন এডিট থাকলে তা ড্রাফটে থাকে। সরিয়ে দেওয়া Proof Strip ও Creative Lab পুনরায় যোগ হয় না।
 - Page Studio-তে Undo/Redo সর্বশেষ সেভের সংস্করণ ধরে রাখে। রিভিশন থেকে পেজ সেটিংস ও সংরক্ষিত ট্যাগ ফিরিয়ে আনা যায়। Homepage Studio-তেও Restore করার আগের ড্রাফট ইতিহাসে থাকে।
 
-## Unreleased — Phase 05
+### Phase 05 · প্রজেক্ট ডিটেইলস
 
 - প্রজেক্টের কনটেন্ট অনুযায়ী Compare, Process, Design system, Gallery, Results ও Related work-এর সরাসরি লিংক দেখা যায়।
 - Before/After ছবির মাঝের হাতল টেনে বা নিচের স্লাইডারে কিবোর্ড দিয়ে তুলনা করা যায়। লম্বা ছবির উচ্চতা স্ক্রিন অনুযায়ী সীমিত থাকে।
 - Results ও Metrics ব্লকে বাছাই করা ফলাফল অগ্রাধিকার পায়। আলাদা ব্লক না থাকলে পাবলিক API থেকে পাওয়া ফলাফল দেখায়। কোটেশনের জন্য প্রজেক্টের লিংকসহ একটি বাটন রাখা হয়েছে।
 
-## Unreleased — Phase 04
+### Phase 04 · হোমপেজ
 
 - Homepage Project Spotlight-এর সক্রিয় প্রজেক্টে আলাদা Before ও After থাকলে তুলনা করা যায়। ছবিগুলো তুলনা খোলার সময় লোড হয়। একই শিরোনাম বারবার দেখানো এবং resize-এ একাধিক ক্লিক হ্যান্ডলার যোগ হওয়া ঠিক করা হয়েছে।
 - Services থেকে কোটেশন চাইলে ফর্মে সার্ভিস বাছাই হয় এবং আগে লেখা মেসেজ অক্ষত থাকে। Hero-তে CMS-এর বুকিং স্ট্যাটাস আরও স্পষ্ট করা হয়েছে।
 
-## Unreleased — Phase 03
+### Phase 03 · মিডিয়া লাইব্রেরি
 
 - Media Library-তে ফোল্ডার ফিল্টার, একসঙ্গে ফোল্ডার বদল, WebP/JPEG প্রিভিউ এবং আলাদা কপি আপলোড যোগ হয়েছে।
 - ১৫টি CMS মডেলের রেফারেন্স যাচাই করে Replace-এর আগে প্রভাব দেখা যায়। পুরোনো ছবি বহাল থাকে এবং ক্লায়েন্টের রিভিউ অপরিবর্তিত থাকে।
 - Cleanup-এ পরের ব্যাচে যাওয়ার ব্যবস্থা এবং Check delivery-তে ফাইলের HTTP ও ক্যাশ তথ্য যোগ হয়েছে। [বাংলা নির্দেশনা](docs/CMS_GUIDE_BN.md)।
 
-## Unreleased — Phase 02
+### Phase 02 · ব্যাকআপ ও রিস্টোর
 
 - CMS ব্যাকআপ একই ডেটাবেস কানেকশনে একই সময়ের তথ্য পড়ে। শুধু export-এর রেকর্ড থাকলে ড্যাশবোর্ড সেটিকে সংরক্ষিত recovery copy ধরে না।
 - অ্যাপের PostgreSQL pool-এ আলাদা সীমা নির্ধারিত না থাকলে ডিফল্ট প্রতি অ্যাপ ইনস্ট্যান্সে ৫টি কানেকশন। এটি সব ইনস্ট্যান্সের মিলিত সীমা নয়।
 - অ্যাকাউন্ট নিষ্ক্রিয় বা পরিবর্তিত হলে সেশন আবার যাচাই হয়। একই অনুরোধে অ্যাডমিন ও রোল পরীক্ষার জন্য একই অ্যাকাউন্ট তথ্য ব্যবহার হয়। লগের সাধারণ credential ও ইমেইল আড়াল করার নিয়ম যোগ হয়েছে।
 - [বাংলা গাইড](docs/CMS_GUIDE_BN.md) অনুযায়ী v2 JSON-এর সঙ্গে মূল মিডিয়া আলাদা করে কপি, যাচাই ও নতুন ফোল্ডারে পুনরুদ্ধার করা যায়। ক্লাউডের মূল ফাইল আগে ডাউনলোড করতে হবে।
 - GitHub Actions-এ বিল্ড ও রিগ্রেশন টেস্টের পাশাপাশি আলাদা PostgreSQL-এ রিস্টোর মহড়া যোগ হয়েছে। এটি ডেপ্লয় করে না বা নিজে থেকে branch protection চালু করে না।
+
+### Phase 01 · সাইট অডিট
+
+- হোমপেজের লিংক, ব্যাকআপ, শেয়ার ছবি ও মিডিয়া ডেলিভারি পরীক্ষা করে পরের ধাপগুলোর অগ্রাধিকার নির্ধারণ করা হয়েছে। শেয়ার ছবি ও রিকভারির চূড়ান্ত পরিবর্তন উপরের ১১–১২ নম্বর ফেজে রয়েছে।
 
 ## ২০২৬-১২-১৮ — বর্তমান মেনু সম্পাদনা ও অনুপস্থিত ছবির বিকল্প
 

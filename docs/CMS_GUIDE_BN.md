@@ -1,15 +1,54 @@
 # পোর্টফোলিও ও CMS ব্যবহারের বাংলা গাইড
 
+**২১ ডিসেম্বর ২০২৬ · লাইভ সংস্করণ** · [রিলিজের পরিবর্তন](../CHANGELOG.md#release-2026-12-21)
+
+[সাইট দেখুন](https://mahmudportfolio-azure.vercel.app/) · [CMS খুলুন](https://mahmudportfolio-azure.vercel.app/admin.html) · [পোর্টাল ম্যানেজার](https://mahmudportfolio-azure.vercel.app/client-portal-admin.html) · [সেটআপ](#setup) · [সমস্যা সমাধান](#help)
+
+| ফেজ ০১–০৬ | ফেজ ০৭–১২ |
+|---|---|
+| [01 · সাইট অডিট](#phase-01) | [07 · মেনু ম্যানেজার](#phase-07) |
+| [02 · ব্যাকআপ ও রিস্টোর](#phase-02) | [08 · ক্লায়েন্ট পোর্টাল](#phase-08) |
+| [03 · মিডিয়া লাইব্রেরি](#phase-03) | [09 · ড্যাশবোর্ড](#phase-09) |
+| [04 · হোমপেজ](#phase-04) | [10 · Ask MH ও Gemini](#phase-10) |
+| [05 · প্রজেক্ট ডিটেইলস](#phase-05) | [11 · শেয়ার প্রিভিউ ও SEO](#phase-11) |
+| [06 · স্টুডিও ড্রাফট ও রিভিশন](#phase-06) | [12 · রিলিজ ও রিকভারি](#phase-12) |
+
+<a id="live-status"></a>
+## লাইভ সেটআপের অবস্থা
+
+২১ ডিসেম্বরের যাচাই অনুযায়ী নিচের তথ্য দেওয়া হয়েছে। সর্বশেষ অবস্থা দেখতে **System Health & Recovery → Health** খুলুন।
+
+| বিষয় | যাচাইয়ের ফল | করণীয় |
+|---|---|---|
+| ব্যাকআপ | ১৫ ডিসেম্বরের CMS কপি COMPLETE। দৈনিক কাজ চালু হয়নি। | [দৈনিক ব্যাকআপ চালু করুন](#phase-12)। [মূল মিডিয়া আলাদা রাখুন](#phase-02)। |
+| ফর্ম ও ইমেইল | ইমেইল প্রোভাইডার সেট করা নেই। | **Inquiries** থেকে বার্তা দেখুন। ইমেইল চালু করলে টেস্ট পাঠিয়ে মিলিয়ে নিন। |
+| পর্যবেক্ষণ | Error monitoring ও Incident digest বন্ধ। | প্রয়োজন হলে [সংযোগের তালিকা](#setup) অনুসরণ করুন। |
+| Ask MH | আলাদা ব্যাকআপ key শনাক্ত হয়েছে। | [উত্তর পরীক্ষা করুন](#phase-10)। অবশিষ্ট কোটা প্রোভাইডারের কাছে দেখুন। |
+| সার্চ | ৪৭টি পেজের শেয়ার ট্যাগ মিলেছে। Search Console সংযোগ পরে হবে। | [শেয়ার ছবি](#phase-11) মিলিয়ে নিন। |
+
+<a id="phase-01"></a>
+## Phase 01 — প্রথমবার সাইট যাচাই
+
+১. [Dashboard](#start) খুলে **Needs attention** দেখুন। **Publish readiness**-এর প্রতিটি অসম্পূর্ণ সারি খুলে কারণ পড়ুন। আগে থেকে থাকা ড্রাফট যাচাই করে তবেই প্রকাশ করুন।
+
+২. [হোমপেজ](https://mahmudportfolio-azure.vercel.app/) ও [Work](https://mahmudportfolio-azure.vercel.app/work.html) থেকে একটি কাজ খুলুন। ফোন ও ডেস্কটপে মেনু, কার্ডের লিংক এবং কোটেশন বাটন পরীক্ষা করুন। ভাঙা ছবি পেলে [Media Library](#phase-03) খুলুন।
+
+৩. বড় পরিবর্তনের আগে [ব্যাকআপ](#backup) নিন। প্রকাশের পরে লগআউট করা ব্রাউজারে একই পেজ খুলে ছবি, লিংক ও শেয়ার প্রিভিউ মিলিয়ে নিন।
+
+<a id="phase-12"></a>
 ## Phase ১২ — রিলিজের আগে ব্যাকআপ পরীক্ষা
 
 ১. Control Center-এ Backup export চালু রাখুন। System Health-এ Daily recovery-এর CONFIGURED মানে প্রয়োজনীয় সেটিংস আছে। শেষবার কপি তৈরি হওয়ার সময় Backup-এ মিলিয়ে দেখুন।
 
-২. স্বয়ংক্রিয় কাজ প্রতিদিন ২০:১৫ UTC-তে চলে। একই দিনের কপি আবার ব্যবহার করার আগে মেয়াদ, ডেটা ও checksum পরীক্ষা হয়। কপি নষ্ট থাকলে 503 আসবে। আগের রেকর্ড রেখে Backup থেকে নতুন ম্যানুয়াল কপি তৈরি করে Validate করুন।
+২. Vercel-এর Production পরিবেশে অন্তত ২৪ অক্ষরের আলাদা র‌্যান্ডম `CRON_SECRET` গোপন ভেরিয়েবল হিসেবে যোগ করে নতুন করে ডিপ্লয় করুন। মানটি চ্যাটে, CMS-এ বা Git-এ রাখবেন না। নির্ধারিত সময় প্রতিদিন ২০:১৫ UTC, বাংলাদেশে পরদিন রাত ২:১৫। পরবর্তী রানের পর **Backup** খুলে নতুন কপির তারিখ ও COMPLETE অবস্থা মিলিয়ে দেখুন।
+
+একই দিনের কপি আবার ব্যবহার করার আগে মেয়াদ, ডেটা ও checksum পরীক্ষা হয়। কপি নষ্ট থাকলে 503 আসবে। আগের রেকর্ড রেখে Backup থেকে নতুন ম্যানুয়াল কপি তৈরি করে Validate করুন।
 
 ৩. ডেটাবেসের বাইরে কপিটি সংরক্ষণ করুন। মিডিয়ার মূল ফাইল আলাদাভাবে রাখুন। লাইভ সাইটে Restore দিয়ে পরীক্ষা করবেন না। আলাদা পরীক্ষামূলক ডেটাবেসে কনটেন্ট, ছবির ফাইল ও অনুমতি মিলিয়ে দেখুন। [বিস্তারিত রিকভারি গাইড](#backup)
 
 ৪. রিলিজের পর সাইটের ঠিকানা SMOKE_BASE_URL-এ দিয়ে `npm run test:smoke -- --read-only` চালালে ফর্মে কিছু পাঠানো হয় না। এই পরীক্ষা সফল হলেও লগইন করে CMS থেকে লেখা ও ব্যাকআপ পুনরুদ্ধার আলাদাভাবে যাচাই করতে হবে।
 
+<a id="phase-11"></a>
 ## Phase ১১ — শেয়ার প্রিভিউ
 
 ১. SEO & Visibility → Global-এ ডিফল্ট শেয়ার ছবির জন্য একটি প্রকাশ্য JPEG বা PNG দিন। সাইটের নিজস্ব ডিফল্ট ছবির মাপ ১২০০ × ৬৩০ পিক্সেল।
@@ -20,6 +59,7 @@
 
 ৪. পেজের মূল HTML-এ `og:image` আর `twitter:image` মিলিয়ে দেখুন। `/robots.txt`-এর Sitemap ঠিকানা ও `/sitemap.xml`-এর ডোমেইন মিলবে। সার্চে পেজটি দেখা যাচ্ছে কি না জানতে আলাদাভাবে indexing পরীক্ষা করতে হবে।
 
+<a id="phase-09"></a>
 ## Phase 09 — Dashboard
 
 ১. অ্যাডমিন হিসেবে Dashboard খুলে System health-এর Capacity snapshot দেখুন। উপরের রিফ্রেশ বাটনে নতুন হিসাব আসবে। Images by gallery খুললে প্রকল্প ও কনটেন্ট অনুযায়ী ছবির সংখ্যা দেখতে পাবেন।
@@ -30,6 +70,7 @@
 
 ৪. Performance-এ সময়সীমা বদলে দেখুন কতটি ট্র্যাক করা সেশনে ফর্ম শুরু বা সফলভাবে জমা হয়েছে। একই সেশনে একাধিকবার পাঠালেও একবার গণনা হয়। শতাংশের ভিত্তি সব ট্র্যাক করা সেশন। আংশিক রিপোর্টে শতাংশ দেখানো হয় না। সব বার্তা দেখতে Inquiries খুলুন।
 
+<a id="phase-08"></a>
 ## Phase 08 — Client Portal
 
 ১. CMS থেকে **Client Portal** খুলুন। নতুন workspace তৈরি করে প্রজেক্ট বাছুন। Client-visible progress-এ ধাপ, শতকরা অগ্রগতি, সারাংশ ও মাইলস্টোন সেভ করুন। অন্য ট্যাবে অগ্রগতি বদলে গেলে নিজের লেখা কপি করে workspace আবার খুলুন।
@@ -46,6 +87,7 @@
 
 **গোপনীয়তা** — পোর্টাল কেবল Public Media ব্যবহার করে। লিংক বাতিল করলেও আগে পাওয়া ছবির সরাসরি URL চালু থাকতে পারে। গোপন ছবি বা নথি এখানে ব্যবহার করবেন না। ডাউনলোড করা ইতিহাসে ব্যক্তিগত মন্তব্য থাকতে পারে, তাই নিরাপদে রাখুন।
 
+<a id="phase-07"></a>
 ## Phase 07 — Menu Manager
 
 ১. **Menu Manager → Existing menus** থেকে লোকেশন বেছে **Edit menu** চাপুন। শুধু একটি পেজে আলাদা মেনু চাইলে **Duplicate** করে নতুন নাম দিন। নতুন কপির লোকেশন আলাদাভাবে নির্বাচন করুন।
@@ -58,6 +100,7 @@
 
 **শেয়ার ইমেজ** — SEO → Global-এ নিজের ডিফল্ট ছবি দিতে পারেন। ঘর খালি থাকলে সাতটি প্রধান পেজে সাইটের ১২০০×৬৩০ পিক্সেলের ছবি ব্যবহৃত হবে।
 
+<a id="phase-06"></a>
 ## Phase 06 — Studio-তে ড্রাফট ও রিভিশন
 
 ১. Page Studio বা Homepage Studio খুলে পেজ ও মডিউল বাছুন। Desktop, Tablet ও Mobile প্রিভিউতে লেখা, ছবি এবং বাটন দেখুন। **Save Draft** চাপলে প্রকাশিত পেজ একই থাকে।
@@ -68,6 +111,7 @@
 
 ৪. Page Studio-তে **Unpublish** করলে পেজের পাবলিক ঠিকানা বন্ধ হয়। Homepage Studio-র **Disable** মূল হোমপেজ ফিরিয়ে আনে। ড্রাফট থাকে। আপডেটের আগে খোলা Studio ট্যাবে অসংরক্ষিত লেখা কপি করে রিলোড করুন।
 
+<a id="phase-05"></a>
 ## Phase 05 — Project Details
 
 **কেস স্টাডি সাজানো** — Projects → Edit থেকে প্রয়োজনমতো ব্লক যোগ করে সাজান। প্রকাশিত পেজে অন্তত দুটি প্রাসঙ্গিক অংশ থাকলে কভারের আগে সরাসরি লিংক দেখা যাবে। একই ধরনের একাধিক অংশ থাকলে লিংকটি প্রথমটিতে যাবে।
@@ -80,6 +124,7 @@
 
 **কোটেশন** — Request a quote দিয়ে Contact খুললে প্রজেক্টের পাথ সঙ্গে যায়। ভিজিটর মেসেজ সম্পাদনা করে পাঠাতে পারবেন।
 
+<a id="phase-04"></a>
 ## Phase 04 — Homepage
 
 **ছবি তুলনা** — Projects → Edit থেকে একটি পাবলিক প্রজেক্টে `BEFORE_AFTER` বেছে **+ Add Block** চাপুন। Media Library থেকে আসল দুই ছবির URL কপি করুন। **Data (JSON)**-এ নিচের নমুনার দুটি পাথ বদলে দিন। পাশাপাশি তুলনার জন্য একই অনুপাতের ছবি ভালো কাজ করে।
@@ -94,6 +139,7 @@
 
 **বুকিং স্ট্যাটাস** — Site Settings-এর Availability ও Availability label দিয়ে হিরোর ব্যাজ নিয়ন্ত্রণ করুন। বন্ধ থাকলে Currently booked দেখাবে।
 
+<a id="phase-03"></a>
 ## Phase 03 — Media Library
 
 **ফোল্ডার** — Media Library থেকে এক বা একাধিক ফাইল সিলেক্ট করে **Folders** খুলুন। আগের ফোল্ডার বাছুন বা নতুন নাম লিখে **Move files** চাপুন। **Remove from folder** শুধু ফোল্ডারের নাম মুছে দেয়। কোনো ফাইলের URL বদলায় না। নির্দিষ্ট ফোল্ডার দেখতে **Folders → View files** ব্যবহার করুন। সব ফাইল ফিরে পেতে **All folders** বাছুন।
@@ -106,6 +152,7 @@
 
 **Clean up media** — একবারে সর্বোচ্চ ৫০০টি রেকর্ড পর্যালোচনা করুন। পরের ব্যাচ দেখতে Next চাপুন। **Keep** দিয়ে ভবিষ্যৎ cleanup থেকে সরিয়ে রাখুন। Unused অর্থ CMS-এর পরীক্ষিত ফিল্ডে পরিচিত রেফারেন্স মেলেনি। কোডে সরাসরি লেখা URL, পুরোনো রিভিশন, বাইরের সাইট ও আলাদা ব্যাকআপ যাচাই না করে ফাইল স্থায়ীভাবে মুছবেন না।
 
+<a id="phase-02"></a>
 ## Phase 02 — ব্যাকআপ ও রিস্টোর
 
 **CMS-এর JSON ফাইল আর মূল মিডিয়া দুটোই রাখতে হবে।** System Health & Recovery থেকে v2 export ডাউনলোড করুন। একই ডেটাবেসে রাখা recovery copy ডেটাবেস হারালে উদ্ধার করা যাবে না। প্রতিদিনের স্বয়ংক্রিয় কপিতে ব্যক্তিগত ইনকোয়ারি থাকে না। প্রয়োজন হলে অনুমোদিত অ্যাডমিন হিসেবে private export আলাদাভাবে নিরাপদে রাখুন।
@@ -193,7 +240,7 @@ node scripts/media-recovery.mjs restore D:/PrivateBackups/cms.json D:/PrivateBac
 <a id="journey-20261216"></a>
 ## ১৬ ডিসেম্বরের আপডেট ব্যবহার করবেন যেভাবে
 
-[লাইভ CMS খুলুন](https://mahmudportfolio-azure.vercel.app/admin.html)। নিচের নির্দেশনা এই আপডেটের জন্য। পরের পুরোনো অংশে প্রিভিউ ব্রাঞ্চের লিংকও রয়েছে।
+[লাইভ CMS খুলুন](https://mahmudportfolio-azure.vercel.app/admin.html)। নিচে ব্যাচ ইমপোর্ট ও হোমপেজ সাজানোর ধাপগুলো রয়েছে।
 
 ### একসঙ্গে একাধিক প্রজেক্ট বা লেখা যোগ করা
 
@@ -213,9 +260,7 @@ node scripts/media-recovery.mjs restore D:/PrivateBackups/cms.json D:/PrivateBac
 - **Save Draft** খসড়া রাখে। **Publish** করলে লাইভ হয়। **Revisions → Restore to draft** বর্তমান খসড়া প্রতিস্থাপন করে। দরকারি পরিবর্তন আগে সংরক্ষণ করুন। প্রকাশের আগে যাচাই করুন।
 - **Recruiter Mode → Verified Experience & Qualifications** থেকে Work experience, Education বা Certification বাছুন। পদ বা যোগ্যতা, প্রতিষ্ঠান, তারিখ ও বিবরণ দিন। সত্যতা মিলিয়ে **Verified** চেক করে সেভ করুন। যাচাই করা তথ্য না থাকলে সংশ্লিষ্ট অংশ দেখানো হয় না।
 
-১৫ ডিসেম্বর ২০২৬ · প্রিভিউ ব্রাঞ্চ `codex/preview-2026-12-04` · অ্যাপ সংস্করণ [0b2f562](https://github.com/DeveloperMahmud/mahmud_portfolio/commit/0b2f56246a5158137c4381131448e6c3f279a208) · [আপডেটের তালিকা](../CHANGELOG.md#preview-2026-12-15)
-
-[প্রিভিউ সাইট](https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/) · [CMS খুলুন](https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/admin.html) · [পোর্টাল ম্যানেজার](https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/client-portal-admin.html)
+## কাজ অনুযায়ী নির্দেশিকা
 
 **প্রথমবার ব্যবহার করলে** CMS-এ লগইন করে **Dashboard → Needs attention** দেখুন। তারপর নিচের তালিকা থেকে আপনার কাজটি বেছে নিন। স্ক্রিনে খুঁজে পাওয়ার সুবিধার জন্য বাটন ও মেনুর নাম ইংরেজিতেই রাখা হয়েছে।
 
@@ -293,7 +338,7 @@ node scripts/media-recovery.mjs restore D:/PrivateBackups/cms.json D:/PrivateBac
 1. **Journal / Content**-এ অন্তত ছয়টি লেখা প্রকাশ করুন। **Homepage → Journal Module → Recent notes in motion** খুলুন।
 2. নতুন লেখা নিজে থেকে নিতে **Recent published** বাছুন। নির্দিষ্ট ক্রম চাইলে **Selected slugs** বেছে **Selected journal slugs**-এ কমা দিয়ে আসল slug লিখুন। যেমন `/journal/brand-process` থেকে শুধু `brand-process` নিন।
 3. মোট পোস্ট **৬** দিন। অনুমোদিত সীমা ৩–৭। **Autoplay** চালু করে সময় **৬ সেকেন্ড** দিন। সময়ের সীমা ৪–১৫ সেকেন্ড। প্রয়োজন হলে **Pause on hover** চালু করুন।
-4. **Save Journal Module** চাপুন। [হোমপেজে Journal দেখুন](https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/#journal-preview)। ছয়টি হলো মোট তালিকা। স্ক্রিন অনুযায়ী একসঙ্গে কম কার্ড দেখা যায়। মাউস সরিয়ে অপেক্ষা করুন। সব লেখা একসঙ্গে ফিট হলে ঘোরার মতো অতিরিক্ত পোস্ট থাকবে না।
+4. **Save Journal Module** চাপুন। [হোমপেজে Journal দেখুন](https://mahmudportfolio-azure.vercel.app/#journal-preview)। ছয়টি হলো মোট তালিকা। স্ক্রিন অনুযায়ী একসঙ্গে কম কার্ড দেখা যায়। মাউস সরিয়ে অপেক্ষা করুন। সব লেখা একসঙ্গে ফিট হলে ঘোরার মতো অতিরিক্ত পোস্ট থাকবে না।
 
 <a id="services"></a>
 ## ৪. Services, কোটেশন ও Lead Center
@@ -348,6 +393,7 @@ Work কার্ডের Save ও Journal-এর Bookmark দর্শকে�
 <a id="ai"></a>
 ## ৭. Gemini দিয়ে লেখা সম্পাদনা ও Ask MH
 
+<a id="phase-10"></a>
 ### Phase ১০ — Ask MH পরীক্ষা
 
 - Vercel-এ `GEMINI_API_KEY_PRIMARY` এবং ঐচ্ছিক `GEMINI_API_KEY_SECONDARY` আলাদা Secret হিসেবে রাখুন। পরিবর্তনের পর সংশ্লিষ্ট পরিবেশে আবার deploy করুন। একই key দুইবার দিলে একবারই ব্যবহৃত হবে।
@@ -370,7 +416,7 @@ Admin, Editor ও Writer অনুমতি অনুযায়ী ব্যব�
 
 **Control Center → Ask MH → Public assistant** থেকে চালু বা বিরতি, **Model override**, Tone, নির্দেশনা এবং উত্তরের দৈর্ঘ্য ঠিক করে **Save Control Center** চাপুন। পাবলিক চ্যাটের মডেল ও CMS সম্পাদকীয় সহকারীর মডেল আলাদাভাবে নির্ধারিত হতে পারে।
 
-- [প্রিভিউতে সংযোগের অবস্থা](https://mahmudportfolio-git-codex-preview-2026-12-04-alpha-8307.vercel.app/api/public/assistant/status) দেখুন। `configured`, `enabled`, `primaryConfigured`, `secondaryConfigured` ও `model` মিলিয়ে নিন। Key উপস্থিত থাকলেও নির্দিষ্ট মডেল বা কোটা কার্যকর কি না বুঝতে সাধারণ প্রশ্ন করে দেখুন।
+- [লাইভ সংযোগের অবস্থা](https://mahmudportfolio-azure.vercel.app/api/public/assistant/status) দেখুন। `configured`, `enabled`, `primaryConfigured`, `secondaryConfigured` ও `model` মিলিয়ে নিন। Key উপস্থিত থাকলেও নির্দিষ্ট মডেল বা কোটা কার্যকর কি না বুঝতে সাধারণ প্রশ্ন করে দেখুন।
 - যেমন জিজ্ঞেস করুন, “How do I request a quote?” Contact-এ খসড়া এলে দেখে পাঠান। পুরো কথোপকথন স্বয়ংক্রিয়ভাবে ইনকোয়ারিতে যায় না।
 - ১৫ ডিসেম্বরের পরীক্ষায় CMS সহকারী নমুনা বাক্যের উত্তর দিয়েছে। দ্বিতীয় key ব্যবহারের পরীক্ষা কৃত্রিম quota error দিয়ে হয়েছে। লাইভ কোটা শেষ করে পরীক্ষা করা হয়নি।
 

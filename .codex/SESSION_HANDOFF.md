@@ -1,5 +1,14 @@
 # Session Handoff
 
+## Release documentation — VERIFIED locally
+
+README.md now points to the latest release. CHANGELOG.md groups phases 01–12 under the Dec 20 and 21 production commits. docs/CMS_GUIDE_BN.md has a phase index, live links, first-run checks and dated setup status. Local Node Markdown check passed 76 relative links, all 12 phase anchors and headings, no stale preview host in the guide or Unreleased headings in the changelog. git diff --check passed. Documentation only. Next push to main and verify remote SHA. Production CRON_SECRET and independent copies still pending, no live configuration changed.
+
+## Roadmap 12 — Release VERIFIED, daily recovery configuration BLOCKED
+
+Pushed Phases 11–12 to main. git ls-remote origin refs/heads/main and git rev-parse HEAD matched 0ef4d1699b59238ccc10662f5fc327211453108f. GitHub commit status Vercel success and all nine checks successful (build and eight PostgreSQL rehearsals). After the new robots exclusion appeared, node test-results/p11-live.mjs verified all 47 sitemap pages 200 with canonical and matching social image tags, including the previous 16 gaps. All 15 same-origin images returned 200 via HEAD. SMOKE_BASE_URL=https://mahmudportfolio-azure.vercel.app node scripts/smoke.mjs --read-only passed nine, skipped inquiry POST.
+Signed-in side browser https://mahmudportfolio-azure.vercel.app/admin.html showed CMS-only backup COMPLETE on Dec 15, 2026, not downloaded or restored. Daily recovery NOT CONFIGURED, email, error monitoring and digest not configured. No live content changes. Offsite backup and provider recovery NOT VERIFIED. Next with authorization configure production CRON_SECRET (24+ characters), verify subsequent daily copy and independent media/database retention. Search Console deferred. Local checkpoint only.
+
 ## Roadmap 12 — Local recovery VERIFIED, production sign-off IN_PROGRESS
 
 Phase report. src/lib/scheduled-care.ts verifies daily copies before confirming storage/reuse. src/routes/operations.ts accounts for the backup switch. scripts/recovery-rehearsal.mjs, scripts/backup-integrity.test.mjs and scripts/smoke.mjs cover cron behavior, payload integrity and GET-only smoke mode. Updated CHANGELOG.md and docs/CMS_GUIDE_BN.md.
