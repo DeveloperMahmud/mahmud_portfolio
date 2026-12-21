@@ -1,5 +1,23 @@
 # Portfolio release history
 
+## Unreleased — Phase 10 · Ask MH
+
+- Use the legacy Gemini secret only when Primary is empty. Deduplicate the backup across Ask MH and CMS suggestions.
+- Ask MH respects per-process 429 cooldowns, shares a 12-second provider deadline across attempts and returns generic public error messages.
+- Operations shows successful fallback answers over 24 hours. Added simulated provider and disposable PostgreSQL tests. No schema change.
+
+## Unreleased — Phase 09 · Dashboard
+
+- Added process-local median and P95 response times, sample size and 5xx count for completed public API responses. Only administrators receive this snapshot.
+- Added tracked sessions with form starts and submissions to dashboard performance. Partial reports omit the rate.
+- Added a disposable PostgreSQL dashboard rehearsal and responsive browser checks. No migration required.
+
+## Unreleased — Phase 08 · Client Portal
+
+- Portal Manager-এ ভার্সন অনুযায়ী মন্তব্য, সিদ্ধান্ত, তারিখ ও সর্বশেষ সিদ্ধান্ত দেখা যায়। **Refresh feedback** অসম্পূর্ণ progress edit অক্ষত রাখে। **Export review history** সব ভার্সনের রেকর্ড JSON আকারে দেয়।
+- Client Portal-এ ভার্সন বদলালে অসম্পূর্ণ মন্তব্য ও সিদ্ধান্ত আলাদা থাকে। অনুমোদনের আগে ভার্সন নিশ্চিত করতে হয়। মেয়াদ শেষ হলে ফর্ম বন্ধ হয়।
+- একই সময়ে ভার্সন যোগ, পুরোনো progress সেভ, লিংক বাতিল ও পোর্টাল বন্ধ করার সময় ডেটাবেসে যাচাই যোগ হয়েছে। Progress API ব্যবহার করলে বর্তমান workspace-এর `updatedAt` মানটি `expectedUpdatedAt` হিসেবে পাঠান।
+
 ## Phase 07 — Menu Manager ও Phase 01-এর বাকি যাচাই
 
 - একই মেনু দুই ট্যাব থেকে বদলালে পুরোনো সেভ, প্রকাশ, রিস্টোর ও ডিলিট আটকে যায়। নতুন মেনুকে লোকেশন দিলে আগের মেনুর ইতিহাসেও সেই পরিবর্তন থাকে।

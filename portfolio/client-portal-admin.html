@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<link rel="icon" href="/assets/mh-icon.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>Client Portal Manager</title><link rel="stylesheet" href="/client-portal-admin.css?v=20261217-workspaces"></head>
+<link rel="icon" href="/assets/mh-icon.svg"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>Client Portal Manager</title><link rel="stylesheet" href="/client-portal-admin.css?v=portal8"></head>
 <body><main class="portal-admin">
   <header class="portal-intro"><a href="/admin.html#admin-dashboard">← CMS dashboard</a><span>CLIENT RELATIONSHIPS</span><h1>Portal manager.</h1><p>Create a private review workspace, publish progress and share time-limited access.</p></header>
   <details class="portal-help"><summary>How to share a review</summary>
@@ -12,7 +12,17 @@
       <div class="portal-heading"><div><span data-state></span><h2 data-title></h2></div><button data-close type="button">Close portal</button></div>
       <form data-progress><div class="section-copy"><span class="eyebrow">CLIENT VIEW</span><h3>Client-visible progress</h3><p>Keep the current phase, summary and next decisions clear.</p></div><div class="two"><label>Phase<select name="phase"><option value="PLANNING">Planning</option><option value="IN_PROGRESS">In progress</option><option value="CLIENT_REVIEW">Client review</option><option value="DELIVERY">Delivery</option><option value="COMPLETE">Complete</option></select></label><label>Progress (%)<input name="progress" type="number" min="0" max="100" required></label></div><label>Summary<textarea name="summary" maxlength="1000" rows="4" placeholder="What the client needs to know now"></textarea></label><div class="section-head"><div><span class="eyebrow">CHECKPOINTS</span><h3>Milestones</h3></div><button data-add-milestone type="button">+ Add milestone</button></div><div data-milestones></div><button>Save progress</button></form>
       <section><div class="section-copy"><span class="eyebrow">DELIVERABLES</span><h3>Add a review version</h3><p>Each submitted version remains in the review history.</p></div><form data-version><div class="two"><label>Label<input name="label" required maxlength="120" placeholder="Homepage direction 02"></label><label>Media asset<select name="mediaId" required><option value="">Choose a public asset</option></select></label></div><label>Version note<textarea name="note" maxlength="1200" placeholder="What changed in this version"></textarea></label><button>Add immutable version</button></form><div data-versions></div></section>
-      <section><div class="section-copy"><span class="eyebrow">PRIVATE ACCESS</span><h3>Create private access</h3><p>Issue a separate, expiring link for each reviewer.</p></div><form data-token><div class="two"><label>Label<input name="label" maxlength="80" placeholder="Client / stakeholder"></label><label>Expires in days<input name="expiresInDays" type="number" min="1" max="30" value="7"></label></div><div class="permission-grid"><label><input name="canComment" type="checkbox" checked> Can comment</label><label><input name="canDecide" type="checkbox"> Can approve/request changes</label></div><button>Create access link</button></form><output data-share hidden></output><button type="button" data-copy-link hidden>Copy review link</button><div data-tokens></div></section>
+      <section data-review-log>
+        <div class="section-copy"><span class="eyebrow">CLIENT REVIEW</span><h3>Feedback &amp; decisions</h3></div>
+        <label>Review version<select data-feedback-version></select></label>
+        <div data-feedback-list aria-live="polite"></div>
+        <div class="review-actions">
+          <button type="button" data-refresh-feedback>Refresh feedback</button>
+          <button type="button" data-export-feedback>Export review history</button>
+        </div>
+        <p>Includes all versions, comments and decisions. Keep the downloaded JSON private.</p>
+      </section>
+      <section><div class="section-copy"><span class="eyebrow">PRIVATE ACCESS</span><h3>Create private access</h3><p>Each link opens all current and future versions in this workspace until it expires or you revoke it. Media URLs remain public. Use a separate link per reviewer.</p></div><form data-token><div class="two"><label>Label<input name="label" maxlength="80" placeholder="Client / stakeholder"></label><label>Expires in days<input name="expiresInDays" type="number" min="1" max="30" value="7"></label></div><div class="permission-grid"><label><input name="canComment" type="checkbox" checked> Can comment</label><label><input name="canDecide" type="checkbox"> Can approve/request changes</label></div><button>Create access link</button></form><output data-share hidden></output><button type="button" data-copy-link hidden>Copy review link</button><div data-tokens></div></section>
     </article>
   </section><p data-message role="status" aria-live="polite" hidden></p>
-</main><script src="/client-portal-admin.js?v=20261217-workspaces" defer></script></body></html>
+</main><script src="/client-portal-admin.js?v=portal8" defer></script></body></html>

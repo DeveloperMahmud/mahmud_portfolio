@@ -10,6 +10,7 @@ test('conversion report attributes each tracked session once to its first observ
     hit('a','inquiry_submit_success'),hit('a','inquiry_submit_success'),
     hit(null,'inquiry_submit_success'),hit('b','page_view')
   ]);
+  assert.deepEqual(report.totals,{sessions:2,starts:1,converted:1});
   assert.deepEqual(report.sources[0],{label:'SEARCH',sessions:1,starts:1,converted:1});
   assert.equal(report.landings[0].label,'/work.html');
   assert.equal(report.sources.length,2);
@@ -35,4 +36,18 @@ test('daily recovery fails closed and never shows secrets in readiness',()=>{
     process.env.CRON_SECRET=key;
     assert.equal(JSON.stringify(operationsReadiness()).includes(key),false);
   }finally{if(previous===undefined)delete process.env.CRON_SECRET;else process.env.CRON_SECRET=previous}
+});
+
+test('Gemini readiness distinguishes duplicate, secondary-only and backup keys',()=>{
+  const original=process.env;
+  try{
+    process.env={...original,GEMINI_API_KEY:'',GEMINI_API_KEY_PRIMARY:'a',GEMINI_API_KEY_SECONDARY:' a '};
+    const check=()=>operationsReadiness().find(row=>row.service==='Gemini keys');
+    assert.match(check().message,/Duplicate key/);
+    process.env.GEMINI_API_KEY_PRIMARY=' ';
+    assert.equal(check().status,'CONFIGURED');
+    assert.match(check().message,/Secondary only/);
+    process.env.GEMINI_API_KEY_PRIMARY='b';
+    assert.match(check().message,/Backup key available/);
+  }finally{process.env=original}
 });

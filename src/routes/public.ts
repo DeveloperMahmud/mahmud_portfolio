@@ -1,3 +1,4 @@
+import { assistantKeys, createAssistantBackoff } from '../lib/assistant-keys.js';
 import {publicMenuSet} from '../lib/navigation-presets.js';
 import { Router } from 'express';
 import { relatedProjects } from '../lib/related-projects.js';
@@ -112,9 +113,10 @@ router.get('/presentation/:mode',async(req,res)=>{
   if(config.noIndex)res.set('X-Robots-Tag','noindex,follow');
   res.json({mode:mode.data,config,profile,projects:projects.map(project=>publicProjectDto(project as unknown as Record<string,unknown>)),tools,proof,readiness:{projectCount:projects.length,complete:projects.length>=2}});
 });
+const backoff=createAssistantBackoff();
 router.get('/assistant/status', async (_req,res) => {
-  const primaryConfigured = Boolean(String(process.env.GEMINI_API_KEY_PRIMARY || process.env.GEMINI_API_KEY || '').trim());
-  const secondaryConfigured = Boolean(String(process.env.GEMINI_API_KEY_SECONDARY || '').trim());
+  const {primary,secondary}=assistantKeys();
+  const primaryConfigured=Boolean(primary), secondaryConfigured=Boolean(secondary && secondary!==primary);
   const settings=assistantSettings((await db.siteSettings.findFirst({select:{securityConfig:true}}).catch(()=>null))?.securityConfig);
   const model = settings.model||String(process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim().replace(/[^a-zA-Z0-9._-]/g,'') || 'gemini-3.5-flash-lite';
   res.set('Cache-Control','no-store').json({configured:settings.enabled&&(primaryConfigured || secondaryConfigured),enabled:settings.enabled,primaryConfigured,secondaryConfigured,model,provider:'Gemini'});
@@ -130,8 +132,12 @@ router.post('/assistant', async (req,res)=>{
   if(!parsed.success)return res.status(400).json({error:'Please send a valid question.'});
   const assistant=assistantSettings((await db.siteSettings.findFirst({select:{securityConfig:true}}))?.securityConfig);
   if(!assistant.enabled)return res.status(503).json({error:'The AI assistant is currently paused. Please use the contact form or WhatsApp.',code:'AI_DISABLED'});
-  const keys=[...new Set([process.env.GEMINI_API_KEY_PRIMARY,process.env.GEMINI_API_KEY,process.env.GEMINI_API_KEY_SECONDARY].map(value=>String(value||'').trim()).filter(Boolean))];
+  const {keys}=assistantKeys();
+  res.set('Cache-Control','no-store');
   if(!keys.length)return res.status(503).json({error:'The AI assistant is not configured yet.',code:'AI_NOT_CONFIGURED'});
+  const ready=backoff.available(keys);
+  if(!ready.length)return res.set('Retry-After',String(backoff.retryAfter(keys))).status(429).json({error:'The assistant is busy right now. Please try again shortly.',code:'AI_UPSTREAM_429'});
+  let fallback=false;
   try{
     const [settings,projects]=await Promise.all([
       db.siteSettings.findFirst({select:{siteName:true,title:true,email:true,phone:true,location:true,availability:true,availabilityLabel:true,skillsConfig:true,capabilitiesConfig:true}}),
@@ -144,31 +150,31 @@ router.post('/assistant', async (req,res)=>{
     const model=assistant.model||String(process.env.GEMINI_MODEL||'gemini-3.5-flash-lite').trim().replace(/[^a-zA-Z0-9._-]/g,'')||'gemini-3.5-flash-lite';
     const contents=[...parsed.data.history.slice(-8),{role:'user',content:parsed.data.message}].map(item=>({role:item.role==='assistant'?'model':'user',parts:[{text:item.content}]}));
     let response, payload:any={}, providerStatus=0;
-    for(const [index,apiKey] of keys.entries()){
-      response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:.35,maxOutputTokens:assistant.maxOutputTokens}}),signal:AbortSignal.timeout(12000)});
+    const signal=AbortSignal.timeout(12000);
+    for(const [index,apiKey] of ready.entries()){
+      fallback=apiKey!==keys[0];
+      response=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:.35,maxOutputTokens:assistant.maxOutputTokens}}),signal});
       payload=await response.json().catch(()=>({}));
       if(response.ok)break;
       providerStatus=response.status;
-      const canFailOver=Boolean(keys[index+1])&&(providerStatus===401||providerStatus===403||providerStatus===429);
-      console.warn('Gemini assistant request failed',providerStatus,canFailOver?'trying secondary key':'no fallback key');
+      if(providerStatus===429)backoff.limit(apiKey,response.headers.get('retry-after'));
+      const canFailOver=Boolean(ready[index+1])&&(providerStatus===401||providerStatus===403||providerStatus===429);
+      console.warn('Gemini assistant request failed',providerStatus,canFailOver?'trying secondary key':'no further attempt');
       if(!canFailOver)break;
     }
     if(!response?.ok){
-      const statusMessage=providerStatus===401||providerStatus===403
-        ?'Gemini rejected the configured API keys. Check the Vercel Secret values and Preview redeploy.'
-        :providerStatus===404
-          ?`Gemini model "${model}" is unavailable. Set GEMINI_MODEL to a supported model.`
-          :providerStatus===429
+      if(providerStatus===429)res.set('Retry-After',String(backoff.retryAfter(keys)));
+      const statusMessage=providerStatus===429
             ?'The assistant is busy right now. Please try again shortly.'
             :'The assistant is temporarily unavailable.';
-      await assistantOutcome(providerStatus===429?'LIMITED':'FAILED');
+      await assistantOutcome(providerStatus===429?'LIMITED':'FAILED',fallback);
       return res.status(providerStatus===429?429:502).json({error:statusMessage,code:`AI_UPSTREAM_${providerStatus}`});
     }
     const answer=payload?.candidates?.[0]?.content?.parts?.map((part:any)=>typeof part?.text==='string'?part.text:'').join('').trim();
-    if(!answer){await assistantOutcome('FAILED');return res.status(502).json({error:'The assistant returned an empty answer.'})}
-    await assistantOutcome('ANSWERED',providerStatus!==0);
+    if(!answer){await assistantOutcome('FAILED',fallback);return res.status(502).json({error:'The assistant returned an empty answer.'})}
+    await assistantOutcome('ANSWERED',fallback);
     res.set('Cache-Control','no-store');res.json({answer,model});
-  }catch(error){await assistantOutcome('FAILED');console.warn('Gemini assistant unavailable',error instanceof Error?error.message:'unknown error');res.status(502).json({error:'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.'});}
+  }catch{await assistantOutcome('FAILED',fallback);console.warn('Gemini assistant unavailable');res.status(502).json({error:'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.'});}
 });
 
 router.post('/inquiries', async (req,res)=>{

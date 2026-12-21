@@ -24,11 +24,11 @@ async function dashboard(page,role='ADMIN'){
     if(path.endsWith('/content'))data={content:[{type:'BLOG',publishedAt:now,status:'PUBLISHED'}]};
     if(path.endsWith('/brands'))data={brands:[{id:'sample',name:'Example brand',active:true,sortOrder:1}]};
     if(path.endsWith('/activity'))data={activity:[{action:'EDIT',label:'Example edit',createdAt:now}]};
-    const capacity={media:{records:12,images:10,bytes:1048576,quotaBytes:4194304,quotaPercent:25,providers:[{name:'Local',records:12}]},galleries:{projects:1,content:0,imageReferences:3,uniqueReferences:2,entries:[{title:'Example gallery',kind:'Project',count:3}]},delivery:{mode:'Local application storage',note:'No external storage configured.'},runtime:{label:'Application process',rssBytes:104857600,heapUsedBytes:52428800,uptimeSeconds:120,dashboardQueryMs:24,note:'Host CPU and CDN cache hits unavailable.'}};
+    const capacity={publicApi:{count:40,limit:500,windowMinutes:15,p50Ms:25,p95Ms:182,serverErrors:1},media:{records:12,images:10,bytes:1048576,quotaBytes:4194304,quotaPercent:25,providers:[{name:'Local',records:12}]},galleries:{projects:1,content:0,imageReferences:3,uniqueReferences:2,entries:[{title:'Example gallery',kind:'Project',count:3}]},delivery:{mode:'Local application storage',note:'No external storage configured.'},runtime:{label:'Application process',rssBytes:104857600,heapUsedBytes:52428800,uptimeSeconds:120,dashboardQueryMs:24,note:'Host CPU and CDN cache hits unavailable.'}};
     if(path.endsWith('/dashboard'))data={database:true,inquiries:12,previousInquiries:8,newInquiries:2,leads:[{status:'NEW',createdAt:now}],admin:role==='ADMIN'?{capacity,email:true,storage:'Local storage',whatsapp:false,backup:{completedAt:now},metrics:{projects:{trackedPublications30d:1}},diagnostics,checks}:null};
     if(path.endsWith('/report')){
       const from=url.searchParams.get('from')||now.slice(0,10);
-      data={enabled:true,range:{from},overview:{visitors:4820,pageViews:7200,sessions:5000,projectViews:50,avgPagesPerSession:1.44,inquiries:2,conversionRate:0.04},pages:[{value:'/projects/example-long-page-title',views:52,visitors:40}],funnel:{},comparisons:{visitors:{previous:4000},pageViews:{previous:6500}},projects:[{title:'Example project with a longer title',views:50,visitors:30,avgEngagementMs:15000,inquiryAssists:2}],timeseries:Array.from({length:90},(_,i)=>({date:new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10),pageViews:100+i*6+(i%4)*23}))};
+      data={enabled:true,conversions:{totals:{sessions:100,starts:6,converted:2}},range:{from},overview:{visitors:4820,pageViews:7200,sessions:5000,projectViews:50,avgPagesPerSession:1.44,inquiries:2,conversionRate:0.04},pages:[{value:'/projects/example-long-page-title',views:52,visitors:40}],funnel:{},comparisons:{visitors:{previous:4000},pageViews:{previous:6500}},projects:[{title:'Example project with a longer title',views:50,visitors:30,avgEngagementMs:15000,inquiryAssists:2}],timeseries:Array.from({length:90},(_,i)=>({date:new Date(Date.parse(from)+i*86400000).toISOString().slice(0,10),pageViews:100+i*6+(i%4)*23}))};
     }
     return route.fulfill({json:data});
   });
@@ -139,7 +139,7 @@ for(const width of [1920,1586,1366,768,390])test('workspace layout '+width,async
   for(const tab of ['projects','account','operations','maintenance','skills','inquiries']){
     await click(['skills','inquiries'].includes(tab)?'[data-maintenance-tab="'+tab+'"]':'[data-tab="'+tab+'"]');
     const target=page.locator(({projects:'#projectSearch',account:'#teamCreate',operations:'.ops-nav',maintenance:'#systemStatus',skills:'#maintenanceSkills',inquiries:'#inquiryList'})[tab]).first();
-    await target.scrollIntoViewIfNeeded({timeout:2500});
+    await target.scrollIntoViewIfNeeded({timeout:8000});
     const sidebar=page.locator('.admin-sidebar');
     if(width>1050){
       const rect=await sidebar.boundingBox();
@@ -194,14 +194,22 @@ for(const width of [1920,1586,1366,768,390])test('workspace layout '+width,async
   }
 });
 
-for(const width of [1586,390])test('service shortcuts '+width,async({page})=>{
+for(const width of [1586,768,390])test('service shortcuts '+width,async({page})=>{
   await page.setViewportSize({width,height:900});
   await dashboard(page);
   const grid=page.locator('#dashboardStatus');
   await expect(grid.getByRole('button')).toHaveCount(6);
   const capacity=page.locator('#dashboardCapacity');
+  await expect(capacity).toContainText('182 ms');
+  await expect(capacity).toContainText('1 of 40');
+  await expect(page.locator('#dashboardPerformance')).toContainText('2% submitted');
+  expect(await capacity.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await capacity.locator('summary').click();
   await expect(capacity.locator('li')).toContainText('Example gallery');
+  await expect(page.locator('.skip-link')).toHaveCSS('clip-path','inset(50%)');
+  await page.locator('.skip-link').focus();
+  await expect(page.locator('.skip-link')).toHaveCSS('clip-path','none');
+  await capacity.locator('summary').focus();
   if(process.env.DASHBOARD_SCREENSHOTS)await capacity.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/capacity'+width+'.png'});
   await grid.scrollIntoViewIfNeeded();
   if(process.env.DASHBOARD_SCREENSHOTS)await grid.screenshot({path:process.env.DASHBOARD_SCREENSHOTS+'/services'+width+'.png'});
@@ -220,6 +228,7 @@ for(const width of [1586,390])test('service shortcuts '+width,async({page})=>{
 });
 test('moderator health remains read-only',async({page})=>{
   await dashboard(page,'MODERATOR');
+  await expect(page.locator('#dashboardCapacity')).toHaveCount(0);
   await expect(page.locator('#dashboardStatus')).toContainText('Database');
   await expect(page.locator('#dashboardStatus button')).toHaveCount(0);
 });

@@ -106,7 +106,8 @@
       target=document.createElement('section');target.id='dashboardCapacity';target.className='dashboard-capacity';
       get('diagnosticNotes').before(target);
     }
-    const {media,galleries,delivery,runtime}=state.capacity;
+    const {media,galleries,delivery,runtime,publicApi:api}=state.capacity;
+    const sampled=api?.count>0;
     const provider=media.providers?.length?media.providers.map(item=>item.name+' · '+format.format(item.records)).join(', '):'No stored assets';
     const quota=media.quotaBytes?bytes(media.bytes)+' / '+bytes(media.quotaBytes)+' · '+format.format(media.quotaPercent)+'%':bytes(media.bytes)+' · quota not configured';
     const card=(label,value,detail,action,iconName)=>'<'+(action?'button':'article')+(action?' type="button" data-dashboard-action="'+action+'"':'')+' class="capacity-card">'+icon(iconName)+'<span><small>'+esc(label)+'</small><strong>'+esc(value)+'</strong><em>'+esc(detail)+'</em></span></'+(action?'button':'article')+'>';
@@ -117,7 +118,10 @@
       card('Asset delivery',delivery.mode,delivery.note,'operations','sync')+
       card('Runtime memory',bytes(runtime.rssBytes)+' RSS',bytes(runtime.heapUsedBytes)+' heap · '+duration(runtime.uptimeSeconds)+' · '+runtime.label,null,'database')+
       card('Dashboard database read',format.format(runtime.dashboardQueryMs)+' ms','Query elapsed time for this dashboard refresh',null,'analytics')+
-      '</div><p class="capacity-note">'+esc(runtime.note)+'</p>';
+      card('Public API · median',sampled?format.format(api.p50Ms)+' ms':'No sample',sampled?'Half of responses finished within this time':'Waiting for public API traffic',null,'analytics')+
+      card('Public API · P95',sampled?format.format(api.p95Ms)+' ms':'No sample',sampled?'95% of responses finished within this time':'No timing available',null,'sync')+
+      card('Server errors · 5xx',sampled?format.format(api.serverErrors)+' of '+format.format(api.count):'No sample','Review incidents in Operations','operations','database')+
+      '</div><p class="capacity-note">'+(api?'Last '+format.format(api.windowMinutes)+' minutes · up to '+format.format(api.limit)+' completed public API responses on this process. Resets on restart. ':'')+esc(runtime.note)+'</p>';
     if(galleries.entries?.length){
       const details=document.createElement('details');
       details.className='gallery-breakdown';
@@ -364,9 +368,14 @@
     const max=Math.ceil(peak/step)*step;
     const ticks=max<4?[max,0]:[max,max*.75,max*.5,max*.25,0];
     const top=(data.projects||[]).filter(p=>p.views>0).slice(0,3);
+    const totals=data.conversions?.totals;
+    const conversion=totals?.sessions?
+      '<p class="dashboard-traffic-label">'+format.format(totals.sessions)+' tracked sessions · '+format.format(totals.starts)+' with form starts · '+format.format(totals.converted)+' with submissions'+
+      (data.partial?' · Partial sample':' · '+new Intl.NumberFormat(undefined,{style:'percent',maximumFractionDigits:2}).format(totals.converted/totals.sessions)+' submitted')+'</p>':
+      note('No tracked session data for this period.');
     target.innerHTML='<p class="dashboard-traffic-label">'+days[0].date+' – '+days.at(-1).date+' UTC<br>'+
       format.format(data.overview.pageViews)+' page views · '+(data.partial?'Partial report':comparison(data.overview.pageViews,data.comparisons?.pageViews?.previous,count))+'</p>'+
-      '<div class="chart-layout" aria-hidden="true"><div class="chart-axis">'+ticks.map(n=>'<span>'+format.format(n)+'</span>').join('')+
+      conversion+'<div class="chart-layout" aria-hidden="true"><div class="chart-axis">'+ticks.map(n=>'<span>'+format.format(n)+'</span>').join('')+
       '</div><div class="dashboard-chart" style="--days:'+count+'">'+days.map(d=>'<span title="'+d.date+' · '+format.format(d.views)+' views" style="--bar:'+(100*d.views/max)+'%"></span>').join('')+
       '</div></div><details><summary>Daily counts (UTC)</summary><ul class="dashboard-days">'+days.map(d=>'<li>'+d.date+'<strong>'+format.format(d.views)+'</strong></li>').join('')+'</ul></details>'+
       '<details><summary>Top projects</summary>'+(top.map(p=>item(p.title,format.format(p.views)+' project views')).join('')||note('No project views recorded.'))+'</details>';

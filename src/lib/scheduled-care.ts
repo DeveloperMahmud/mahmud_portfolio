@@ -1,3 +1,4 @@
+import { assistantKeys } from './assistant-keys.js';
 import {timingSafeEqual} from 'node:crypto';
 import type {Request,Response} from 'express';
 import {Prisma} from '@prisma/client';
@@ -14,6 +15,7 @@ export function validCron(header:string|undefined,secret:string|undefined){
 }
 
 export function operationsReadiness(){
+  const {keys,primary,secondary}=assistantKeys();
   const scheduled=(process.env.CRON_SECRET?.trim().length||0)>=24 && process.env.VERCEL_ENV==='production';
   const alerts=Boolean(process.env.OPS_ALERT_EMAIL&&process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL);
   const memory=process.memoryUsage(),cpu=process.cpuUsage();
@@ -21,7 +23,7 @@ export function operationsReadiness(){
     {service:'Daily recovery',status:scheduled?'CONFIGURED':'NOT CONFIGURED',message:scheduled?'Daily UTC schedule · see Backup for actual runs.':'Production schedule needs CRON_SECRET (24+ characters). Manual copies are available in Backup.'},
     {service:'Incident digest',status:alerts&&scheduled&&process.env.ERROR_MONITORING_ENABLED==='true'?'CONFIGURED':'NOT CONFIGURED',message:'Requires daily recovery, incident monitoring, OPS_ALERT_EMAIL and Resend. Counts only.'},
     {service:'Function process',status:'INFO',message:Math.round(memory.rss/1048576)+' MiB resident · '+Math.round((cpu.user+cpu.system)/1000)+' ms CPU over '+Math.floor(process.uptime())+'s of process uptime. Host usage unavailable.'},
-    {service:'Gemini keys',status:process.env.GEMINI_API_KEY_PRIMARY||process.env.GEMINI_API_KEY?'CONFIGURED':'NOT CONFIGURED',message:'Secondary key '+(process.env.GEMINI_API_KEY_SECONDARY?'present':'absent')+'. Key presence does not verify provider access.'}
+    {service:'Gemini keys',status:keys.length?'CONFIGURED':'NOT CONFIGURED',message:(keys.length===2?'Backup key available.':secondary && secondary===primary?'Duplicate key. No separate backup.':secondary?'Secondary only. No separate backup.':'No separate backup.')+' Key presence does not verify provider access.'}
   ];
 }
 

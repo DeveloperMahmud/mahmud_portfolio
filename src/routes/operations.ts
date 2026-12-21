@@ -1,3 +1,4 @@
+import { assistantKeys } from '../lib/assistant-keys.js';
 import {loadMediaReferenceCatalog,mediaPlan,mediaImpact,applyMediaPlan} from '../lib/media-bulk-refs.js';
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
@@ -65,16 +66,17 @@ router.get('/health',async(_req,res)=>{
   const backupMessage=backupHealth.reason==='MISSING'?'No stored recovery copy found.':backupHealth.reason==='EXPIRED'?'Latest export has expired. Create and securely retain a new export.':backupHealth.reason==='STALE'?'Latest export is older than 30 days. Create a current export.':backupHealth.reason==='MISSING_CHECKSUM'?'Latest export has no recorded checksum. Create a new verified export.':backupHealth.reason==='MISSING_COMPLETION'?'Latest export has no completion timestamp.':`Last stored recovery copy ${lastBackup!.completedAt!.toISOString()}.`;
   const checks=[{service:'Application/API',status:'HEALTHY',message:'Authenticated operations API is responding.'},database,{service:'Media storage',status:storageConfigured?'HEALTHY':'NOT CONFIGURED',message:storageConfigured?'External storage credentials are configured.':'Using local development storage; configure durable storage for production.'},{service:'Email provider',status:emailConfigured?'HEALTHY':'NOT CONFIGURED',message:emailConfigured?'Resend is configured; delivery status remains provider-reported.':'Inquiry storage continues without email.'},{service:'Analytics',status:'HEALTHY',message:`Collector/reporting data is reachable (${events} stored events).`},{service:'SEO / sitemap',status:seo?'HEALTHY':'DEGRADED',message:seo?'SEO settings and dynamic sitemap are available.':'SEO tables are not initialized.'},{service:'Error monitoring',status:monitoringConfigured?'HEALTHY':'NOT CONFIGURED',message:monitoringConfigured?'External monitoring adapter is enabled.':'No external provider is enabled.'},{service:'Latest backup',status:backupHealth.status,message:backupMessage},{service:'Email retries',status:failedEmails?'DEGRADED':'HEALTHY',message:failedEmails?`${failedEmails} delivery attempt(s) need review.`:'No failed delivery attempts.'},{service:'Error incidents',status:unresolvedErrors?'DEGRADED':'HEALTHY',message:unresolvedErrors?`${unresolvedErrors} unresolved incident(s).`:'No unresolved stored incidents.'}];
   await db.systemCheck.createMany({data:checks.map(c=>({service:c.service,status:c.status,message:c.message,checkedAt}))}).catch(()=>{});
-  const [usage,heavy,missing]=await Promise.all([
+  const [usage,heavy,missing,fallbackAnswers]=await Promise.all([
     db.systemCheck.groupBy({by:['status'],where:{service:'Assistant request',checkedAt:{gte:new Date(checkedAt.getTime()-86400000)}},_count:{_all:true}}).catch(()=>null),
     db.media.count({where:{deletedAt:null,mimeType:{startsWith:'image/'},size:{gt:2*1024*1024}}}).catch(()=>null),
-    db.project.count({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',OR:[{seoDescription:null},{seoDescription:''}]}}).catch(()=>null)
+    db.project.count({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',OR:[{seoDescription:null},{seoDescription:''}]}}).catch(()=>null),
+    db.systemCheck.count({where:{service:'Assistant request',status:'ANSWERED',checkedAt:{gte:new Date(checkedAt.getTime()-86400000)},metadata:{path:['fallback'],equals:true}}}).catch(()=>null)
   ]);
-  const configured=[process.env.GEMINI_API_KEY_PRIMARY,process.env.GEMINI_API_KEY,process.env.GEMINI_API_KEY_SECONDARY].some(key=>key?.trim());
+  const configured=assistantKeys().keys.length>0;
   const count=(status:string)=>usage?.find(row=>row.status===status)?._count._all??0;
   checks.push(
     {service:'Ask MH · last 24 hours',status:!configured?'NOT CONFIGURED':!usage?'UNKNOWN':count('LIMITED')+count('FAILED')?'DEGRADED':count('ANSWERED')?'HEALTHY':'UNKNOWN',
-      message:usage?`${count('ANSWERED')} answered · ${count('LIMITED')} rate limited · ${count('FAILED')} failed. Recorded requests only. Provider quota is not reported.`:'Usage unavailable.'},
+      message:usage?`${count('ANSWERED')} answered${fallbackAnswers===null?'':' ('+fallbackAnswers+' via fallback)'} · ${count('LIMITED')} rate limited · ${count('FAILED')} failed. Recorded requests only. Provider quota is not reported.`:'Usage unavailable.'},
     {service:'Image weight',status:heavy===null?'UNKNOWN':heavy?'DEGRADED':'HEALTHY',message:heavy===null?'Media counts unavailable.':`${heavy} library images above 2 MiB. Review originals and delivery sizes in Media.`},
     {service:'Project SEO',status:missing===null?'UNKNOWN':missing?'DEGRADED':'HEALTHY',message:missing===null?'Project counts unavailable.':`${missing} public projects without a custom search description.`}
   );

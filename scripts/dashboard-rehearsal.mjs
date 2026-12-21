@@ -1,0 +1,49 @@
+// Run only on a freshly migrated disposable loopback database. Leaves fixtures for inspection.
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {once} from 'node:events';
+
+const url=new URL(process.env.TEST_DATABASE_URL||'about:blank');
+assert(url.protocol==='postgresql:'&&url.hostname==='127.0.0.1'&&url.pathname==='/portfolio_rehearsal'&&!url.search&&!url.hash,
+  'Use TEST_DATABASE_URL for a fresh loopback portfolio_rehearsal database');
+process.env.DATABASE_URL=url.href;
+process.env.NODE_ENV='test';
+process.env.JWT_SECRET=randomBytes(40).toString('hex');
+const {db}=await import('../dist/src/lib/db.js');
+const {hashPassword}=await import('../dist/src/lib/auth.js');
+const {default:app}=await import('../dist/src/app.js');
+let server;
+try{
+  for(const model of [db.user,db.brand,db.media,db.siteSettings,db.project,db.content,db.backupRecord]){
+    assert.equal(await model.count(),0,'Requires an empty QA database');
+  }
+  const email='operator@example.test', password=randomBytes(24).toString('hex');
+  const user=await db.user.create({data:{email,passwordHash:await hashPassword(password),role:'ADMIN'}});
+  server=app.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const base='http://127.0.0.1:'+server.address().port;
+  let cookie='';
+  async function request(path,body,status=200,method='POST'){
+    const res=await fetch(base+'/api/'+path,{method,headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual'});
+    assert.equal(res.status,status,path+' returned '+res.status);
+    if(path==='auth/login')cookie=res.headers.get('set-cookie').split(';')[0];
+    return res.json();
+  }
+  await request('auth/login',{email,password});
+
+  const dashboard=()=>request('admin/maintenance/dashboard',undefined,200,'GET');
+  assert.equal((await dashboard()).admin.capacity.publicApi.count,0);
+  await request('public/creative-lab',undefined,200,'GET');
+  const snapshot=(await dashboard()).admin.capacity.publicApi;
+  assert.equal(snapshot.count,1);
+  assert.equal(snapshot.serverErrors,0);
+  assert.ok(Number.isFinite(snapshot.p95Ms));
+  const moderator='moderator@example.test';
+  await db.user.create({data:{email:moderator,passwordHash:await hashPassword(password),role:'MODERATOR'}});
+  await request('auth/login',{email:moderator,password});
+  assert.ok(!(await dashboard()).admin);
+  console.log('PASS empty snapshot, public API timing, admin exclusion and moderator isolation');
+}finally{
+  server?.close();
+  await db.$disconnect();
+}

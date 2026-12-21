@@ -1,3 +1,4 @@
+import { assistantKeys } from './assistant-keys.js';
 import {z} from 'zod';
 
 export const cmsAiRequestSchema=z.object({
@@ -36,7 +37,7 @@ export function cleanCmsAiSuggestion(value:unknown){
 }
 
 export function cmsAiKeys(env:NodeJS.ProcessEnv=process.env){
-  return [...new Set([env.GEMINI_API_KEY_PRIMARY,env.GEMINI_API_KEY,env.GEMINI_API_KEY_SECONDARY].map(value=>String(value||'').trim()).filter(Boolean))];
+  return assistantKeys(env).keys;
 }
 
 export async function requestCmsAiSuggestion(input:z.infer<typeof cmsAiRequestSchema>,options:{keys?:string[];model?:string;fetchImpl?:typeof fetch}={}){

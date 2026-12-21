@@ -7,7 +7,7 @@ const portalConfig={phase:'CLIENT_REVIEW',progress:72,summary:'Reviewing the fin
 const workspace={id:'workspace-1',title:'Private project',status:'OPEN',updatedAt:'2026-12-15T06:00:00.000Z',portalConfig,versions:[{id:'version-1',version:1,label:'Homepage',publicUrl:'/images/placeholder.webp',note:'First review',createdAt:'2026-12-15T06:00:00.000Z'}],comments:[],decisions:[],tokens:[]};
 
 test('client portal renders progress without horizontal overflow',async({page})=>{
-  await page.route('**/api/public/reviews/session',route=>route.fulfill({json:{workspace,permissions:{canComment:true,canDecide:false},expiresAt:'2026-12-22T06:00:00.000Z'}}));
+  await page.route('**/api/public/reviews/session',route=>route.fulfill({json:{workspace,permissions:{canComment:true,canDecide:false},expiresAt:new Date(Date.now()+86400000).toISOString()}}));
   await page.goto('/creative-review.html#1234567890123456789012345678901234567890');
   await expect(page.getByRole('heading',{name:'Private project'})).toBeVisible();
   await expect(page.getByText('72% complete')).toBeVisible();
@@ -68,4 +68,75 @@ test('moderators can manage progress without requesting restricted media',async(
   await expect(page.getByRole('button',{name:'Save progress'})).toBeEnabled();
   await expect(page.locator('[data-version]')).toBeHidden();
   expect(media).toBe(false);
+});
+
+function reviewFixture(){
+  const data=structuredClone(workspace);
+  data.versions[0].publicUrl='/assets/demo-brand.svg';
+  data.versions.unshift({...data.versions[0],id:'version-2',version:2,label:'Updated layout',publicUrl:'/assets/demo-web.svg'});
+  data.comments=[{versionId:'version-1',authorName:'Reviewer',body:'Adjust the heading',createdAt:new Date().toISOString()}];
+  return data;
+}
+
+test('review drafts stay on their version and expire with access',async({page},info)=>{
+  const data=reviewFixture(),writes=[];
+  let revoked=false;
+  await page.route('**/api/public/reviews/**',route=>{
+    if(revoked)return route.fulfill({status:401,json:{error:'Expired'}});
+    if(route.request().method()==='GET')return route.fulfill({json:{workspace:data,permissions:{canComment:true,canDecide:true},expiresAt:new Date(Date.now()+86400000).toISOString()}});
+    const payload=route.request().postDataJSON();
+    writes.push(payload);
+    return route.fulfill({status:201,json:{decision:{...payload,createdAt:new Date().toISOString()}}});
+  });
+  await page.goto('/creative-review.html');
+  await page.fill('[name=body]','Version two draft');
+  await page.selectOption('[name=decision]','APPROVED');
+  await page.getByRole('button',{name:/V1 ·/}).click();
+  await expect(page.locator('[name=body]')).toHaveValue('');
+  await expect(page.locator('[name=decision]')).toHaveValue('CHANGES_REQUESTED');
+  await expect(page.locator('[data-history]')).toContainText('Adjust the heading');
+  await page.getByRole('button',{name:/V2 ·/}).click();
+  await expect(page.locator('[name=body]')).toHaveValue('Version two draft');
+  await expect(page.locator('[name=decision]')).toHaveValue('APPROVED');
+  await page.fill('[name=actorName]','Reviewer');
+  page.once('dialog',d=>d.accept());
+  await page.locator('[data-decision] button').click();
+  await expect(page.locator('[data-review-state]')).toContainText('Approved');
+  expect(writes).toEqual([expect.objectContaining({versionId:'version-2',decision:'APPROVED'})]);
+  await page.locator('[data-workspace]').screenshot({path:info.outputPath('review.png')});
+  await page.fill('[name=authorName]','Reviewer');
+  revoked=true;
+  await page.locator('[data-comment] button').click();
+  await expect(page.locator('[data-workspace]')).toBeHidden();
+  await expect(page.locator('[data-progress-panel]')).toBeHidden();
+});
+
+test('manager filters version history without losing progress edits',async({page},info)=>{
+  const data=reviewFixture();
+  data.decisions=[{versionId:'version-2',actorName:'Reviewer',decision:'APPROVED',note:'Looks good',createdAt:new Date().toISOString()}];
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    const json=path.endsWith('/me')?{user:{id:'admin',role:'ADMIN'}}:path.endsWith('/review-workspaces')?{workspaces:[data]}:path.endsWith('/workspace-1')?{workspace:data}:{media:[],projects:[]};
+    return route.fulfill({json});
+  });
+  await page.goto('/client-portal-admin.html');
+  await expect(page.locator('[data-feedback-list]')).toContainText('Latest decision · Approved');
+  await page.route('**/api/admin/review-workspaces/workspace-1/history',r=>r.fulfill({json:{workspace:data}}));
+  const download=page.waitForEvent('download');
+  await page.locator('[data-export-feedback]').click();
+  const file=await download;
+  expect(file.suggestedFilename()).toBe('review-history-workspace-1.json');
+  const {readFile}=await import('node:fs/promises');
+  const history=JSON.parse(await readFile(await file.path(),'utf8'));
+  expect(history.workspace.decisions[0].versionId).toBe('version-2');
+  expect(history.workspace.comments[0].versionId).toBe('version-1');
+  await page.locator('[data-review-log]').screenshot({path:info.outputPath('feedback.png')});
+  await page.selectOption('[data-feedback-version]','version-1');
+  await page.fill('[name=summary]','Unsaved progress');
+  await page.locator('[data-refresh-feedback]').click();
+  await expect(page.locator('[data-message]')).toContainText('Feedback refreshed');
+  await expect(page.locator('[name=summary]')).toHaveValue('Unsaved progress');
+  await expect(page.locator('[data-feedback-list]')).toContainText('Adjust the heading');
+  await expect(page.locator('[data-feedback-list]')).not.toContainText('Looks good');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });

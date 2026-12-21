@@ -24,7 +24,12 @@ export function sessionConversions(events:Hit[]){
     }
     return [...groups.values()].sort((a,b)=>b.converted-a.converted||b.sessions-a.sessions).slice(0,12);
   }
-  return {sources:summarize('source'),landings:summarize('landing')};
+  let starts=0, converted=0;
+  for(const visit of visits.values()){
+    if(visit.started)starts++;
+    if(visit.converted)converted++;
+  }
+  return {totals:{sessions:visits.size,starts,converted},sources:summarize('source'),landings:summarize('landing')};
 }
 
 export function classifySource(host:string|null){

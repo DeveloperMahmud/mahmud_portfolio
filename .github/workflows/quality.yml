@@ -60,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [recovery, studio, creative-tools, menu]
+        suite: [recovery, studio, creative-tools, menu, portal, dashboard, assistant]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:

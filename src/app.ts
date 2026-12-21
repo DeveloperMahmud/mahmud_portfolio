@@ -36,8 +36,10 @@ import { Prisma } from '@prisma/client';
 import { parseStudioConfig, studioServiceRoute, studioServiceRoutes } from './lib/studio.js';
 import { parsePresentationConfig, type PresentationMode } from './lib/presentation.js';
 
+import { publicApiSnapshot } from './lib/api-snapshot.js';
 validateEnvironment();
 const app=express(),frontend=path.resolve(process.cwd(),'portfolio');
+app.use('/api/public', publicApiSnapshot.measure);
 app.set('trust proxy',1);app.use(helmet({crossOriginResourcePolicy:false,contentSecurityPolicy:false}));app.use(cors({origin(origin,callback){if(!origin||allowedOrigins().has(origin))return callback(null,true);callback(new Error('Origin is not allowed'))},credentials:true}));app.use(express.json({limit:'2mb'}));app.use(cookieParser());app.use(morgan('tiny',{skip:req=>req.path.startsWith('/share/')||req.path.startsWith('/api/public/share/')}));
 if(process.env.VERCEL_ENV==='preview')app.use((_req,res,next)=>{res.set('X-Robots-Tag','noindex, nofollow');next()});
 app.use('/api/auth',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/assistant',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/inquiries',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/errors',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/reviews',rateLimit({windowMs:15*60*1000,limit:40,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/share',rateLimit({windowMs:15*60*1000,limit:24,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/analytics/events',rateLimit({windowMs:15*60*1000,limit:180,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/admin/operations',rateLimit({windowMs:15*60*1000,limit:90,standardHeaders:'draft-8',legacyHeaders:false}));

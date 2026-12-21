@@ -1,3 +1,4 @@
+.skip-link:not(:focus) { clip-path:inset(50%); pointer-events:none }
 #dashboardCapacity {
   margin-top:18px;
   padding-top:18px;
@@ -72,7 +73,7 @@
   #dashboardCapacity .capacity-card:nth-child(3n) { border-right:1px solid #303631 }
   #dashboardCapacity .capacity-card:nth-child(2n) { border-right:0 }
   #dashboardCapacity .capacity-card:nth-last-child(-n+3) { border-bottom:1px solid #303631 }
-  #dashboardCapacity .capacity-card:nth-last-child(-n+2) { border-bottom:0 }
+  #dashboardCapacity .capacity-card:last-child { grid-column:1/-1; border-right:0; border-bottom:0 }
 }
 @media(max-width:560px) {
   #dashboardCapacity .capacity-heading { display:block }

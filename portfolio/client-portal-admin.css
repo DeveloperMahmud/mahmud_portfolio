@@ -70,3 +70,12 @@ article{display:grid;gap:20px;min-width:0}
 [data-share]{overflow-wrap:anywhere;user-select:all}
 [data-copy-link]{margin-block:10px}
 .portal-admin [hidden]{display:none!important}
+
+[data-feedback-list] {max-height:420px;overflow:auto;margin:16px 0;overflow-wrap:anywhere}
+[data-feedback-list] .record {display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:16px;border-left:3px solid var(--line,#354032)}
+[data-review-log] .review-actions {display:flex;flex-wrap:wrap;gap:10px}
+[data-review-log] .review-actions button {flex:1 1 180px;width:auto}
+[data-feedback-list] [data-kind=APPROVED] {border-left-color:#c7ff3d}
+[data-feedback-list] [data-kind=CHANGES_REQUESTED] {border-left-color:#f1bd65}
+[data-feedback-list] p {margin:0;white-space:pre-wrap;color:#e3e9df}
+[data-review-log] select {max-width:100%;min-width:0}

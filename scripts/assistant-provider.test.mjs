@@ -24,15 +24,15 @@ test('Ask MH provider fallback, pause and settings remain isolated from public r
   const localFetch=globalThis.fetch;
   process.env.GEMINI_API_KEY_PRIMARY='primary-fixture';
   process.env.GEMINI_API_KEY_SECONDARY='secondary-fixture';
-  delete process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY='unused-legacy';
   const attempts=[];
-  let failBoth=false;
+  let failBoth=false,primaryStatus=404;
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     assert.match(String(url),/models\/gemini-fixture:/);
     assert.equal(JSON.parse(options.body).generationConfig.maxOutputTokens,212);
     const key=options.headers['x-goog-api-key'];
     attempts.push(key);
-    if(failBoth||key==='primary-fixture')return Response.json({},{status:429});
+    if(failBoth||key==='primary-fixture')return Response.json({error:'Private fixture'},{status:primaryStatus,headers:{'Retry-After':'90'}});
     return Response.json({candidates:[{content:{parts:[{text:'Test answer'}]}}]});
   });
   const ask=()=>localFetch(origin+'/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'Private user question'})});
@@ -42,13 +42,48 @@ test('Ask MH provider fallback, pause and settings remain isolated from public r
   const status=await (await localFetch(origin+'/assistant/status')).json();
   assert.equal(status.secondaryConfigured,true);
   assert.doesNotMatch(JSON.stringify(status),/Private|primary-fixture|secondary-fixture/);
+  const unavailable=await ask();
+  assert.equal(unavailable.status,502);
+  assert.doesNotMatch(await unavailable.text(),/Private|fixture|Vercel|GEMINI_MODEL/);
+  assert.deepEqual(attempts.splice(0),['primary-fixture']);
+  for(primaryStatus of [401,403,429]){
+    assert.equal((await (await ask()).json()).answer,'Test answer');
+    assert.deepEqual(attempts.splice(0),['primary-fixture','secondary-fixture']);
+  }
   assert.equal((await (await ask()).json()).answer,'Test answer');
-  assert.deepEqual(attempts,['primary-fixture','secondary-fixture']);
+  assert.deepEqual(attempts,['secondary-fixture']);
   failBoth=true;
   assert.equal((await ask()).status,429);
+  const busy=await ask();
+  assert.equal(busy.status,429);
+  assert.ok(Number(busy.headers.get('Retry-After'))>0);
+  assert.deepEqual(attempts,['secondary-fixture','secondary-fixture']);
   config.enabled=false;
   assert.equal((await (await ask()).json()).code,'AI_DISABLED');
-  assert.equal(attempts.length,4);
-  assert.deepEqual(records.map(r=>r.status),['ANSWERED','LIMITED']);
+  assert.equal(attempts.length,2);
+  assert.deepEqual(records.map(r=>r.status),['FAILED','ANSWERED','ANSWERED','ANSWERED','ANSWERED','LIMITED']);
+  assert.deepEqual(records.map(r=>r.metadata.fallback),[false,true,true,true,true,true]);
   assert.doesNotMatch(JSON.stringify(records),/Private|fixture|Test answer/);
+});
+
+test('primary aliases, duplicates, cooldown expiry and independent keys',async t=>{
+  t.after(register());
+  const {assistantKeys,createAssistantBackoff}=await import('../src/lib/assistant-keys.ts');
+  const env={GEMINI_API_KEY_PRIMARY:' ',GEMINI_API_KEY:' legacy ',GEMINI_API_KEY_SECONDARY:'legacy'};
+  assert.deepEqual(assistantKeys(env).keys,['legacy']);
+  assert.deepEqual(assistantKeys({GEMINI_API_KEY_SECONDARY:'b'}).keys,['b']);
+  assert.deepEqual(assistantKeys({}).keys,[]);
+  let now=0;
+  const meter=createAssistantBackoff(()=>now), keys=['a','b'];
+  meter.limit('a','20');
+  meter.limit('b',new Date(40000).toUTCString());
+  assert.equal(meter.retryAfter(keys),20);
+  now=20000;
+  assert.deepEqual(meter.available(keys),['a']);
+  now=40000;
+  assert.deepEqual(meter.available(keys),keys);
+  meter.limit('a',null);
+  assert.equal(meter.retryAfter(['a']),30);
+  meter.limit('a','999999');
+  assert.equal(meter.retryAfter(['a']),3600);
 });

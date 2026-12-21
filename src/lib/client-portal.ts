@@ -1,3 +1,4 @@
+import type {Prisma} from '@prisma/client';
 import {z} from 'zod';
 
 export const portalMilestoneSchema=z.object({
@@ -20,4 +21,10 @@ export type PortalConfig=z.infer<typeof portalConfigSchema>;
 export function parsePortalConfig(value:unknown):PortalConfig{
   const parsed=portalConfigSchema.safeParse(value);
   return parsed.success?parsed.data:portalConfigSchema.parse({});
+}
+
+// Every workspace mutation takes the same row lock before checking access.
+// Concurrent writes then observe the latest committed status and version.
+export async function lockReviewWorkspace(tx:Prisma.TransactionClient,id:string){
+  await tx.$queryRaw`SELECT "id" FROM "ReviewWorkspace" WHERE "id" = ${id} FOR UPDATE`;
 }
