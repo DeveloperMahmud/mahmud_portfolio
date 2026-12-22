@@ -69,7 +69,7 @@ router.get('/health',async(_req,res)=>{
   const [usage,heavy,missing,fallbackAnswers]=await Promise.all([
     db.systemCheck.groupBy({by:['status'],where:{service:'Assistant request',checkedAt:{gte:new Date(checkedAt.getTime()-86400000)}},_count:{_all:true}}).catch(()=>null),
     db.media.count({where:{deletedAt:null,mimeType:{startsWith:'image/'},size:{gt:2*1024*1024}}}).catch(()=>null),
-    db.project.count({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',OR:[{seoDescription:null},{seoDescription:''}]}}).catch(()=>null),
+    db.project.count({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,AND:[{OR:[{scheduledAt:null},{scheduledAt:{lte:checkedAt}}]},{OR:[{seoDescription:null},{seoDescription:''}]}]}}).catch(()=>null),
     db.systemCheck.count({where:{service:'Assistant request',status:'ANSWERED',checkedAt:{gte:new Date(checkedAt.getTime()-86400000)},metadata:{path:['fallback'],equals:true}}}).catch(()=>null)
   ]);
   const configured=assistantKeys().keys.length>0;

@@ -1,5 +1,11 @@
 # পোর্টফোলিও ও CMS ব্যবহারের বাংলা গাইড
 
+### অডিটের পর যা বদলেছে
+
+ড্যাশবোর্ডে Journal-এর মোট প্রকাশিত সংখ্যা ও গত ৩০ দিনের সংখ্যা আলাদা। কাস্টম টাইপও গণনায় আসে। ভবিষ্যতে প্রকাশের জন্য রাখা পোস্ট এখনই প্রকাশিত হিসেবে দেখাবে না। SEO রিপোর্টে শুধু এখন দেখা যায় এমন পাবলিক প্রজেক্ট গণনা হয়।
+
+ছোট স্ক্রিনে দুই Studio-র উপরের সারির নিচে Save Draft ও Publish পাবেন। ড্রাফট দেখার জন্য Publish চাপার প্রয়োজন নেই। Ask MH বন্ধ করতে Esc চাপুন।
+
 **২১ ডিসেম্বর ২০২৬ · লাইভ সংস্করণ** · [রিলিজের পরিবর্তন](../CHANGELOG.md#release-2026-12-21)
 
 [সাইট দেখুন](https://mahmudportfolio-azure.vercel.app/) · [CMS খুলুন](https://mahmudportfolio-azure.vercel.app/admin.html) · [পোর্টাল ম্যানেজার](https://mahmudportfolio-azure.vercel.app/client-portal-admin.html) · [সেটআপ](#setup) · [সমস্যা সমাধান](#help)

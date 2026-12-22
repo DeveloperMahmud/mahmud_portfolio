@@ -174,6 +174,15 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
       await expect(page.locator('.hero')).not.toHaveAttribute('style',/--spot-x/);
     }
     await page.locator('.ai-assistant-launcher').click();
+    await page.route('**/api/public/assistant',route=>route.fulfill({json:{answer:'**Design** <b>text</b>'}}));
+    await page.fill('#aiAssistantInput','Services');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.ai-assistant-message-bot strong')).toHaveText('Design');
+    await expect(page.locator('.ai-assistant-message-bot').last()).toHaveText('Design <b>text</b>');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#aiAssistantPanel')).toBeHidden();
+    await expect(page.locator('.ai-assistant-launcher')).toBeFocused();
+    await page.locator('.ai-assistant-launcher').click();
     await page.getByText('BUILD BRIEF ↗').click();
     await page.fill('.mh-brief textarea','A sample project');
     await page.fill('.mh-brief [name=amount]','Example budget');
@@ -606,6 +615,7 @@ test('project breakdown and related work use public CMS content',async({page,bas
     if(url.pathname===path)return route.fulfill({path:'portfolio/project.html'});
     if(!url.pathname.startsWith('/api/'))return route.continue();
     const project={...rows[0],challenge:'Organise the collection.',approach:'Start with colour.',projectBlocks:legacy?[]:[
+      {type:'GALLERY',data:{items:[{url:'assets/demo-brand.svg'}]}},
       {type:'DESIGN_DECISIONS',data:{items:[{title:'Hierarchy',description:'Lead with the product.'},{title:'Colour & contrast',description:'Group the shades by tone.'}]}},
       {type:'DESIGN_SYSTEM',data:{items:[{label:'Accent',value:'#C6FF4C'},{label:'Ink',value:'#131A14'},{label:'Typeface',value:'Space Grotesk'}]}},
       {type:'DESIGN_DECISIONS',enabled:false,data:{items:[{title:'Hidden decision'}]}}
@@ -613,6 +623,7 @@ test('project breakdown and related work use public CMS content',async({page,bas
     return route.fulfill({json:{settings:{},project,nextProject:rows[3],relatedProjects:legacy?[]:rows.slice(1,3)}});
   });
   await page.goto(path);
+  await expect(page.locator('.case-gallery img').first()).toHaveAttribute('src','/assets/demo-brand.svg');
   const breakdown=page.locator('.design-breakdown');
   await expect(breakdown.locator('summary')).toHaveCount(2);
   await breakdown.locator('summary').last().press('Enter');

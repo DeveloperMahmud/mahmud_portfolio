@@ -144,7 +144,7 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     const shape = allowed.includes(requested) && requested !== 'AUTO' ? requested : defaultShape;
     const presentation = normalizeImagePresentation(media.presentation);
     const focal = presentation.focalPoint === 'AUTO' ? '50% 50%' : presentation.focalPoint;
-    return media.url ? `<img data-display-shape="${allowed.includes(shape) ? shape : 'AUTO'}" data-media-fit="${presentation.fit}" data-media-frame="${presentation.frame}" data-media-span="${presentation.span}" data-mobile-fit="${presentation.mobileFit}" data-mobile-aspect="${presentation.mobileAspect}" style="--case-image-focal:${esc(focal)};--case-mobile-focal:${esc(presentation.mobileFocalPoint === 'INHERIT' ? focal : presentation.mobileFocalPoint)}" src="${esc(media.url)}" alt="${esc(media.alt || fallbackAlt || '')}" loading="lazy" decoding="async">` : '';
+    return media.url ? `<img data-display-shape="${allowed.includes(shape) ? shape : 'AUTO'}" data-media-fit="${presentation.fit}" data-media-frame="${presentation.frame}" data-media-span="${presentation.span}" data-mobile-fit="${presentation.mobileFit}" data-mobile-aspect="${presentation.mobileAspect}" style="--case-image-focal:${esc(focal)};--case-mobile-focal:${esc(presentation.mobileFocalPoint === 'INHERIT' ? focal : presentation.mobileFocalPoint)}" src="${esc(projectAsset(media.url))}" alt="${esc(media.alt || fallbackAlt || '')}" loading="lazy" decoding="async">` : '';
   }
 
   function safeEmbed(url) {

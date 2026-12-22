@@ -38,6 +38,15 @@ try{
   assert.equal(snapshot.count,1);
   assert.equal(snapshot.serverErrors,0);
   assert.ok(Number.isFinite(snapshot.p95Ms));
+  const now=new Date(), old=new Date(Date.now()-45*86400000);
+  await db.content.createMany({data:[
+    {type:'Blog',publishedAt:old},{type:'Article'},{type:'Case Study',publishedAt:now},
+    {type:'Note',publishedAt:now,scheduledAt:new Date(Date.now()+86400000)},
+    {type:'BLOG',status:'DRAFT'},{type:'NOTE',deletedAt:now}
+  ].map((item,i)=>({title:'Entry '+i,slug:'entry-'+i,body:'Example',status:'PUBLISHED',...item}))});
+  const visible=await request('public/content',undefined,200,'GET');
+  assert.equal(visible.content.length,3);
+  assert.deepEqual((await dashboard()).admin.metrics.journal,{total:5,publishedCurrent:visible.content.length,published30d:1});
   const moderator='moderator@example.test';
   await db.user.create({data:{email:moderator,passwordHash:await hashPassword(password),role:'MODERATOR'}});
   await request('auth/login',{email:moderator,password});

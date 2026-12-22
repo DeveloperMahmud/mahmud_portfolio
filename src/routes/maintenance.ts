@@ -26,6 +26,8 @@ router.get('/dashboard', async (_req, res) => {
   const role = res.locals.currentUser?.role;
   if (role !== 'ADMIN' && role !== 'MODERATOR') return res.sendStatus(403);
   const now = new Date();
+  // The public journal accepts custom and legacy type names.
+  const visibleJournal = {deletedAt:null,status:'PUBLISHED' as const,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]};
   const dashboardQueryStarted = Date.now();
   const {nextUtc,currentSince:since,previousSince}=dashboardUtcRanges(now);
   const [newInquiries, inquiries, previousInquiries, leads, settings, homepage, backup, seo, projects, journalTotal, journalPublished, journalPublished30d, failedEmails, unresolvedErrors, incompleteMedia, publicationEvents, uploadFailures, emailTest, mediaGroups, contentGalleries] = await Promise.all([
@@ -40,9 +42,9 @@ router.get('/dashboard', async (_req, res) => {
     role === 'ADMIN' ? db.backupRecord.findFirst({where:{status:'COMPLETE',payload:{not:Prisma.AnyNull}},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true,checksum:true}}) : null,
     role === 'ADMIN' ? db.seoSettings.findFirst({select:{defaultTitle:true,defaultDescription:true,canonicalOrigin:true}}) : null,
     role === 'ADMIN' ? db.project.findMany({where:{deletedAt:null},select:{status:true,seoTitle:true,seoDescription:true,coverImage:true,title:true,gallery:true}}) : [],
-    role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']}}}) : 0,
-    role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']},status:'PUBLISHED',publishedAt:{lte:now}}}) : 0,
-    role === 'ADMIN' ? db.content.count({where:{deletedAt:null,type:{in:['BLOG','ARTICLE','NOTE']},status:'PUBLISHED',publishedAt:{gte:since,lte:now}}}) : 0,
+    role === 'ADMIN' ? db.content.count({where:{deletedAt:null}}) : 0,
+    role === 'ADMIN' ? db.content.count({where:visibleJournal}) : 0,
+    role === 'ADMIN' ? db.content.count({where:{...visibleJournal,publishedAt:{gte:since,lte:now}}}) : 0,
     role === 'ADMIN' ? db.emailDelivery.count({where:{status:{in:['FAILED_TEMPORARY','FAILED_PERMANENT']}}}) : 0,
     role === 'ADMIN' ? db.errorIncident.count({where:{resolved:false}}) : 0,
     role === 'ADMIN' ? db.media.count({where:{deletedAt:null,status:{notIn:['COMPLETE','TRASHED']}}}) : 0,

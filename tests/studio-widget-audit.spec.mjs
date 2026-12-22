@@ -442,3 +442,20 @@ test('Page Studio undo keeps current server version and publish uses last saved 
   expect(original.blocks).toHaveLength(1);
   expect(versions).toEqual([0,1,2].map(i=>'2026-12-16T09:00:0'+i+'.000Z'));
 });
+
+for(const name of ['page','homepage'])test(name+' Studio toolbar fits intermediate widths',async({page},info)=>{
+  const isPage=name==='page',prefix=isPage?'studio':'hs';
+  const bootstrap=isPage?pageStudioBootstrap():homepageStudioBootstrap();
+  await page.route('**/api/**',route=>route.fulfill({json:bootstrap}));
+  await page.goto('/'+name+'-studio.html');
+  await expect(page.locator(isPage?'#widgetLibrary .widget-card':'#blockLibrary [data-add]').first()).toBeVisible();
+  for(const width of [1440,1361,1280,1181,1024,821,768,540,390]){
+    await page.setViewportSize({width,height:850});
+    const overflow=await page.locator('.'+prefix+'-actions > *').evaluateAll(items=>items.filter(el=>{
+      const r=el.getBoundingClientRect();
+      return r.width && (r.left<0||r.right>document.documentElement.clientWidth+1);
+    }).map(el=>el.textContent));
+    expect(overflow,'at '+width).toEqual([]);
+    if([1280,1024,390].includes(width))await page.locator('.'+prefix+'-topbar').screenshot({path:info.outputPath(name+width+'.png')});
+  }
+});

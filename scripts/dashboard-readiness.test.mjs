@@ -51,7 +51,9 @@ test('maintenance dashboard keeps role protection, period comparison and honest 
   assert.match(route,/previousInquiries/);
   assert.match(route,/dashboardUtcRanges\(now\)/);
   assert.match(route,/createdAt:\{gte:since,lt:nextUtc\}/);
-  assert.match(route,/type:\{in:\['BLOG','ARTICLE','NOTE'\]\}/);
+  assert.match(route,/where:visibleJournal/);
+  assert.match(route,/scheduledAt:\{lte:now\}/);
+  assert.doesNotMatch(route,/content\.count\(\{where:\{[^}]*type:/);
   assert.doesNotMatch(route,/overall:.*'HEALTHY'/);
   assert.match(route,/published30d:null/);
   assert.match(route,/trackedPublications30d:publicationEvents.length/);

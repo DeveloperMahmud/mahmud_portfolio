@@ -8,15 +8,26 @@
   const launcher=root.querySelector('.ai-assistant-launcher'),panel=root.querySelector('.ai-assistant-panel'),close=root.querySelector('.ai-assistant-close'),form=root.querySelector('.ai-assistant-form'),input=root.querySelector('#aiAssistantInput'),messages=root.querySelector('.ai-assistant-messages'),send=form.querySelector('button[type="submit"]'),whatsapp=root.querySelector('[data-ai-whatsapp]');
   let history=[],busy=false;
   const scrollMessages=()=>{messages.scrollTop=messages.scrollHeight};
-  const addMessage=(content,role='bot')=>{const item=document.createElement('div');item.className=`ai-assistant-message ai-assistant-message-${role}`;item.textContent=content;messages.appendChild(item);scrollMessages();return item};
+  const addMessage=(content,role='bot')=>{const item=document.createElement('div');item.className=`ai-assistant-message ai-assistant-message-${role}`;
+    if(role==='bot'){
+      // Keep model output inert. Only paired bold markers have visual meaning.
+      String(content).split(/\*\*([^*\n]+)\*\*/g).forEach((part,index)=>{
+        if(index%2===0)item.append(part);
+        else{const bold=document.createElement('strong');bold.textContent=part;item.append(bold)}
+      });
+    }else item.textContent=content;
+    messages.appendChild(item);scrollMessages();return item};
   const syncWhatsApp=()=>{const widget=document.querySelector('[data-whatsapp-widget]');if(!whatsapp)return;if(widget){whatsapp.href=widget.href;whatsapp.target=widget.target;whatsapp.rel=widget.rel;whatsapp.hidden=false}else whatsapp.hidden=true};
   const setOpen=open=>{panel.hidden=!open;launcher.setAttribute('aria-expanded',String(open));if(open){syncWhatsApp();input.focus();scrollMessages()}else launcher.focus()};
   const submitPrompt=prompt=>{if(busy)return;input.value=prompt;form.requestSubmit()};
   launcher.addEventListener('click',()=>setOpen(panel.hidden));
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&!event.defaultPrevented&&!event.isComposing&&!panel.hidden&&!dialog.open)setOpen(false);
+  });
   close.addEventListener('click',()=>setOpen(false));
   root.querySelectorAll('[data-ai-prompt]').forEach(button=>button.addEventListener('click',()=>submitPrompt(button.dataset.aiPrompt||'')));
   input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit()}});
-  form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');pending.remove();addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;input.focus()}});
+  form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');pending.remove();addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;if(!panel.hidden)input.focus()}});
   const create=document.createElement('button');
   create.type='button';
   create.textContent='BUILD BRIEF ↗';

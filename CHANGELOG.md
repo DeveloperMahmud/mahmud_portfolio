@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## Live audit fixes
+
+- Project galleries now resolve local images from the site root on nested work pages.
+- Both Studio toolbars reflow on narrower screens. Ask MH supports Escape and renders bold emphasis without parsing answer HTML.
+- Dashboard totals include custom journal types and use public scheduling rules. The SEO count excludes client-only and future projects.
+
 <a id="release-2026-12-21"></a>
 ## 2026-12-21 · Production · Phases 08–12
 
