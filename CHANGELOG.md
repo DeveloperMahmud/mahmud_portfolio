@@ -2,6 +2,8 @@
 
 ## Live audit fixes
 
+- Reduced the full TMNT gallery board from 3.14 to 1.90 MiB at 1920 × 7040. Migration 0031 updates the bundled file size without changing links or captions.
+
 - Migration 0030 fills only the six reviewed public project descriptions if still empty and unchanged. Future edits remain under Projects → Edit → SEO.
 
 - Project galleries now resolve local images from the site root on nested work pages.
