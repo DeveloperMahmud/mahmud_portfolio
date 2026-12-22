@@ -64,6 +64,14 @@ try{
   assert.equal(await db.project.count(),0);
   assert.equal(await db.content.count(),6);
   console.log('PASS XLSX project and journal previews without writes');
+  await db.media.createMany({data:['local','vercel-blob','s3'].map((provider,i)=>({
+    provider,key:'asset-'+i,url:'/example/'+i,originalName:'sample.jpg',filename:'sample.jpg',
+    mimeType:'image/jpeg',deletedAt:i===2?new Date():null
+  }))});
+  const status=await request('admin/maintenance/status',undefined,200,'GET');
+  assert.equal(status.counts.media,2);
+  assert.equal(status.counts.media,(await request('admin/media',undefined,200,'GET')).total);
+  console.log('PASS maintenance counts active local and remote library assets');
   const moderator='moderator@example.test';
   await db.user.create({data:{email:moderator,passwordHash:await hashPassword(password),role:'MODERATOR'}});
   await request('auth/login',{email:moderator,password});

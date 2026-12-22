@@ -2,6 +2,8 @@
 
 ## Journal, maintenance and dependency fixes
 
+- Site Maintenance counts active Media Library records across storage providers, excluding trashed assets.
+
 - Added space for the raised Journal card border and adjusted the storage status so CONFIGURED stays on one line.
 - Updated locked dependencies and scoped compatibility overrides for Prisma, Vercel and ExcelJS. Added a disposable database check for both XLSX import previews.
 
