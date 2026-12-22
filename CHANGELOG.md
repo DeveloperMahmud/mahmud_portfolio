@@ -2,6 +2,8 @@
 
 ## Live audit fixes
 
+- Migration 0030 fills only the six reviewed public project descriptions if still empty and unchanged. Future edits remain under Projects → Edit → SEO.
+
 - Project galleries now resolve local images from the site root on nested work pages.
 - Both Studio toolbars reflow on narrower screens. Ask MH supports Escape and renders bold emphasis without parsing answer HTML.
 - Dashboard totals include custom journal types and use public scheduling rules. The SEO count excludes client-only and future projects.
