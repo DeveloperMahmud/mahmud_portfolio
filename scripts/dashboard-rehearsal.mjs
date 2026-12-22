@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {once} from 'node:events';
+import ExcelJS from 'exceljs';
 
 const url=new URL(process.env.TEST_DATABASE_URL||'about:blank');
 assert(url.protocol==='postgresql:'&&url.hostname==='127.0.0.1'&&url.pathname==='/portfolio_rehearsal'&&!url.search&&!url.hash,
@@ -47,6 +48,22 @@ try{
   const visible=await request('public/content',undefined,200,'GET');
   assert.equal(visible.content.length,3);
   assert.deepEqual((await dashboard()).admin.metrics.journal,{total:5,publishedCurrent:visible.content.length,published30d:1});
+  // Exercise the actual XLSX preview endpoints without importing any records.
+  const workbook=new ExcelJS.Workbook();
+  workbook.addWorksheet('Demo').addRows([['Title','Body','Category'],['Design sample','Demo text','Design']]);
+  const sheet=await workbook.xlsx.writeBuffer();
+  for(const kind of ['projects','content']){
+    const preview=await fetch(base+'/api/admin/import/'+kind+'/preview',{
+      method:'POST',headers:{cookie,'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},body:sheet
+    });
+    assert.equal(preview.status,200,kind+' preview');
+    const result=await preview.json();
+    assert.equal(result.count,1);
+    assert.equal(result.rows[0].title,'Design sample');
+  }
+  assert.equal(await db.project.count(),0);
+  assert.equal(await db.content.count(),6);
+  console.log('PASS XLSX project and journal previews without writes');
   const moderator='moderator@example.test';
   await db.user.create({data:{email:moderator,passwordHash:await hashPassword(password),role:'MODERATOR'}});
   await request('auth/login',{email:moderator,password});

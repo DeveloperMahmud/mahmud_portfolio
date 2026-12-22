@@ -620,6 +620,25 @@
   font-variant-numeric:lining-nums tabular-nums;
   overflow-wrap:anywhere;
 }
+.admin-page #cms #maintenanceOverview #systemStatus {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+}
+@media(max-width:640px) {
+  .admin-page #cms #maintenanceOverview #systemStatus {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,136px),1fr));
+  }
+}
+.admin-page #cms #maintenanceOverview #systemStatus > div {
+  container-type:inline-size;
+  grid-template-columns:minmax(0,1fr);
+}
+.admin-page #cms #maintenanceOverview #systemStatus > div:nth-child(2) strong {
+  font-size:15px;
+  font-size:min(23px,14cqi);
+  line-height:1.15;
+  letter-spacing:-.035em;
+  white-space:nowrap;
+}
 .admin-page #cms .creative-manager-hero { flex-wrap:wrap; align-items:center }
 .admin-page #cms .creative-manager-hero > div:first-child { flex:1 1 340px; min-width:0 }
 .admin-page #cms .creative-manager-hero h1 {

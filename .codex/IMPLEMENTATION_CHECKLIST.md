@@ -1,5 +1,21 @@
 # V2 Implementation Checklist
 
+## Journal and storage UI plus dependency update — TESTED locally, rollout IN_PROGRESS
+
+portfolio/homepage-trust-journal.css, index.html, admin-dashboard.css, admin.html and tests/site-audit.spec.mjs, admin-editors-preview.spec.mjs, scripts/frontend-regressions.test.mjs and CHANGELOG.md. Journal lift retains top border at http://127.0.0.1:8832/ Playwright 390/820/1440 (3 passed, desktop retest passed). Maintenance uses container-sized text and fits actual text bounds with >=10px inset on http://127.0.0.1:8811/admin.html 320/390/640/1280/1440/1800 (6 passed). First test missed desktop overflow, replaced with text range measurement. Screenshots test-results/fitui-site-final/**/journal-hover.png and fit-checked/**/maintenance-status.png, desktop and mobile visually reviewed. Servers automatically stopped. Re-run via playwright.site.config.mjs -g "conversion order" and playwright.admin-editors.config.mjs -g "maintenance status words". Unit rerun after CSS version assertion update 343 passed, disposable PostgreSQL test-results/full-db.cjs all 8 suites passed including two XLSX previews. Live upload to external account not tested. Next approved main push and production verification.
+
+## Dependency and UI remediation IN_PROGRESS
+
+package.json and package-lock.json updated Zod, Effect, unzipper and compatible transitive dependencies. npm.cmd install --ignore-scripts, npm.cmd audit --json and npm.cmd audit --omit=dev found 0 after previous 14. npm.cmd ls and npm.cmd run release:check passed with dummy loopback URL. Added authenticated XLSX project and journal preview regression in scripts/dashboard-rehearsal.mjs. Next complete disposable DB, unit, local responsive UI checks and approved main deployment with live checks.
+
+## Daily CMS recovery VERIFIED — production f472a88
+
+Production-only CRON_SECRET created via Vercel Secret UI, no value saved in project. Redeployment 2s38GgoDJZhMT5zG8huAeBURW1Xp Ready. Active /api/cron/daily-care 15 20 * * * UTC. Ran once via Vercel Run. Signed-in CMS Health Daily recovery CONFIGURED, Latest backup HEALTHY 2026-12-22T19:53:01.810Z, Backup COMPLETE daily-2026-12-22 CMS ONLY. No live restore, private data backup, full database snapshot, or media backup verified. Next automatic invocation not observed. Homepage Studio draft left open without publishing. Deployment warnings confirmed by npm.cmd audit --omit=dev --json in test-results/live-prod-verified.json (14, including 1 critical, 11 high, 2 moderate). No dependency changes. Next triage compatible dependency upgrades in isolation with release tests before any further rollout. Email and Search Console deferred.
+
+## Production f472a88 — media VERIFIED, daily backup IN_PROGRESS
+
+Commit f472a88b0289187a75e91e2dba9ba17211f67708 matched origin/main. GitHub Vercel status success. Production JPEG HTTP 200, 1991674 bytes 1920x7040 SHA256 69d8b6ec8e1fb59622ed9f0e0e9a88f7d8358636ea5a0636401ac889ee949b3a matches local. Signed-in production Health reports Image weight HEALTHY 0 above 2 MiB and Project SEO HEALTHY 0 missing. Draft visible in side browser, not published. Next use production Vercel project settings to configure CRON_SECRET and verify daily recovery. CMS still reports NOT CONFIGURED. Email and Search Console deferred.
+
 ## CMS follow-up — TESTED, delivery IN_PROGRESS
 
 Signed-in production admin confirmed Journal 4, Project SEO healthy 0 missing, daily recovery needs CRON_SECRET. Opened /homepage-studio.html live draft preview in side browser at 666px without saving/publishing. Media Library confirmed TMNT full-board.jpg one use. Avoided 545px-wide CMS default. Compressed portfolio/assets/case-studies/behance/tmnt-glitter-jelly/full-board.jpg with MozJPEG Q92 from 3293626 to 1991674 bytes at 1920x7040, PSNR 37.27 dB. Original in Git e3dda00. CHANGELOG.md and prisma/migrations/0031_board_delivery_size/migration.sql sync only this bundled local asset. node test-results/board-run.cjs on isolated PostgreSQL passed migrations, only 1 of 5 fixtures changed, correct size, rerun 0, server stopped. Next verify Vercel deploy, actual public bytes, production media warning and backup configuration.

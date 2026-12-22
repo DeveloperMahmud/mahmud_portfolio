@@ -115,6 +115,22 @@ async function openSettings(page,width=1280,initial=settings){
 
 }
 
+for(const width of [1800,1440,1280,640,390,320])test(`maintenance status words fit at ${width}`,async({page},info)=>{
+  await openSettings(page,width);
+  const storage=page.locator('#systemStatus > div').nth(1);
+  await expect(storage.locator('strong')).toHaveText('CONFIGURED');
+  await page.evaluate(()=>document.fonts.ready);
+  const fit=await storage.evaluate(tile=>{
+    const range=document.createRange();
+    range.selectNodeContents(tile.querySelector('strong'));
+    const rect=range.getBoundingClientRect(),bounds=tile.getBoundingClientRect();
+    return {lines:range.getClientRects().length,inset:Math.min(rect.left-bounds.left,bounds.right-rect.right)};
+  });
+  expect(fit.lines).toBe(1);
+  expect(fit.inset).toBeGreaterThanOrEqual(10);
+  await page.locator('#systemStatus').screenshot({path:info.outputPath('maintenance-status.png'),animations:'disabled'});
+});
+
 for(const width of [1280,390])test(`skills, slider and testimonials ${width}`,async({page})=>{
   await openSettings(page,width);
   await page.locator('[data-maintenance-tab="skills"]').click();

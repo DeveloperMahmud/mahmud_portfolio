@@ -1,5 +1,10 @@
 # Portfolio release history
 
+## Journal, maintenance and dependency fixes
+
+- Added space for the raised Journal card border and adjusted the storage status so CONFIGURED stays on one line.
+- Updated locked dependencies and scoped compatibility overrides for Prisma, Vercel and ExcelJS. Added a disposable database check for both XLSX import previews.
+
 ## Live audit fixes
 
 - Reduced the full TMNT gallery board from 3.14 to 1.90 MiB at 1920 × 7040. Migration 0031 updates the bundled file size without changing links or captions.

@@ -319,7 +319,7 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
     const url=new URL(route.request().url());
     if(url.origin!==baseURL)return route.abort();
     if(!url.pathname.startsWith('/api/'))return route.continue();
-    return route.fulfill({json:{settings:{},content:rows,brands:[],testimonials:[],projects,
+    return route.fulfill({json:{settings:{},content:rows.map(item=>({...item,status:'PUBLISHED'})),brands:[],testimonials:[],projects,
       tools:[{publishedSlug:'palette',title:'Palette',productStatus:'LIVE'}],
       services:[{serviceId:'amazon-commerce',title:'Amazon & e-commerce creative'},
         {serviceId:'brand-systems',title:'Brand visual systems'},
@@ -328,6 +328,14 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
   await page.goto('/');
   await expect(page.locator('#grid .project-card')).toHaveCount(6);
   await expect(page.locator('#creativeLabTeaserGrid a')).toHaveAttribute('href','/creative-lab/palette');
+  const journalViewport=page.locator('.journal-carousel-viewport');
+  const journalCard=journalViewport.locator('.journal-preview-card').first();
+  await journalCard.hover();
+  await page.waitForTimeout(350);
+  await expect(journalCard).not.toHaveCSS('transform','none');
+  const journalBounds=await Promise.all([journalViewport.boundingBox(),journalCard.boundingBox()]);
+  expect(journalBounds[1].y).toBeGreaterThanOrEqual(journalBounds[0].y);
+  await journalViewport.screenshot({path:info.outputPath('journal-hover.png'),animations:'disabled'});
   const order=await page.locator('main > *').evaluateAll(nodes=>nodes.map(el=>el.id));
   const sequence=['special','services','amazon','work','about','skills','tools','creative-lab-teaser','trust','process','stackedSliderModules','journal-preview','faq','contact'];
   expect(order.filter(id=>sequence.includes(id))).toEqual(sequence);
