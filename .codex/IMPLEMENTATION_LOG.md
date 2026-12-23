@@ -1,5 +1,17 @@
 # Implementation Log
 
+## Section kits and site widgets COMPLETED locally
+
+Verified 47 registered widgets, 13 Homepage Studio modules, nine kits, three widths (1440×900, 820×980, 390×844), fixture save and reload validated by real studioBlocksSchema, viewer restrictions, keyboard and carousel controls. Fixed default white kit buttons after screenshot review. Visually inspected desktop and mobile in test-results/kits-b/studio-widget-audit-site-kits-and-CMS-widgets-at-{desktop,mobile}/kits.png. npm run release:check using dummy loopback URL, performance budget, node --test --test-concurrency=2 scripts/*.test.mjs (344 passed), git diff --check, node node_modules/@playwright/test/cli.js test -c playwright.studio-audit.config.mjs --trace off (35 passed, self-stopping http://127.0.0.1:8821/page-studio.html, /widget-qa.html, /homepage-studio.html). Files in portfolio Page Studio renderer/editor/QA and HTML cache links, src/lib/page-studio.ts, src/routes/page-studio{,-public}.ts, Studio tests/config, scripts/page-studio.test.mjs, changelog and Bengali guide. No PostgreSQL service for isolated writes. Real database mutation, real screen reader and non-Chrome engines NOT VERIFIED. Next authorized main push, compare production files and run safe live checks.
+
+## Section kits and site widgets IN_PROGRESS
+
+Added nine editable kits, SKILLS_TOOLS CMS registry and renderer, PROJECT_EXPLORER stacked and JOURNAL_FEED carousel modes, cache updates, QA samples and tests/studio-draft-roundtrip.spec.mjs. First mock save/reload 47-widget test passed. Next run kit, responsive, server validation and integration tests. No production data changes.
+
+## Studio widget release af81e21 VERIFIED for scoped browser checks
+
+Pushed main af81e217bcee7facba4dff826f19de14bdd3166f and matched git ls-remote. GitHub status API 403. Confirmed 12 deployed Studio assets match source (normalized line endings) at https://mahmudportfolio-azure.vercel.app. Production Playwright fixture checks 10/10 including public /widget-qa.html, all 46 widgets and 13 modules, picker and reader. API responses mocked for editors. scripts/smoke.mjs --read-only exit 0 after deployment. npm audit --omit=dev found zero. No live writes, authenticated persistence, real screen reader or cross-browser claims. Next optional QA in an isolated staging account with save/reload and assistive technology. Local post-release evidence only.
+
 ## Studio library local verification COMPLETED
 
 Page Studio and Homepage Studio HTML, CSS, JS, shared renderer and public CSS, frame/preview/custom-page/widget-qa asset versions, tests/studio-widget-audit.spec.mjs, CHANGELOG and docs/CMS_GUIDE_BN updated. Fixed permission iteration and hidden-result counting. Tested 46 widget types and 13 modules with fixture data. npm run release:check (dummy loopback URL), performance budget, 343 node tests, git diff --check passed. Playwright 31/31 passed with --trace off after trace file failures. Additional filter, tab and keyboard carousel assertions passed separately on 8834.

@@ -27,6 +27,31 @@
 .widget-placement select:disabled{color:var(--muted);cursor:default}
 .widget-summary{display:flex;align-items:center;justify-content:space-between;min-height:22px;color:var(--muted)}
 .widget-summary button{color:var(--lime);background:none;border:0;min-height:22px;padding:0 4px}
+.kit-launch,#kitDialog header,.kit-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kit-launch label,#kitDialog small,.kit-meta{font:700 10px/1.4 "DM Sans",sans-serif;letter-spacing:.08em;color:var(--muted)}
+#openKits{color:var(--lime);border-radius:8px;font-size:12px;padding:5px 10px;min-height:34px}
+#kitDialog{width:min(990px,94vw);max-height:90dvh;margin:auto;padding:0 clamp(14px,3vw,32px) 24px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:18px;overscroll-behavior:contain}
+#kitDialog::backdrop{background:#030704c9;backdrop-filter:blur(6px)}
+#kitDialog header{position:sticky;top:0;background:var(--panel);padding:20px 0 14px;border-bottom:1px solid var(--line);z-index:1}
+#kitDialog h2{font:700 clamp(24px,3vw,38px)/1.15 "Space Grotesk",sans-serif;margin:6px 0 0}
+#kitDialog small,#kitGrid button:hover strong{color:var(--lime)}
+#kitTarget{font-size:14px;line-height:1.5;color:var(--muted);margin:16px 0}
+#kitGrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+#kitGrid button{display:flex;flex-direction:column;align-items:stretch;text-align:left;white-space:normal;gap:9px;padding:18px;border-radius:13px;font:400 13px/1.5 "DM Sans",sans-serif;letter-spacing:0;text-transform:none}
+#kitGrid strong{font:700 19px/1.2 "Space Grotesk",sans-serif}
+#kitGrid button:focus-visible,#openKits:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.kit-meta::after{content:"+";font-size:21px;color:var(--lime)}
+.kit-parts{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto;padding-top:8px}
+.kit-parts span{padding:4px 7px;border:1px solid var(--line);border-radius:6px;font-size:11px;color:var(--muted)}
+#kitDialog button{background:#121913;color:#f2f6ec;border:1px solid var(--line);cursor:pointer}
+#kitDialog button:disabled{opacity:.62;cursor:default}
+#kitDialog header button{width:44px;height:44px;border-radius:50%}
+#kitDialog button:not(:disabled):is(:hover,:focus-visible){border-color:var(--lime);background:#1c2817}
+#kitDialog{color:#f2f6ec}
+#kitGrid button{scroll-margin-top:112px}
+#kitGrid button .kit-parts span{color:#c4cfc0}
+#kitGrid button:not(:disabled):hover strong{color:var(--lime)}
+#kitDialog .kit-meta{color:#adbba8}
 .widget-feedback:empty{display:none}
 .widget-feedback{color:var(--lime);overflow-wrap:anywhere}
 .widget-library{grid-template-columns:minmax(0,1fr);gap:8px}

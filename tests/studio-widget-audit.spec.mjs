@@ -105,6 +105,13 @@ test.describe('Page Studio production renderer',()=>{
     await carousel.press('ArrowLeft');
     await expect(carousel.locator('[data-ps-counter]')).toHaveText(/01 \/ 03/);
     await expect(carousel.locator('[aria-current="true"]')).toHaveCount(1);
+    const feed=page.locator('[data-journal-slider]').first();
+    const track=feed.locator('.ps-grid');
+    await feed.getByRole('button',{name:'Pause'}).click();
+    await expect(feed.getByRole('button',{name:'Play'})).toBeVisible();
+    await feed.getByRole('button',{name:'Next articles'}).click();
+    await expect.poll(()=>track.evaluate(node=>node.scrollLeft)).toBeGreaterThan(10);
+    await expect(page.locator('.ps-skill-card')).toHaveCount(2);
 
     const customCode=page.frameLocator('iframe[title="Custom HTML, CSS and JavaScript block"]');
     await expect(customCode.locator('#qa-code-status')).toHaveText('JavaScript executed successfully');
@@ -112,6 +119,44 @@ test.describe('Page Studio production renderer',()=>{
   });
 });
 
+for(const [name,viewport] of Object.entries(sizes))test('site kits and CMS widgets at '+name,async({page},info)=>{
+  await page.setViewportSize(viewport);
+  const failures=captureRuntimeFailures(page),data=pageStudioBootstrap();
+  data.dynamic.skills=[{name:'Identity',kind:'CORE',featured:true},{name:'Vector editor',kind:'TOOL',featured:false},{name:'Not public',visible:false}];
+  data.dynamic.projects=Array.from({length:4},(_,index)=>({slug:'project-'+index,title:'Sample '+index,coverImage:'/assets/demo-motion.svg'}));
+  data.dynamic.content=Array.from({length:6},(_,index)=>({slug:'article-'+index,title:'Article '+index,coverImage:'/assets/demo-sld.svg'}));
+  await page.route('**/api/**',route=>route.fulfill({json:route.request().url().endsWith('/bootstrap')?data:{}}));
+  await page.goto('/page-studio.html',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#studioDisabled')).toBeHidden();
+  await expect(page.locator('#widgetLibrary .widget-card')).toHaveCount(registeredWidgets.length);
+  const frame=page.frameLocator('#studioCanvas'),blocks=frame.locator('#pageStudioRoot > [data-widget]');
+  await page.locator('#openKits').click();
+  const kits=page.locator('[data-kit]');
+  await expect(kits).toHaveCount(9);
+  expect(await page.locator('#kitDialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1)).toBe(true);
+  await page.screenshot({path:info.outputPath('kits.png')});
+  const counts=[4,2,3,3,3,3,2,2,3];
+  for(let i=0;i<counts.length;i++){
+    if(i)await page.locator('#openKits').click();
+    await kits.nth(i).click();
+    await expect(blocks).toHaveCount(counts[i]);
+    if(i===1)await expect(frame.locator('[data-layout="STACKED"] article:not([hidden]) .ps-deck-back')).toHaveCount(2);
+    if(i===3){
+      await expect(frame.locator('.ps-skill-card')).toHaveCount(2);
+      await frame.locator('[data-widget="SKILLS_TOOLS"]').click();
+      await page.locator('[data-block-data="mode"]').selectOption('CORE');
+      await expect(frame.locator('.ps-skill-card')).toHaveCount(1);
+      await expect(frame.locator('.ps-skill-card')).toContainText('Identity');
+      await page.locator('#studioUndo').click();
+      await expect(frame.locator('.ps-skill-card')).toHaveCount(2);
+    }
+    if(i===6)await expect(frame.locator('[data-journal-slider] .ps-card')).toHaveCount(6);
+    await expectNoFrameOverflow(frame,name+' kit '+i);
+    await page.locator('#studioUndo').click();
+    await expect(blocks).toHaveCount(0);
+  }
+  expect(failures).toEqual([]);
+});
 async function openPicker(page,editable=true){
   const data=pageStudioBootstrap();
   data.permissions.editContent=editable;
@@ -164,6 +209,8 @@ test('reader can filter without enabling widget insert or drag',async({page})=>{
   await expect(card).toBeDisabled();
   await expect(card).toHaveAttribute('draggable','false');
   await expect(page.locator('#studioSave')).toBeDisabled();
+  await page.locator('#openKits').click();
+  await expect(page.locator('[data-kit]:enabled')).toHaveCount(0);
 });
 
 test('Page Studio editor can add and preview every registered widget',async({page})=>{

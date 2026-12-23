@@ -1,5 +1,12 @@
 # Portfolio release history
 
+## Page Studio section kits and site content
+
+- Added nine one-click combinations of editable widgets. Each kit appends to the draft and can be undone as a group.
+- Added Skills & Tools from visible CMS entries with collection, featured, column and detail controls.
+- Added stacked project cards and a scrollable journal feed with optional autoplay. Existing layouts retain tabs and grid defaults.
+- Added a fixture draft round trip through the editor and server schema, public field filtering tests, kit checks at three widths and updated the QA gallery.
+
 ## Studio widget library and previews
 
 - Page Studio now supports grouped search, browser-local pins, page usage counts, keyboard insertion and placement before or after a selected block.

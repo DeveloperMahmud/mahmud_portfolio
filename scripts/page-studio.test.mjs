@@ -4,6 +4,22 @@ import fs from 'node:fs';
 
 const read=file=>fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8');
 
+test('Studio kits preserve legacy layouts and expose only public skill fields',async()=>{
+  const {tsImport}=await import('tsx/esm/api');
+  const {defaultBlock,migrateStudioBlocks,publicPageStudioSkills,studioBlocksSchema}=await tsImport('../src/lib/page-studio.ts',import.meta.url);
+  const skills=publicPageStudioSkills([{name:'Hidden',visible:false},{name:'Broken',visible:'false'},{name:'Tool',sortOrder:5,internalNotes:'not public'},{name:'Core',kind:'CORE',sortOrder:2}]);
+  assert.deepEqual(skills.map(item=>item.name),['Core','Tool']);
+  assert.ok(!('internalNotes' in skills[1]));
+  const block=defaultBlock('SKILLS_TOOLS','sample-skills');
+  assert.equal(studioBlocksSchema.safeParse([block]).success,true);
+  for(const invalid of [{limit:0},{columns:6},{mode:'OTHER'},{featuredOnly:'false'}]){
+    assert.equal(studioBlocksSchema.safeParse([{...block,data:{...block.data,...invalid}}]).success,false);
+  }
+  const legacy=['PROJECT_EXPLORER','JOURNAL_FEED'].map(type=>defaultBlock(type,'sample-'+type));
+  for(const item of legacy)delete item.data.layout;
+  assert.deepEqual(migrateStudioBlocks(legacy).map(item=>item.data.layout),['TABS','GRID']);
+});
+
 test('Page Studio migration is additive and preserves existing data',()=>{
   const sql=read('prisma/migrations/0021_page_studio/migration.sql');
   assert.match(sql,/ADD COLUMN "pageStudioConfig"/);

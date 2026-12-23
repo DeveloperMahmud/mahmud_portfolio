@@ -82,8 +82,8 @@ try{
 const widgetAliases={
   NAVIGATION:'navbar header menu',HERO:'banner introduction',IMAGE:'photo picture',GALLERY:'photos pictures',
   BEFORE_AFTER:'compare slider',VIDEO:'movie clip',TESTIMONIAL_CAROUSEL:'reviews slider',
-  JOURNAL_FEED:'blog posts articles',PROJECT_GRID:'portfolio work',FILTERABLE_PROJECT_GRID:'portfolio work',
-  PROJECT_EXPLORER:'portfolio work',FAQ:'accordion answers',CV_DOWNLOAD:'resume',CONTACT:'inquiry quote',
+  SKILLS_TOOLS:'software expertise core capabilities',JOURNAL_FEED:'blog posts articles carousel slider',PROJECT_GRID:'portfolio work',FILTERABLE_PROJECT_GRID:'portfolio work',
+  PROJECT_EXPLORER:'portfolio work stacked slider cards',FAQ:'accordion answers',CV_DOWNLOAD:'resume',CONTACT:'inquiry quote',
   BUTTON:'link cta',BRAND_GRID:'logos clients',TRUST_STRIP:'logos clients',CUSTOM_CODE:'html css javascript',
   SERVICE_PACKAGES:'pricing plans',LOTTIE:'animation',COLUMNS:'layout grid',EMBED:'iframe',WEBSITE_EMBED:'iframe'
 };
@@ -98,6 +98,79 @@ const widgetIcons={
 };
 const terms=value=>value.toLowerCase().replace(/[_+\s/-]+/g,' ').trim();
 let catalog=[],catalogSource=null;
+// Kits stay ordinary blocks so undo, drafts and the inspector share the same data.
+const kits=[
+  ['Home essentials','Introduce the site, showcase projects and invite a brief.',[
+    ['HERO',{eyebrow:'PORTFOLIO',heading:'Design for brands and digital products.',text:'Explore selected projects and the process behind them.',ctaLabel:'View work',ctaUrl:'/work.html'}],
+    ['TRUST_STRIP'],['PROJECT_EXPLORER',{layout:'STACKED',auto:'true'}],['CONTACT']]],
+  ['Portfolio archive','Lead with a featured project, then browse by category.',[
+    ['PROJECT_EXPLORER',{layout:'STACKED',heading:'Featured projects',limit:4}],['FILTERABLE_PROJECT_GRID',{heading:'Browse by discipline'}]]],
+  ['Services & process','Show your offer, explain the steps and collect a quote request.',[
+    ['FEATURE_CARDS',{heading:'How I can help',items:[['E-commerce','Product images and A+ content.'],['Brand identity','Logos, typography and visual systems.'],['Digital design','Interfaces and landing pages.']].map(([title,text])=>({title,text,url:'/services.html'}))}],
+    ['PROCESS_TIMELINE'],['CONTACT',{heading:'Request a quote',text:'Tell me about the scope, timing and deliverables.'}]]],
+  ['Profile & capabilities','Pair a portrait with the skills and software in your CMS.',[
+    ['IMAGE_TEXT_SPLIT',{eyebrow:'ABOUT',heading:'Behind the work',text:'Introduce your design practice and approach here.',label:'View projects'}],
+    ['SKILLS_TOOLS'],['CV_DOWNLOAD']]],
+  ['Case study','Tell the story of a redesign and show what changed.',[
+    ['CASE_STORY'],['BEFORE_AFTER'],['MEDIA_MOSAIC']]],
+  ['Client trust','Combine brand logos, a visual introduction and client feedback.',[
+    ['TRUST_STRIP'],['IMAGE_TEXT_SPLIT',{eyebrow:'WHY WORK WITH ME',heading:'From brief to handoff',text:'Explain how you involve clients at each decision.',label:'View work',imageSide:'LEFT'}],['TESTIMONIAL_CAROUSEL']]],
+  ['Journal highlights','Add a scrollable selection of recent posts and an archive link.',[
+    ['JOURNAL_FEED',{layout:'CAROUSEL',limit:6,auto:'true'}],['BUTTON',{label:'All articles',url:'/blog.html'}]]],
+  ['Creative Lab','Show the public tool catalog and a link to the lab.',[
+    ['CREATIVE_TOOL_CATALOG'],['CREATIVE_TOOL_CTA']]],
+  ['Contact & FAQ','Answer common questions and invite an inquiry.',[
+    ['FAQ'],['CONTACT'],['SOCIAL_LINKS']]]
+];
+function showKits(){
+  const dialog=$('#kitDialog'),grid=$('#kitGrid'),allowed=canEditContent()&&current;
+  $('#kitTarget').textContent=allowed?'Adds editable blocks to the end of this draft. Existing content stays in place. Undo removes the whole kit.':current?'View only. Editing is disabled.':'Create or select a page to add a kit.';
+  grid.replaceChildren();
+  kits.forEach(([name,description,blocks],index)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.dataset.kit=index;
+    button.disabled=!allowed||blocks.some(([type])=>!widgetDefinitions.some(entry=>entry[1]===type));
+    button.innerHTML=`<span class="kit-meta">${String(index+1).padStart(2,'0')} / ${blocks.length} BLOCKS</span><strong>${esc(name)}</strong><span>${esc(description)}</span><span class="kit-parts">${blocks.map(([type])=>'<span>'+esc(widgetDefinitions.find(entry=>entry[1]===type)?.[2]||type)+'</span>').join('')}</span>`;
+    button.onclick=()=>{
+      if(!current||!canEditContent())return;
+      let count=0;
+      walk(current.blocks,()=>{count++});
+      if(count+blocks.length>boot.config.maxBlocks)return $('#kitTarget').textContent='Not enough space in this draft. Choose fewer blocks or remove unused ones.';
+      flushInspectorDraft();
+      const additions=blocks.map(([type,data])=>{
+        const block=newBlock(type);
+        Object.assign(block.data,clone(data||{}));
+        return block;
+      });
+      remember();
+      current.blocks.push(...additions);
+      selectedId=additions[0].id;
+      dialog.close();
+      changed(true,true);
+      $('#widgetFeedback').textContent=name+' added · '+blocks.length+' blocks';
+      if(matchMedia('(max-width:820px)').matches)$('#inspectorForm').scrollIntoView({block:'start'});
+    };
+    grid.append(button);
+  });
+  dialog.showModal();
+  dialog.scrollTop=0;
+}
+$('#openKits').addEventListener('click',showKits);
+widgetDefinitions.push(['DYNAMIC','SKILLS_TOOLS','Skills & tools','Show core skills, software or both from the public CMS library.']);
+defaults.SKILLS_TOOLS={mode:'BOTH',eyebrow:'SKILLS & TOOLS',heading:'The craft behind the work.',text:'',limit:12,columns:3,featuredOnly:false,showDescription:true,showLevel:true};
+fieldSpecs.SKILLS_TOOLS=[
+  ['mode','Collection','select',['BOTH','CORE','TOOLS']],['eyebrow','Eyebrow','text'],['heading','Heading','text'],['text','Introduction','textarea'],
+  ['limit','Maximum items (1–40)','number'],['columns','Desktop columns (2–4)','number'],
+  ['featuredOnly','Featured only','select',['true','false']],['showLevel','Show level','select',['true','false']],['showDescription','Show description','select',['true','false']]
+];
+defaults.PROJECT_EXPLORER.layout='TABS';
+defaults.JOURNAL_FEED.layout='GRID';
+defaults.JOURNAL_FEED.auto='false';
+defaults.JOURNAL_FEED.interval=7;
+fieldSpecs.JOURNAL_FEED.push(['auto','Carousel auto advance','select',['false','true']],['interval','Carousel seconds (4–30)','number']);
+fieldSpecs.PROJECT_EXPLORER.unshift(['layout','Layout','select',['TABS','STACKED']]);
+fieldSpecs.JOURNAL_FEED.unshift(['layout','Layout','select',['GRID','CAROUSEL']]);
 function prepareCatalog(){
   if(catalogSource===boot)return;
   catalogSource=boot;

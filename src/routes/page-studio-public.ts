@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { db } from '../lib/db.js';
 import { socialImage, metadataHtml, replaceHead, seoContext } from '../lib/seo.js';
-import { pageStudioSystemEnabled, parsePageStudioConfig, resolveGlobalBlocks, studioBlocksSchema } from '../lib/page-studio.js';
+import { pageStudioSystemEnabled, parsePageStudioConfig, publicPageStudioSkills, resolveGlobalBlocks, studioBlocksSchema } from '../lib/page-studio.js';
 import { HOMEPAGE_STUDIO_KEY, parseHomepageStudioState, resolveHomepageStudioSections } from '../lib/homepage-studio.js';
 import { pageStudioCreativeTools } from '../lib/page-studio-creative-tools.js';
 
@@ -21,7 +21,7 @@ async function dynamicData(){
     db.brand.findMany({where:{deletedAt:null,active:true},orderBy:{sortOrder:'asc'},select:{id:true,name:true,logoAsset:true,logoDark:true,url:true,industry:true}}),db.testimonial.findMany({where:{deletedAt:null,published:true},orderBy:[{featured:'desc'},{sortOrder:'asc'}],take:30,select:{id:true,client:true,company:true,role:true,quote:true,photo:true,featured:true}}),db.siteSettings.findFirst(),pageStudioCreativeTools(now)
   ]);
   const menuSets=(await db.navigationPreset.findMany({where:{status:'PUBLISHED',deletedAt:null},select:{publishedSnapshot:true}})).map(row=>publicMenuSet(row.publishedSnapshot)).filter(menu=>menu!==null);
-  return {projects,content,brands,testimonials,creativeTools,settings:settings?{menuSets,siteName:settings.siteName,title:settings.title,email:settings.email,availability:settings.availability,availabilityLabel:settings.availabilityLabel,heroImage:settings.heroImage,navigationConfig:settings.navigationConfig,footerConfig:settings.footerConfig,aboutConfig:settings.aboutConfig,socialLinks:settings.socialLinks,featureFlags:settings.featureFlags}: {menuSets}};
+  return {projects,content,brands,testimonials,skills:publicPageStudioSkills(settings?.skillsConfig),creativeTools,settings:settings?{menuSets,siteName:settings.siteName,title:settings.title,email:settings.email,availability:settings.availability,availabilityLabel:settings.availabilityLabel,heroImage:settings.heroImage,navigationConfig:settings.navigationConfig,footerConfig:settings.footerConfig,aboutConfig:settings.aboutConfig,socialLinks:settings.socialLinks,featureFlags:settings.featureFlags}: {menuSets}};
 }
 
 async function trustedOrigins(){return (await db.trustedEmbedSource.findMany({where:{enabled:true,allowIframe:true},select:{origin:true}})).map(x=>x.origin)}

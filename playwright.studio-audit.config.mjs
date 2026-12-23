@@ -5,7 +5,7 @@ const baseURL=`http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir:'./tests',
-  testMatch:'studio-widget-audit.spec.mjs',
+  testMatch:['studio-widget-audit.spec.mjs','studio-draft-roundtrip.spec.mjs'],
   timeout:90_000,
   expect:{timeout:12_000},
   workers:1,
