@@ -1,5 +1,10 @@
 # Portfolio release history
 
+## Page Studio new-page dialog
+
+- Close and Cancel now dismiss the dialog without validating required fields. Create Page still validates the title and slug.
+- Added desktop, tablet and mobile browser coverage for closing, cancelling, Escape and creating a draft.
+
 ## Page Studio canvas and publishing review
 
 - Added pointer and touch drag insertion into the canvas and nested sections, with visible drop positions and a mobile canvas overlay.

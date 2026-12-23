@@ -1,5 +1,9 @@
 # Project Progress
 
+## Page Studio new-page dialog — VERIFIED locally
+
+Fixed the Close and Cancel buttons submitting the required-field form. Creation still validates and generates the slug. Focused Chrome tests passed at desktop, tablet and mobile with fixture API responses. No live records changed. Next deploy if authorized and verify the live editor.
+
 <a id="roadmap-01"></a>
 
 ## Phase 01 — সাইট অডিট ও পরবর্তী কাজের ক্রম

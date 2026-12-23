@@ -1,5 +1,10 @@
 # V2 Implementation Checklist
 
+## Page Studio new-page dialog — VERIFIED locally
+
+- Close and Cancel bypass form validation. Create Page retains required title and slug validation.
+- Chrome fixture checks passed at 1440, 820 and 390px for close, cancel, Escape and draft creation. Desktop and mobile dialog screenshots reviewed. Live deployment remains unverified.
+
 ## Authenticated CMS audit COMPLETED locally on 4f9308a
 
 Side browser unavailable for this chat. No live authentication, mutation, push or product changes. Used isolated PostgreSQL 17.5 via npm @embedded-postgres/windows-x64 in ignored test-results/studio-pg, prisma migrate deploy, production Express build, headless Chrome and disposable local admin login. All 62 individually added in Blank Page via /page-studio.html, saved at 10/20/30/40/50/60/62 and reloaded with database order and edits checked. Preflight stopped placeholders, missing comparison images and gallery alt as expected. After content entry published http://127.0.0.1:9619/pages/qa-widgets-6dc89606 only locally. No empty slots after fixture seed, test CV returned 200 PDF and local inquiry persisted. Retested at http://127.0.0.1:1057/pages/qa-widgets-6dc89606 (test-results/studio-pg/run.log, cards-390.png and cards-1440.png). 320/360/390/430/700/701/820/1024/1440 stable widths fit. Sliders, filter, typewriter, pointer, comparison and FAQ worked. Confirmed temporary Floating Cards overflow 422px at 390px immediately after resize from 820, stable at 390 after 600ms. Duplicate H1 on HERO + INTERACTIVE_HERO absent from preflight, placeholder errors lack block location. Prelogin 401 requests. External playback/Lottie CDN, actual mail delivery and live CMS NOT VERIFIED. Test DB stopped (pg_ctl -D test-results/studio-pg/cluster -m fast -w stop). To repeat interaction checks run pg_ctl on 127.0.0.1 port 55898 with same cluster and disposable TEST_DATABASE_URL/DATABASE_URL for portfolio_rehearsal then node test-results/studio-pg/rehearse.mjs, stop again. Next address findings if requested.

@@ -751,3 +751,47 @@ for(const name of ['page','homepage'])test(name+' Studio toolbar fits intermedia
     if([1280,1024,390].includes(width))await page.locator('.'+prefix+'-topbar').screenshot({path:info.outputPath(name+width+'.png')});
   }
 });
+
+for(const [name,viewport] of Object.entries(sizes))test('new page dialog closes without validating at '+name,async({page},info)=>{
+  await page.setViewportSize(viewport);
+  const data=pageStudioBootstrap(),example=data.pages[0],created=[];
+  data.pages=[];
+  data.templates=[{id:'blank',slug:'blank',name:'Blank',category:'General',blocks:[]}];
+  await page.route('**/api/admin/page-studio/**',async route=>{
+    const request=route.request(),url=new URL(request.url());
+    if(url.pathname.endsWith('/bootstrap'))return route.fulfill({json:data});
+    if(request.method()==='POST'&&url.pathname.endsWith('/pages')){
+      const payload=request.postDataJSON();created.push(payload);
+      return route.fulfill({json:{page:{...example,...payload,id:'created-page'}}});
+    }
+    return route.fulfill({json:{}});
+  });
+  await page.goto('/page-studio.html');
+  const opener=page.locator('#emptyNewPage'),dialog=page.locator('#newPageDialog'),title=page.locator('#newPageTitle');
+  await opener.click();
+  await expect(title).toBeFocused();
+  if(name!=='tablet')await dialog.screenshot({path:info.outputPath('new-page-dialog.png')});
+  await dialog.getByRole('button',{name:'Close'}).click();
+  await expect(dialog).toBeHidden();
+  expect(created).toHaveLength(0);
+  await opener.click();
+  await dialog.getByRole('button',{name:'CREATE PAGE'}).click();
+  await expect(title).toBeFocused();
+  expect(await title.evaluate(input=>input.validity.valueMissing)).toBe(true);
+  await title.fill('Draft Example');
+  await page.locator('#newPageSlug').fill('Invalid slug');
+  await dialog.getByRole('button',{name:'CANCEL'}).click();
+  await expect(dialog).toBeHidden();
+  expect(created).toHaveLength(0);
+  await opener.click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await opener.click();
+  await title.fill('Draft Example');
+  await expect(page.locator('#newPageSlug')).toHaveValue('draft-example');
+  await dialog.getByRole('button',{name:'CREATE PAGE'}).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#studioCurrentTitle')).toHaveText('Draft Example');
+  expect(created).toHaveLength(1);
+  expect(created[0]).toMatchObject({title:'Draft Example',slug:'draft-example',status:'DRAFT'});
+});
