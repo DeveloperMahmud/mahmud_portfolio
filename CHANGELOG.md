@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## Studio widget library and previews
+
+- Page Studio now supports grouped search, browser-local pins, page usage counts, keyboard insertion and placement before or after a selected block.
+- Homepage Studio adds module search, category filtering, result counts and responsive library controls.
+- Browser regression coverage includes pin persistence, keyboard selection, insertion order, undo, read-only controls and clearing an empty search.
+
 ## Journal, maintenance and dependency fixes
 
 - Site Maintenance counts active Media Library records across storage providers, excluding trashed assets.

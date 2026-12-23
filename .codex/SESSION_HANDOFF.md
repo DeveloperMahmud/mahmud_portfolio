@@ -1,5 +1,18 @@
 # Session Handoff
 
+## Studio library local verification COMPLETED
+
+Page Studio and Homepage Studio HTML, CSS, JS, shared renderer and public CSS, frame/preview/custom-page/widget-qa asset versions, tests/studio-widget-audit.spec.mjs, CHANGELOG and docs/CMS_GUIDE_BN updated. Fixed permission iteration and hidden-result counting. Tested 46 widget types and 13 modules with fixture data. npm run release:check (dummy loopback URL), performance budget, 343 node tests, git diff --check passed. Playwright 31/31 passed with --trace off after trace file failures. Additional filter, tab and keyboard carousel assertions passed separately on 8834.
+Browser QA at 1440×900, 820×980 and 390×844. Visually reviewed desktop/mobile picker screenshots in test-results/studio-polished/*/widget-picker.png. Loopback http://127.0.0.1:8821/page-studio.html, /homepage-studio.html and /widget-qa.html via node node_modules/@playwright/test/cli.js test -c playwright.studio-audit.config.mjs --trace off (auto-stops). Production persistence and full assistive technology audit NOT VERIFIED. Next push main as authorized, verify production bundle and run non-mutating browser checks.
+
+## Studio library beta IN_PROGRESS
+
+Page Studio HTML/JS/CSS and tests/studio-widget-audit.spec.mjs add search, pins, placement and reader checks. Homepage Studio library and shared renderer work underway. Initial Chrome picker tests timed out behind studioDisabled. Fix applyPermissions selector, repeat all devices, then run regression and authorized main push. No CMS data changed.
+
+## Main 0ed73e9 — deployed, authenticated media total recheck pending
+
+Git ls-remote matched main 0ed73e92b422936364f116a415c3b086a61e3e13, Vercel success via GitHub status EgUAzSMBZMdW4XgnCTZooRhppxjZ. Final 343 node tests passed, PostgreSQL rehearsal verified active library parity. In-app browser unavailable after runtime change before live media count recheck. Next compare production Settings / Site > Overview > Media with unfiltered Media Library when access returns. UI fixes verified live on 1e80ef7, unchanged in this backend follow-up. No live writes to content.
+
 ## Main 1e80ef7 VERIFIED, maintenance media count follow-up TESTED
 
 Vercel success, scripts/smoke.mjs --read-only passed, npm.cmd run test:performance-budget and test:smoke:static passed. test-results/mock-blob.cjs passed against Undici mock with network disabled. test-results/live-hover.mjs and live-hover-{1730,820,390}.png checked on production. Signed-in Site Maintenance CONFIGURED fits 1800/1440/390. Found media 0 (server filesystem) despite 63 library entries. src/routes/maintenance.ts now counts nondeleted database media across providers. scripts/dashboard-rehearsal.mjs compares status to /admin/media including a trashed fixture. CHANGELOG updated. npm.cmd run build and node test-results/p9-run.cjs passed, stopped disposable DB. Next push and verify live maintenance count.

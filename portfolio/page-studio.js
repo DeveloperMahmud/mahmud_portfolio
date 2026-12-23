@@ -49,7 +49,7 @@ function toast(message,error=false){const node=$('#studioToast');node.textConten
 async function api(path,options={}){const response=await fetch(API+path,{credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json',...(options.headers||{})},...options});const data=response.status===204?{}:await response.json().catch(()=>({}));if(response.status===401){location.href='/admin.html';throw new Error('Authentication required.')}if(!response.ok){const message=typeof data.error==='string'?data.error:(data.error?JSON.stringify(data.error):'Request failed'),issues=Array.isArray(data.issues)?data.issues.map(issue=>`${issue.severity||'CHECK'}: ${issue.message}`).join('\n'):'';const error=new Error(issues?`${message}\n${issues}`:message);error.code=data.code;throw error}return data}
 const canEditContent=()=>boot?.permissions?.editContent!==false;
 const canManageGlobalControls=()=>boot?.permissions?.manageGlobalControls===true;
-function applyPermissions(){const editable=canEditContent(),globalAllowed=canManageGlobalControls();document.body.classList.toggle('studio-read-only',!editable);$$('[data-manager="navigation"],[data-manager="taxonomy"],[data-manager="embeds"],[data-manager="settings"]').forEach(button=>button.hidden=!globalAllowed);const save=$('#saveReusable'),update=$('#updateGlobal');if(save)save.hidden=!globalAllowed||!editable;if(update)update.hidden=!globalAllowed||!editable;['#studioSave','#studioPublish','#studioUnpublish','#studioUndo','#studioRedo','#newPage','#emptyNewPage','#createPage'].forEach(selector=>{const node=$(selector);if(node)node.disabled=!editable});$$('#widgetLibrary button').forEach(button=>{button.disabled=!editable;button.draggable=editable});$$('#templateList [data-template-id],#reusableList [data-reusable-id]').forEach(item=>{item.setAttribute('aria-disabled',String(!editable));item.style.pointerEvents=editable?'':'none'});$$('#inspectorForm input,#inspectorForm select,#inspectorForm textarea,#inspectorForm button').forEach(control=>control.disabled=!editable);$$('#managerPanel input,#managerPanel select,#managerPanel textarea,#managerPanel button').forEach(control=>control.disabled=!editable);if(!editable)$('#studioSaveState').textContent='READ ONLY'}
+function applyPermissions(){const editable=canEditContent(),globalAllowed=canManageGlobalControls();document.body.classList.toggle('studio-read-only',!editable);$$('[data-manager="navigation"],[data-manager="taxonomy"],[data-manager="embeds"],[data-manager="settings"]').forEach(button=>button.hidden=!globalAllowed);const save=$('#saveReusable'),update=$('#updateGlobal');if(save)save.hidden=!globalAllowed||!editable;if(update)update.hidden=!globalAllowed||!editable;['#studioSave','#studioPublish','#studioUnpublish','#studioUndo','#studioRedo','#newPage','#emptyNewPage','#createPage'].forEach(selector=>{const node=$(selector);if(node)node.disabled=!editable});$$('#widgetLibrary .widget-card').forEach(button=>{button.disabled=!editable;button.draggable=editable});$$('#templateList [data-template-id],#reusableList [data-reusable-id]').forEach(item=>{item.setAttribute('aria-disabled',String(!editable));item.style.pointerEvents=editable?'':'none'});$$('#inspectorForm input,#inspectorForm select,#inspectorForm textarea,#inspectorForm button').forEach(control=>control.disabled=!editable);$$('#managerPanel input,#managerPanel select,#managerPanel textarea,#managerPanel button').forEach(control=>control.disabled=!editable);if(!editable)$('#studioSaveState').textContent='READ ONLY'}
 const clone=value=>JSON.parse(JSON.stringify(value));
 function syncWidgetRegistry(){const references=boot?.dynamic?.creativeTools?.references;if(Array.isArray(references))references.forEach(tool=>{if(!tool.canonicalId&&tool.toolId)tool.canonicalId=tool.toolId});if(!Array.isArray(boot?.widgetRegistry)||!boot.widgetRegistry.length)return;widgetDefinitions.splice(0,widgetDefinitions.length,...boot.widgetRegistry.map(item=>[item.group,item.type,item.label,item.description]))}
 function baseStyle(){return {theme:'DEFAULT',align:'LEFT',padding:'MEDIUM',marginTop:0,marginBottom:0,paddingX:0,paddingY:0,borderWidth:0,borderRadius:0,borderColor:'',backgroundColor:'',textColor:'',customClass:'',customCss:''}}
@@ -72,7 +72,127 @@ function duplicateBlock(id){const found=locate(id);if(!found)return;const rekey=
 function moveSelected(delta){const found=locate(selectedId);if(!found)return;if(found.block.style?.locked)return toast('Unlock this widget before moving it.',true);const next=found.index+delta;if(next<0||next>=found.list.length)return;remember();[found.list[found.index],found.list[next]]=[found.list[next],found.list[found.index]];changed()}
 function currentNavigation(){return boot.navigationPresets.find(item=>item.id===current?.navbarPresetId)||boot.navigationPresets.find(item=>item.isGlobal)||null}
 function renderCanvas(){if(!current||!frameReady)return;$('#canvasEmpty').classList.add('hidden');$('#canvasViewport').classList.remove('hidden');$('#studioCanvas').contentWindow.postMessage({type:'PAGE_STUDIO_RENDER',payload:{page:current,dynamic:boot.dynamic,trustedOrigins:boot.embedSources.filter(x=>x.enabled&&x.allowIframe).map(x=>x.origin),navigationPreset:currentNavigation(),selectedId,editor:true,device}},location.origin)}
-function renderWidgets(){const query=$('#widgetSearch').value.trim().toLowerCase(),root=$('#widgetLibrary');let last='';root.innerHTML=widgetDefinitions.filter(item=>!query||item.slice(1).join(' ').toLowerCase().includes(query)).map(([group,type,label,description])=>`${group!==last?(last=group,`<div class="panel-label" style="grid-column:1/-1">${esc(group)}</div>`):''}<button class="widget-card" type="button" draggable="true" data-widget-type="${type}"><strong>${esc(label)}</strong><small>${esc(description)}</small></button>`).join('');root.querySelectorAll('[data-widget-type]').forEach(card=>{card.addEventListener('click',()=>{if(!current)return toast('Create or select a page first.',true);const selected=findBlock(selectedId),parent=selected&&['SECTION','COLUMNS'].includes(selected.type)?selected.id:'root';insertBlock(newBlock(card.dataset.widgetType),parent)});card.addEventListener('dragstart',event=>{event.dataTransfer.setData('application/x-page-studio-widget',card.dataset.widgetType);event.dataTransfer.effectAllowed='copy'})})}
+// Pins are local preferences, never part of a page draft.
+const pinKey='mh.studio.widget-pins.v1';
+const pinned=new Set();
+try{
+  const saved=JSON.parse(localStorage.getItem(pinKey)||'[]');
+  if(Array.isArray(saved))saved.filter(type=>typeof type==='string').forEach(type=>pinned.add(type));
+}catch{/* Storage can be blocked in private browsing. */}
+const widgetAliases={
+  NAVIGATION:'navbar header menu',HERO:'banner introduction',IMAGE:'photo picture',GALLERY:'photos pictures',
+  BEFORE_AFTER:'compare slider',VIDEO:'movie clip',TESTIMONIAL_CAROUSEL:'reviews slider',
+  JOURNAL_FEED:'blog posts articles',PROJECT_GRID:'portfolio work',FILTERABLE_PROJECT_GRID:'portfolio work',
+  PROJECT_EXPLORER:'portfolio work',FAQ:'accordion answers',CV_DOWNLOAD:'resume',CONTACT:'inquiry quote',
+  BUTTON:'link cta',BRAND_GRID:'logos clients',TRUST_STRIP:'logos clients',CUSTOM_CODE:'html css javascript',
+  SERVICE_PACKAGES:'pricing plans',LOTTIE:'animation',COLUMNS:'layout grid',EMBED:'iframe',WEBSITE_EMBED:'iframe'
+};
+const widgetIcons={
+  LAYOUT:'M3 4h18v16H3z M3 9h18 M10 9v11',
+  CONTENT:'M4 5h16M4 10h12M4 15h16M4 20h9',
+  MEDIA:'M3 3h18v18H3z M3 17l6-6 5 5 3-3 4 4 M16 7h1v1h-1z',
+  EDITORIAL:'M3 4h8v16H3z M15 5h6m-6 5h6m-6 5h6m-6 5h4',
+  CONVERSION:'M4 20L20 4 M6 4h14v14',
+  DYNAMIC:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  MOTION:'M6 3l14 9-14 9z',EMBED:'M8 6l-6 6 6 6 M16 6l6 6-6 6 M14 3l-4 18'
+};
+const terms=value=>value.toLowerCase().replace(/[_+\s/-]+/g,' ').trim();
+let catalog=[],catalogSource=null;
+function prepareCatalog(){
+  if(catalogSource===boot)return;
+  catalogSource=boot;
+  catalog=widgetDefinitions.map(([group,type,label,description])=>({
+    group,type,label,description,search:terms([group,type,label,description,widgetAliases[type]].join(' '))
+  }));
+  const select=$('#widgetGroup'),previous=select.value;
+  select.length=1;
+  for(const group of new Set(catalog.map(item=>item.group)))select.add(new Option(group[0]+group.slice(1).toLowerCase(),group));
+  select.value=previous;
+}
+function updateWidgetContext(){
+  const counts=new Map(),placement=$('#widgetPlacement'),previous=placement.value;
+  walk(current?.blocks||[],block=>{counts.set(block.type,(counts.get(block.type)||0)+1)});
+  for(const badge of $('#widgetLibrary').querySelectorAll('[data-uses]')){
+    const count=counts.get(badge.dataset.uses)||0;
+    badge.hidden=!count;
+    badge.textContent=count?'×'+count:'';
+    badge.title=count+' on this page';
+  }
+  const selected=findBlock(selectedId),container=['SECTION','COLUMNS'].includes(selected?.type);
+  placement.replaceChildren(new Option(container?'Inside '+selected.type.toLowerCase():'End of page','auto'));
+  if(selected){
+    placement.add(new Option('Before selection','before'));
+    placement.add(new Option('After selection','after'));
+    if(container)placement.add(new Option('End of page','end'));
+  }
+  if([...placement.options].some(o=>o.value===previous))placement.value=previous;
+  placement.disabled=!selected||!canEditContent();
+}
+function renderWidgets(){
+  prepareCatalog();
+  const words=terms($('#widgetSearch').value).split(' '),group=$('#widgetGroup').value;
+  const onlyPins=$('#widgetPinned').getAttribute('aria-pressed')==='true',root=$('#widgetLibrary');
+  const items=catalog.filter(item=>(!group||item.group===group)&&(!onlyPins||pinned.has(item.type))&&words.every(word=>item.search.includes(word)));
+  $('#widgetResults').textContent=items.length+' of '+catalog.length+' widgets';
+  $('#widgetReset').hidden=!group&&!onlyPins&&!words[0];
+  const editable=canEditContent();
+  root.innerHTML=items.map(({group,type,label,description})=>`
+    <div class="widget-entry">
+      <button class="widget-card" type="button" draggable="${editable}" data-widget-type="${esc(type)}" ${editable?'':'disabled'} aria-label="Add ${esc(label)}" aria-describedby="hint-${esc(type)}">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="${widgetIcons[group]||widgetIcons.LAYOUT}"/></svg>
+        <span><small class="widget-kind">${esc(group)} <b data-uses="${esc(type)}"></b></small>
+        <strong>${esc(label)}</strong><small id="hint-${esc(type)}">${esc(description)}</small></span>
+      </button>
+      <button type="button" class="widget-pin" data-pin="${esc(type)}" aria-label="Pin ${esc(label)}" title="Pin on this browser" aria-pressed="${pinned.has(type)}">${pinned.has(type)?'★':'☆'}</button>
+    </div>`).join('')||'<p class="widget-empty">'+(onlyPins&&!pinned.size?'No pins yet. Select a star beside a widget to keep it here.':'No matches. Try fewer words or reset the filters.')+'</p>';
+  updateWidgetContext();
+}
+$('#widgetGroup').onchange=renderWidgets;
+$('#widgetPinned').onclick=event=>{
+  const button=event.currentTarget;
+  button.setAttribute('aria-pressed',String(button.getAttribute('aria-pressed')!=='true'));
+  renderWidgets();
+};
+$('#widgetReset').onclick=()=>{
+  $('#widgetSearch').value='';$('#widgetGroup').value='';
+  $('#widgetPinned').setAttribute('aria-pressed','false');renderWidgets();$('#widgetSearch').focus();
+};
+$('#widgetSearch').addEventListener('keydown',event=>{
+  if(event.isComposing)return;
+  if(event.key==='Enter'){event.preventDefault();$('#widgetLibrary .widget-card:not(:disabled)')?.focus()}
+  if(event.key==='Escape'&&event.currentTarget.value){event.preventDefault();event.currentTarget.value='';renderWidgets()}
+});
+$('#widgetLibrary').addEventListener('click',event=>{
+  const pin=event.target.closest('[data-pin]');
+  if(pin){
+    const type=pin.dataset.pin;
+    if(pinned.has(type))pinned.delete(type);else pinned.add(type);
+    try{localStorage.setItem(pinKey,JSON.stringify([...pinned]))}catch{$('#widgetFeedback').textContent='Pins are available for this session only.'}
+    renderWidgets();
+    ($$('#widgetLibrary [data-pin]').find(item=>item.dataset.pin===type)||$('#widgetPinned')).focus({preventScroll:true});
+    return;
+  }
+  const card=event.target.closest('[data-widget-type]');
+  if(!card||!canEditContent())return;
+  if(!current)return toast('Create or select a page first.',true);
+  const type=card.dataset.widgetType,position=$('#widgetPlacement').value,selected=selectedId&&locate(selectedId);
+  const relative=selected&&['before','after'].includes(position);
+  const parent=relative?selected.parent?.id||'root':position==='auto'&&['SECTION','COLUMNS'].includes(selected?.block.type)?selected.block.id:'root';
+  const index=relative?selected.index+Number(position==='after'):undefined;
+  flushInspectorDraft();
+  const block=newBlock(type);
+  insertBlock(block,parent,index);
+  if(selectedId===block.id){
+    $('#widgetFeedback').textContent=card.querySelector('strong').textContent+' added';
+    if(matchMedia('(max-width:820px)').matches)$('#inspectorForm').scrollIntoView({block:'start'});
+  }
+});
+$('#widgetLibrary').addEventListener('dragstart',event=>{
+  const card=event.target.closest('[data-widget-type]');
+  if(!card||!canEditContent()||!event.dataTransfer)return;
+  event.dataTransfer.setData('application/x-page-studio-widget',card.dataset.widgetType);
+  event.dataTransfer.effectAllowed='copy';
+});
 function renderPages(){const root=$('#pageList');root.innerHTML=boot.pages.map(page=>`<article class="studio-list-item ${page.id===current?.id?'active':''}" data-page-id="${esc(page.id)}"><div><strong>${esc(page.title)}</strong><small>${esc(page.path)} · ${new Date(page.updatedAt).toLocaleDateString()}</small></div><span class="studio-pill ${page.status==='PUBLISHED'?'live':''}">${esc(page.status)}</span></article>`).join('')||'<p class="panel-label">No custom pages yet.</p>';root.querySelectorAll('[data-page-id]').forEach(item=>item.onclick=()=>selectPage(item.dataset.pageId))}
 function renderLibrary(){const templates=$('#templateList'),reusable=$('#reusableList');templates.innerHTML=boot.templates.map(item=>`<article class="studio-list-item" data-template-id="${esc(item.id)}"><div><strong>${esc(item.name)}</strong><small>${esc(item.category)} · ${esc(item.description||'')}</small></div><span class="studio-pill">USE</span></article>`).join('');templates.querySelectorAll('[data-template-id]').forEach(item=>item.onclick=()=>applyTemplate(item.dataset.templateId));reusable.innerHTML=boot.reusableBlocks.map(item=>`<article class="studio-list-item" data-reusable-id="${esc(item.id)}"><div><strong>${esc(item.name)}</strong><small>${esc(item.category)} · ${esc(item.mode)}</small></div><span class="studio-pill">INSERT</span></article>`).join('')||'<p class="panel-label">Save a selected widget to build your library.</p>';reusable.querySelectorAll('[data-reusable-id]').forEach(item=>{item.onclick=()=>{if(!current)return;const saved=boot.reusableBlocks.find(x=>x.id===item.dataset.reusableId),block=clone(saved.block);const rekey=value=>({...value,id:crypto.randomUUID(),children:(value.children||[]).map(rekey)}),copy=rekey(block);if(saved.mode==='GLOBAL'){copy.globalBlockId=saved.id;copy.globalVersion=saved.version}insertBlock(copy)}})}
 function applyTemplate(id){if(!current)return toast('Select a page first.',true);const template=boot.templates.find(item=>item.id===id);if(!template)return;const append=current.blocks.length&&confirm('Append this template below the current widgets? Click Cancel to replace the current canvas.');if(current.blocks.length&&!append&&!confirm('Replace every widget on this draft page? A browser undo snapshot will be kept.'))return;remember();const rekey=block=>({...clone(block),id:crypto.randomUUID(),children:(block.children||[]).map(rekey)}),blocks=(template.blocks||[]).map(rekey);current.blocks=append?[...current.blocks,...blocks]:blocks;selectedId=null;changed(true,true);toast(`${template.name} applied.`)}
@@ -115,6 +235,7 @@ function renderBlockInspectorV2(block){
  form.querySelector('[data-block-enabled]').onchange=event=>{remember();block.enabled=event.target.checked;changed()};$('#moveBlockUp').onclick=()=>moveSelected(-1);$('#moveBlockDown').onclick=()=>moveSelected(1);$('#duplicateBlock').onclick=()=>duplicateBlock(block.id);$('#removeBlock').onclick=()=>{if(confirm('Remove this widget?'))removeBlock(block.id)};$('#saveReusable').onclick=()=>saveReusable(block);$('#updateGlobal')?.addEventListener('click',()=>updateGlobalBlock(block));$('#detachGlobal')?.addEventListener('click',()=>{remember();block.globalBlockId=null;block.globalVersion=null;changed();toast('Widget detached. Future global edits will not affect it.')});bindRepeaterControls(form,block)
 }
 function renderInspector(){
+ updateWidgetContext();
  const block=findBlock(selectedId);
  if(block)renderBlockInspectorV2(block);else renderPageInspector();
  if(block?.type==='NAVIGATION'){

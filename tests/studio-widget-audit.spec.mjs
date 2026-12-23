@@ -79,6 +79,7 @@ test.describe('Page Studio production renderer',()=>{
     const category=page.locator('[data-project-filter] [data-filter]').nth(1);
     await category.click();
     await expect(category).toHaveClass(/active/);
+    await expect(category).toHaveAttribute('aria-pressed','true');
     const hiddenProjects=await page.locator('[data-project-filter] [data-project-category][hidden]').count();
     expect(hiddenProjects).toBeGreaterThan(0);
 
@@ -88,6 +89,8 @@ test.describe('Page Studio production renderer',()=>{
     await expect(secondTab).toHaveAttribute('aria-selected','true');
     await secondTab.press('ArrowRight');
     await expect(explorer.locator('[data-explorer-tab]').nth(2)).toHaveAttribute('aria-selected','true');
+    const panelId=await explorer.locator('[data-explorer-tab]').nth(2).getAttribute('aria-controls');
+    await expect(explorer.locator('[role="tabpanel"]:visible')).toHaveAttribute('id',panelId);
 
     const comparison=page.locator('[data-before-after]').first();
     await comparison.locator('input[type="range"]').fill('72');
@@ -98,11 +101,69 @@ test.describe('Page Studio production renderer',()=>{
     await expect(carousel.locator('[data-ps-counter]')).toHaveText(/02 \/ 03/);
     await carousel.locator('[data-ps-pause]').click();
     await expect(carousel.locator('[data-ps-pause]')).toHaveAttribute('aria-pressed','true');
+    await expect(carousel.locator('[data-ps-pause]')).toHaveAccessibleName(/Play/i);
+    await carousel.press('ArrowLeft');
+    await expect(carousel.locator('[data-ps-counter]')).toHaveText(/01 \/ 03/);
+    await expect(carousel.locator('[aria-current="true"]')).toHaveCount(1);
 
     const customCode=page.frameLocator('iframe[title="Custom HTML, CSS and JavaScript block"]');
     await expect(customCode.locator('#qa-code-status')).toHaveText('JavaScript executed successfully');
     expect(failures).toEqual([]);
   });
+});
+
+async function openPicker(page,editable=true){
+  const data=pageStudioBootstrap();
+  data.permissions.editContent=editable;
+  for(const item of data.widgetRegistry)item.group=['IMAGE','VIDEO','GALLERY'].includes(item.type)?'MEDIA':'CONTENT';
+  await page.route('**/api/admin/page-studio/**',route=>route.fulfill({json:route.request().url().endsWith('/bootstrap')?data:{}}));
+  await page.goto('/page-studio.html',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#widgetLibrary .widget-card')).toHaveCount(registeredWidgets.length);
+  await expect(page.locator('#studioDisabled')).toBeHidden();
+}
+for(const [device,viewport] of Object.entries(sizes))test('widget picker filters, pins and inserts at '+device,async({page},info)=>{
+  await page.setViewportSize(viewport);
+  await openPicker(page);
+  const search=page.locator('#widgetSearch'),library=page.locator('#widgetLibrary');
+  await page.locator('#widgetGroup').selectOption('MEDIA');
+  await expect(library.locator('.widget-card')).toHaveCount(3);
+  await search.fill('photo image');
+  await expect(library.locator('.widget-card')).toHaveCount(1);
+  await library.locator('[data-pin="IMAGE"]').click();
+  await page.locator('#widgetReset').click();
+  await page.reload();
+  await expect(library.locator('.widget-card')).toHaveCount(registeredWidgets.length);
+  await page.locator('#widgetPinned').click();
+  await expect(library.locator('.widget-card')).toHaveCount(1);
+  await expect(library.locator('[data-pin="IMAGE"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('#widgetReset').click();
+  await search.fill('absent-widget');
+  await expect(library.locator('.widget-empty')).toBeVisible();
+  await search.press('Escape');
+  await expectNoPageOverflow(page,'Page Studio widget picker '+device);
+  await page.screenshot({path:info.outputPath('widget-picker.png')});
+  await search.fill('hero');
+  await search.press('Enter');
+  await expect(library.locator('[data-widget-type="HERO"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(library.locator('[data-uses="HERO"]')).toHaveText('×1');
+  await page.locator('#widgetPlacement').selectOption('before');
+  await search.fill('heading');
+  await library.locator('[data-widget-type="HEADING"]').click();
+  const nodes=page.frameLocator('#studioCanvas').locator('#pageStudioRoot > [data-widget]');
+  await expect(nodes.first()).toHaveAttribute('data-widget','HEADING');
+  await expect(nodes.nth(1)).toHaveAttribute('data-widget','HERO');
+  await page.locator('#studioUndo').click();
+  await expect(nodes).toHaveCount(1);
+  await expect(nodes.first()).toHaveAttribute('data-widget','HERO');
+});
+test('reader can filter without enabling widget insert or drag',async({page})=>{
+  await openPicker(page,false);
+  await page.locator('#widgetSearch').fill('menu');
+  const card=page.locator('[data-widget-type="NAVIGATION"]');
+  await expect(card).toBeDisabled();
+  await expect(card).toHaveAttribute('draggable','false');
+  await expect(page.locator('#studioSave')).toBeDisabled();
 });
 
 test('Page Studio editor can add and preview every registered widget',async({page})=>{
@@ -156,6 +217,16 @@ test('Homepage Studio adds every library module and previews each device',async(
   await page.goto('/homepage-studio.html',{waitUntil:'domcontentloaded'});
   await expect(page.locator('#blockLibrary [data-add]')).toHaveCount(homepageLibrary.length);
   expect(await page.locator('#blockLibrary [data-add]').evaluateAll(nodes=>nodes.map(node=>node.dataset.add))).toEqual(homepageLibrary);
+  const search=page.locator('#moduleSearch'),category=page.locator('#moduleCategory');
+  await search.fill('testimonial');
+  await expect(page.locator('#blockLibrary [data-add]:visible')).toHaveCount(1);
+  await search.fill('no-matching-module');
+  await expect(page.locator('#blockLibrary [data-add]:visible')).toHaveCount(0);
+  await search.press('Escape');
+  await category.selectOption('WORK');
+  await expect(page.locator('#blockLibrary [data-add]:visible')).toHaveCount(3);
+  await category.selectOption('ALL');
+  await expect(page.locator('#blockLibrary [data-add]:visible')).toHaveCount(homepageLibrary.length);
 
   for(const type of homepageLibrary){await page.locator(`#blockLibrary [data-add="${type}"]`).click();if(type==='NAVIGATION')await page.locator('#hsMenuSet').selectOption('named')}
   await expect(page.locator('#structureTree [data-block]')).toHaveCount(homepageLibrary.length+1);
