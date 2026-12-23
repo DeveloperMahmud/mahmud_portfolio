@@ -83,6 +83,13 @@ test('all Page Studio widgets survive a draft save and reload round trip',async(
 
   for(const type of registeredWidgets){
     await page.locator('#widgetLibrary [data-widget-type="'+type+'"]').click();
+    if(type==='FEATURED_PROJECT_SLIDER'||type==='JOURNAL_CAROUSEL')await page.locator('[data-block-data="auto"]').selectOption('false');
+    if(type==='SERVICE_CARDS')await page.locator('[data-block-data="columns"]').selectOption('4');
+    if(type==='FLOATING_MOCKUP'){
+      await page.locator('[data-motion="effect"]').selectOption('RISE');
+      await page.locator('[data-motion="duration"]').fill('900');
+      await page.locator('[data-motion="duration"]').press('Tab');
+    }
     if(type==='NAVIGATION'){
       const menu=page.locator('[data-block-menu-set]');
       if(await menu.count())await menu.selectOption(menuSet.id);
@@ -107,6 +114,11 @@ test('all Page Studio widgets survive a draft save and reload round trip',async(
   const validation=studioBlocksSchema.safeParse(savedPage.blocks);
   expect(validation.success,JSON.stringify(validation.error?.issues)).toBe(true);
   expect(savedPage.blocks).toHaveLength(registeredWidgets.length);
+  for(const type of ['FEATURED_PROJECT_SLIDER','JOURNAL_CAROUSEL']){
+    expect(savedPage.blocks.find(block=>block.type===type).data.auto).toBe('false');
+  }
+  expect(savedPage.blocks.find(block=>block.type==='SERVICE_CARDS').data.columns).toBe(4);
+  expect(savedPage.blocks.find(block=>block.type==='FLOATING_MOCKUP').motion).toMatchObject({enabled:true,effect:'RISE',duration:900});
   expect(savedPage.blocks.find(block=>block.type==='HEADING')?.data?.text).toBe('Round-trip heading retained');
 
   await page.reload({waitUntil:'domcontentloaded'});

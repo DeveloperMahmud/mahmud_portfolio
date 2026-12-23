@@ -4,6 +4,21 @@ import fs from 'node:fs';
 
 const read=file=>fs.readFileSync(new URL(`../${file}`,import.meta.url),'utf8');
 
+test('individual widget defaults and user choices survive server migration',async()=>{
+  const {tsImport}=await import('tsx/esm/api');
+  const {PAGE_STUDIO_WIDGETS,defaultBlock,migrateStudioBlocks,studioBlocksSchema}=await tsImport('../src/lib/page-studio.ts',import.meta.url);
+  const types=PAGE_STUDIO_WIDGETS.slice(PAGE_STUDIO_WIDGETS.indexOf('STACKED_SLIDER'),PAGE_STUDIO_WIDGETS.indexOf('ANIMATED_COUNTER')+1);
+  assert.equal(new Set(types).size,15);
+  const blocks=types.map(type=>defaultBlock(type,'test-'+type));
+  for(const block of blocks)if('auto' in block.data)block.data.auto='false';
+  assert.deepEqual(migrateStudioBlocks(blocks).map(b=>[b.type,b.data]),blocks.map(b=>[b.type,b.data]));
+  for(const [type,invalid] of [['CORE_SKILLS',{mode:'TOOLS'}],['SOFTWARE_TOOLS',{mode:'CORE'}],['ANIMATED_RIBBON',{speed:-10}],['STACKED_SLIDER',{layout:'TABS'}],['TYPEWRITER_HEADING',{speed:0}]]){
+    const block=defaultBlock(type,'test-invalid');
+    Object.assign(block.data,invalid);
+    assert.equal(studioBlocksSchema.safeParse([block]).success,false);
+  }
+});
+
 test('Studio kits preserve legacy layouts and expose only public skill fields',async()=>{
   const {tsImport}=await import('tsx/esm/api');
   const {defaultBlock,migrateStudioBlocks,publicPageStudioSkills,studioBlocksSchema}=await tsImport('../src/lib/page-studio.ts',import.meta.url);

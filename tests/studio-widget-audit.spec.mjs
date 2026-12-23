@@ -111,7 +111,10 @@ test.describe('Page Studio production renderer',()=>{
     await expect(feed.getByRole('button',{name:'Play'})).toBeVisible();
     await feed.getByRole('button',{name:'Next articles'}).click();
     await expect.poll(()=>track.evaluate(node=>node.scrollLeft)).toBeGreaterThan(10);
-    await expect(page.locator('.ps-skill-card')).toHaveCount(2);
+    await expect(page.locator('[data-widget="SKILLS_TOOLS"] .ps-skill-card')).toHaveCount(2);
+    await expect(page.locator('[data-widget="CORE_SKILLS"] .ps-skill-card')).toHaveCount(1);
+    await expect(page.locator('[data-widget="SOFTWARE_TOOLS"] .ps-skill-card')).toHaveCount(1);
+    await expect(page.locator('[data-contact-form] button')).toBeDisabled();
 
     const customCode=page.frameLocator('iframe[title="Custom HTML, CSS and JavaScript block"]');
     await expect(customCode.locator('#qa-code-status')).toHaveText('JavaScript executed successfully');
@@ -157,6 +160,65 @@ for(const [name,viewport] of Object.entries(sizes))test('site kits and CMS widge
   }
   expect(failures).toEqual([]);
 });
+for(const [name,viewport] of Object.entries(sizes))test('individual widget selection at '+name,async({page},info)=>{
+  await page.setViewportSize(viewport);
+  const errors=captureRuntimeFailures(page);
+  await openPicker(page);
+  await page.locator('#widgetGroup').selectOption('SITE_WIDGETS');
+  const cards=page.locator('#widgetLibrary [data-widget-type]');
+  await expect(cards).toHaveCount(15);
+  await page.screenshot({path:info.outputPath('site-picker.png')});
+  const frame=page.frameLocator('#studioCanvas');
+  await page.locator('[data-widget-type="FLOATING_CARDS"]').click();
+  await expect(frame.locator('#pageStudioRoot > [data-widget]')).toHaveCount(1);
+  await expect(frame.locator('[data-widget="FLOATING_CARDS"] .ps-media')).toHaveCount(3);
+  await expect(page.locator('[data-repeater-media]')).toHaveCount(3);
+  await expect(page.locator('#inspectorForm h3').filter({hasText:'Advanced'})).toHaveCount(1);
+  await page.locator('#studioUndo').click();
+  await expect(frame.locator('#pageStudioRoot > [data-widget]')).toHaveCount(0);
+  await page.goto('/widget-qa.html');
+  const featured=page.locator('[data-widget="FEATURED_PROJECT_SLIDER"]');
+  await expect(featured.locator('[data-explorer-tab]').first()).toBeVisible();
+  await expect(page.locator('[data-widget="JOURNAL_CAROUSEL"] [data-journal-slider]')).toHaveCount(1);
+  await page.locator('[data-widget="FLOATING_MOCKUP"]').screenshot({path:info.outputPath('mockup.png')});
+  await expect(page.locator('[data-widget="ANIMATED_COUNTER"] [data-animated-counter]')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('individual form retries safely and individual motion respects preferences',async({page})=>{
+  const requests=[];
+  await page.route('**/api/**',route=>{
+    if(route.request().url().endsWith('/api/public/inquiries')){
+      requests.push(route.request().postDataJSON());
+      if(requests.length===1)return route.fulfill({status:400,json:{error:'Check your details.'}});
+    }
+    return route.fulfill({json:{ok:true}});
+  });
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/custom-page.html',{waitUntil:'domcontentloaded'});
+  const blocks=['CONTACT_FORM','ANIMATED_COUNTER','TYPEWRITER_HEADING'].map(baseBlock);
+  blocks[0].data={heading:'Test brief',text:'Demo'};
+  blocks[1].data={items:[{value:'01',label:'Step'}]};
+  blocks[2].data={heading:'Sample',text:'Design | Motion'};
+  blocks[2].motion={enabled:true,effect:'RISE',duration:900,delay:100};
+  await page.evaluate(blocks=>window.PageStudioRenderer.render({page:{blocks},editor:false}),blocks);
+  await expect(page.locator('[data-typewriter-output]')).toHaveText('Design');
+  await expect(page.locator('[data-motion-effect="RISE"]')).toHaveCSS('opacity','1');
+  await expect(page.locator('[data-animated-counter] strong')).toHaveText('01');
+  const form=page.locator('[data-contact-form]');
+  await form.getByLabel('Your name').fill('Sample');
+  await form.getByLabel('Email').fill('sample@example.com');
+  await form.getByLabel('How can I help?').fill('Offline form test.');
+  await form.getByRole('button').click();
+  await expect(form.getByRole('status')).toHaveText('Check your details.');
+  await expect(form.locator('textarea')).toHaveValue('Offline form test.');
+  await form.getByRole('button').click();
+  await expect(form.getByRole('status')).toContainText('received');
+  await expect(form.locator('textarea')).toHaveValue('');
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toEqual(requests[1]);
+});
+
 async function openPicker(page,editable=true){
   const data=pageStudioBootstrap();
   data.permissions.editContent=editable;

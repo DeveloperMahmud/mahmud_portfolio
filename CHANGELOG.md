@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## Individual Page Studio widgets
+
+- Added 15 independently selectable, editable and persisted widget types, bringing the registry to 62. Find them under Widgets → Site widgets. The nine section kits remain available.
+- Added entrance animation settings and grouped advanced styles. Added separate skills and tools, sliders, cards, a phone mockup with a sample screen, a form, a counter, a ribbon and a typewriter heading.
+- Added desktop, tablet and mobile checks, draft round-trip coverage, schema tests, reduced-motion checks and a simulated inquiry retry. The public QA fixture disables real submissions.
+
 ## Page Studio section kits and site content
 
 - Added nine one-click combinations of editable widgets. Each kit appends to the draft and can be undone as a group.

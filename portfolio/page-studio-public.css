@@ -137,3 +137,37 @@ html[data-theme-tokens=ready] .ps-section{padding-block:var(--section-spacing,96
 .ps-journal-controls [data-journal-play]{width:auto;border-radius:22px;font-size:14px;padding-inline:15px}
 @container(max-width:850px){[data-journal-slider] .ps-grid{grid-auto-columns:calc((100% - 16px)/2)}}
 @container(max-width:520px){[data-journal-slider] .ps-grid{grid-auto-columns:92%}}
+
+/* Individually insertable site widgets. */
+.ps-floating-cards{position:relative;min-height:clamp(390px,52vw,680px);isolation:isolate}
+.ps-floating-cards .ps-media{position:absolute;inset:12% auto auto 50%;width:min(43%,430px);margin:0;overflow:hidden;border:1px solid var(--ps-line);border-radius:20px;background:var(--ps-panel);box-shadow:0 26px 70px #0008;transform:translateX(-50%) rotate(calc((var(--ps-card-index) - 1)*7deg)) translateX(calc((var(--ps-card-index) - 1)*38%));transition:transform .35s ease,z-index 0s}
+.ps-floating-cards .ps-media:nth-child(3n+1){z-index:3}.ps-floating-cards .ps-media:nth-child(3n+2){z-index:2}.ps-floating-cards .ps-media img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.ps-floating-cards .ps-media figcaption{padding:14px 16px;color:var(--ps-text)}
+.ps-floating-cards .ps-media:is(:hover,:focus-within){z-index:5;transform:translateX(-50%) rotate(0) translateY(-16px)}
+.ps-trust-section{padding:clamp(24px,4vw,52px);border:1px solid var(--ps-line);background:linear-gradient(145deg,color-mix(in srgb,var(--ps-accent) 10%,transparent),transparent 55%)}
+.ps-trust-points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:25px}.ps-trust-points span{padding:12px;border:1px solid var(--ps-line);color:var(--ps-accent);font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.ps-floating-mockup figure{position:relative;display:grid;place-items:center;min-height:520px;background:radial-gradient(circle at 50% 44%,color-mix(in srgb,var(--ps-accent) 18%,transparent),transparent 58%)}
+.ps-floating-mockup figure img{width:min(72%,330px);min-height:0;max-height:620px;aspect-ratio:9/18;object-fit:contain;background:#101713;border:10px solid #151915;border-radius:44px;box-shadow:0 30px 80px #0009;animation:ps-mockup-float 5s ease-in-out infinite}
+
+@keyframes ps-mockup-float{50%{transform:translateY(-13px) rotate(1deg)}}
+.ps-interactive-hero{position:relative;overflow:hidden;background:radial-gradient(circle at var(--ps-pointer-x,72%) var(--ps-pointer-y,26%),color-mix(in srgb,var(--ps-accent) 16%,transparent),transparent 34%),linear-gradient(120deg,rgba(198,255,76,.07),transparent 45%)}
+.ps-interactive-hero .ps-hero-media{transform:perspective(900px) rotateY(var(--ps-tilt,0deg));transition:transform .2s ease}
+.ps-hero-orbit{position:absolute;right:2%;top:18%;display:grid;width:108px;aspect-ratio:1;place-items:center;border:1px solid color-mix(in srgb,var(--ps-accent) 55%,transparent);border-radius:50%;color:var(--ps-accent);font:800 8px/1.45 "DM Sans";letter-spacing:.12em;text-align:center;animation:ps-orbit 12s linear infinite}
+@keyframes ps-orbit{to{rotate:1turn}}
+.ps-service-cards .ps-feature-card{border-radius:14px;background:linear-gradient(155deg,color-mix(in srgb,var(--ps-accent) 10%,var(--ps-panel)),var(--ps-panel) 62%)}
+.ps-service-cards .ps-feature-card:first-child{border-color:var(--ps-accent)}
+.ps-individual-brand-marquee .ps-trust-strip{border-block:1px solid var(--ps-line);padding-block:18px}
+.ps-ribbon{overflow:hidden;border-block:1px solid color-mix(in srgb,var(--ps-accent) 58%,var(--ps-line));background:var(--ps-accent);color:#090b09}
+.ps-ribbon>div{display:flex;width:max-content;animation:ps-ribbon-left var(--ps-ribbon-speed,24s) linear infinite}.ps-ribbon[data-direction=RIGHT]>div{animation-name:ps-ribbon-right}
+.ps-ribbon span{display:inline-flex;align-items:center;gap:24px;padding:13px 26px;font:800 11px "DM Sans";letter-spacing:.12em;text-transform:uppercase}.ps-ribbon span::after{content:'✦';font-size:15px}
+@keyframes ps-ribbon-left{to{transform:translateX(-33.333%)}}@keyframes ps-ribbon-right{from{transform:translateX(-33.333%)}to{transform:translateX(0)}}
+.ps-typewriter em{color:var(--ps-accent);font-style:normal}.ps-typewriter i{display:inline-block;width:.08em;height:.86em;margin-left:.08em;background:var(--ps-accent);vertical-align:-.05em;animation:ps-caret .8s step-end infinite}@keyframes ps-caret{50%{opacity:0}}
+.ps-contact-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:850px;margin:35px auto 0;text-align:left}.ps-contact-form label{display:grid;gap:8px;color:var(--ps-muted);font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.ps-contact-form label:nth-of-type(3),.ps-contact-form button,.ps-contact-form [role=status]{grid-column:1/-1}.ps-contact-form :is(input,textarea){width:100%;min-height:50px;padding:13px 15px;border:1px solid var(--ps-line);border-radius:0;background:var(--ps-bg);color:var(--ps-text);font:500 16px "DM Sans"}.ps-contact-form textarea{min-height:150px;resize:vertical}.ps-contact-form [role=status]{min-height:22px;color:var(--ps-accent);font-size:13px}.ps-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important}
+.ps-motion{opacity:0;transition-property:opacity,transform;transition-duration:var(--ps-motion-duration,600ms);transition-delay:var(--ps-motion-delay,0ms);transition-timing-function:cubic-bezier(.22,.65,.3,1)}.ps-motion[data-motion-effect=RISE]{transform:translateY(34px)}.ps-motion[data-motion-effect=ZOOM]{transform:scale(.94)}.ps-motion.is-motion-visible{opacity:1;transform:none}
+@media(max-width:700px){.ps-floating-cards{min-height:460px}.ps-floating-cards .ps-media{top:15%;width:72%;transform:translateX(-50%) rotate(calc((var(--ps-card-index) - 1)*5deg)) translateX(calc((var(--ps-card-index) - 1)*15%))}.ps-trust-points{grid-template-columns:1fr}.ps-contact-form{grid-template-columns:1fr}.ps-contact-form label,.ps-contact-form label:nth-of-type(3),.ps-contact-form button,.ps-contact-form [role=status]{grid-column:1}.ps-floating-mockup figure{min-height:430px}}
+@media(prefers-reduced-motion:reduce){.ps-ribbon>div,.ps-floating-mockup figure img,.ps-hero-orbit,.ps-typewriter i{animation:none!important}.ps-motion{opacity:1!important;transform:none!important;transition:none!important}}
+
+.ps-floating-cards:has(.ps-media:nth-child(4)){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:24px;min-height:0;padding:24px 10px}
+.ps-floating-cards:has(.ps-media:nth-child(4)) .ps-media{position:relative;inset:auto;width:100%;transform:rotate(-2deg)}
+.ps-floating-cards:has(.ps-media:nth-child(4)) .ps-media:nth-child(even){transform:rotate(2deg)}
+.ps-floating-cards:has(.ps-media:nth-child(4)) .ps-media:hover{transform:translateY(-8px)}
+.ps-motion:focus-within{opacity:1;transform:none;transition:none}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 720" width="360" height="720" role="img" aria-labelledby="title">
+  <title id="title">Sample mobile portfolio design</title>
+  <defs>
+    <linearGradient id="sky" x2=".26" y2="1">
+      <stop stop-color="#e6ffa0"/><stop offset=".6" stop-color="#90b78a"/><stop offset="1" stop-color="#2d584c"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="1" y2=".3">
+      <stop stop-color="#172e25"/><stop offset=".7" stop-color="#365849"/><stop offset="1" stop-color="#0f1e1a"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="24" y="242" width="312" height="330" rx="22"/></clipPath>
+  </defs>
+  <rect width="360" height="720" fill="#101713"/>
+  <g font-family="Arial,sans-serif" fill="#f4f8ee">
+    <circle cx="46" cy="58" r="22" fill="#ceff53"/>
+    <path fill="#101713" d="M46 42 Q46 58 30 58 Q46 58 46 74 Q46 58 62 58 Q46 58 46 42"/>
+    <path d="M298 52h36m-36 10h36" stroke="#edf9e6" stroke-width="2"/>
+    <text x="25" y="126" letter-spacing="2" font-size="12" fill="#ceff53">DESIGN STUDIES / 01</text>
+    <text x="23" y="180" font-weight="700" font-size="52" letter-spacing="-3">Into the</text>
+    <text x="23" y="226" font-weight="700" font-size="52" letter-spacing="-3">landscape.</text>
+    <g clip-path="url(#frame)">
+      <rect y="242" width="360" height="330" fill="url(#sky)"/>
+      <circle cx="230" cy="344" r="66" fill="#f6ffd0"/>
+      <path d="M0 423 73 353 103 376 144 328 215 420 262 380 360 435V580H0Z" fill="#629279"/>
+      <path d="M0 436 81 399 187 451 255 422 360 373V580H0Z" fill="url(#ridge)"/>
+      <path d="M0 421Q142 485 194 484T360 441V580H0Z" fill="#152c25"/>
+      <path d="M123 579Q290 524 185 491Q242 493 245 477Q250 499 205 496Q300 524 211 579" fill="#c0e5a2"/>
+    </g>
+    <text x="26" y="614" font-size="18">Identity &amp; illustration</text>
+    <rect x="24" y="638" width="312" height="52" rx="26" fill="#ceff53"/>
+    <text x="48" y="670" font-size="15" font-weight="bold" fill="#142319">Explore the collection</text>
+    <path d="M283 664h24m-9-9 9 9-9 9" fill="none" stroke="#142319" stroke-width="2"/>
+  </g>
+</svg>

@@ -3,14 +3,16 @@ import { z } from 'zod';
 
 export const PAGE_STUDIO_SCHEMA_VERSION=3;
 export const PAGE_STUDIO_WIDGET_VERSION=1;
-export const PAGE_STUDIO_WIDGETS=['SECTION','COLUMNS','NAVIGATION','HERO','HEADING','TEXT','RICH_TEXT','BUTTON','IMAGE','GALLERY','VIDEO','CTA','STATS','QUOTE','EDITORIAL_SHOWCASE','COLLECTION_GRID','IMAGE_TEXT_SPLIT','FEATURE_CARDS','TRUST_STRIP','OUTCOME_METRICS','PROCESS_TIMELINE','BEFORE_AFTER','FILTERABLE_PROJECT_GRID','PROJECT_EXPLORER','BENTO_SNAPSHOT','CASE_STORY','SERVICE_PACKAGES','MEDIA_MOSAIC','AVAILABILITY_CTA','TESTIMONIAL_CAROUSEL','PROJECT_GRID','JOURNAL_FEED','BRAND_GRID','SKILLS_TOOLS','CREATIVE_TOOL_CATALOG','CREATIVE_TOOL_CARD','CREATIVE_TOOL_CTA','SOCIAL_LINKS','CV_DOWNLOAD','CONTACT','FAQ','SPACER','DIVIDER','LOTTIE','EMBED','WEBSITE_EMBED','CUSTOM_CODE'] as const;
+export const PAGE_STUDIO_WIDGETS=['SECTION','COLUMNS','NAVIGATION','HERO','HEADING','TEXT','RICH_TEXT','BUTTON','IMAGE','GALLERY','VIDEO','CTA','STATS','QUOTE','EDITORIAL_SHOWCASE','COLLECTION_GRID','IMAGE_TEXT_SPLIT','FEATURE_CARDS','TRUST_STRIP','OUTCOME_METRICS','PROCESS_TIMELINE','BEFORE_AFTER','FILTERABLE_PROJECT_GRID','PROJECT_EXPLORER','BENTO_SNAPSHOT','CASE_STORY','SERVICE_PACKAGES','MEDIA_MOSAIC','AVAILABILITY_CTA','TESTIMONIAL_CAROUSEL','PROJECT_GRID','JOURNAL_FEED','BRAND_GRID','SKILLS_TOOLS','CREATIVE_TOOL_CATALOG','CREATIVE_TOOL_CARD','CREATIVE_TOOL_CTA','SOCIAL_LINKS','CV_DOWNLOAD','CONTACT','FAQ','SPACER','DIVIDER','LOTTIE','EMBED','WEBSITE_EMBED','CUSTOM_CODE','STACKED_SLIDER','FEATURED_PROJECT_SLIDER','JOURNAL_CAROUSEL','FLOATING_CARDS','CORE_SKILLS','SOFTWARE_TOOLS','TRUST_SECTION','ANIMATED_RIBBON','TYPEWRITER_HEADING','SERVICE_CARDS','BRAND_MARQUEE','INTERACTIVE_HERO','FLOATING_MOCKUP','CONTACT_FORM','ANIMATED_COUNTER'] as const;
 export type PageStudioWidgetType=typeof PAGE_STUDIO_WIDGETS[number];
 
 const widgetGroups:Record<string,readonly PageStudioWidgetType[]>={
-  LAYOUT:['SECTION','COLUMNS','NAVIGATION','SPACER','DIVIDER'],CONTENT:['HERO','HEADING','TEXT','RICH_TEXT','STATS','QUOTE','OUTCOME_METRICS','PROCESS_TIMELINE','CASE_STORY'],CONVERSION:['BUTTON','CTA','COLLECTION_GRID','FEATURE_CARDS','SERVICE_PACKAGES','AVAILABILITY_CTA','CREATIVE_TOOL_CTA','CONTACT','FAQ'],MEDIA:['IMAGE','GALLERY','VIDEO','BEFORE_AFTER','MEDIA_MOSAIC'],EDITORIAL:['EDITORIAL_SHOWCASE','IMAGE_TEXT_SPLIT','BENTO_SNAPSHOT'],DYNAMIC:['TRUST_STRIP','FILTERABLE_PROJECT_GRID','PROJECT_EXPLORER','TESTIMONIAL_CAROUSEL','PROJECT_GRID','JOURNAL_FEED','BRAND_GRID','SKILLS_TOOLS','CREATIVE_TOOL_CATALOG','CREATIVE_TOOL_CARD','SOCIAL_LINKS','CV_DOWNLOAD'],MOTION:['LOTTIE'],EMBED:['EMBED','WEBSITE_EMBED'],ADVANCED:['CUSTOM_CODE']
+  LAYOUT:['SECTION','COLUMNS','NAVIGATION','SPACER','DIVIDER'],CONTENT:['HERO','HEADING','TEXT','RICH_TEXT','STATS','QUOTE','OUTCOME_METRICS','PROCESS_TIMELINE','CASE_STORY','TYPEWRITER_HEADING','SERVICE_CARDS','TRUST_SECTION','CONTACT_FORM','ANIMATED_COUNTER'],CONVERSION:['BUTTON','CTA','COLLECTION_GRID','FEATURE_CARDS','SERVICE_PACKAGES','AVAILABILITY_CTA','CREATIVE_TOOL_CTA','CONTACT','FAQ','INTERACTIVE_HERO'],MEDIA:['IMAGE','GALLERY','VIDEO','BEFORE_AFTER','MEDIA_MOSAIC','FLOATING_CARDS','FLOATING_MOCKUP'],EDITORIAL:['EDITORIAL_SHOWCASE','IMAGE_TEXT_SPLIT','BENTO_SNAPSHOT'],DYNAMIC:['TRUST_STRIP','FILTERABLE_PROJECT_GRID','PROJECT_EXPLORER','TESTIMONIAL_CAROUSEL','PROJECT_GRID','JOURNAL_FEED','BRAND_GRID','SKILLS_TOOLS','CREATIVE_TOOL_CATALOG','CREATIVE_TOOL_CARD','SOCIAL_LINKS','CV_DOWNLOAD','STACKED_SLIDER','FEATURED_PROJECT_SLIDER','JOURNAL_CAROUSEL','CORE_SKILLS','SOFTWARE_TOOLS','BRAND_MARQUEE'],MOTION:['LOTTIE','ANIMATED_RIBBON'],EMBED:['EMBED','WEBSITE_EMBED'],ADVANCED:['CUSTOM_CODE']
 };
 const widgetLabels:Partial<Record<PageStudioWidgetType,string>>={RICH_TEXT:'Rich text',EDITORIAL_SHOWCASE:'Editorial showcase',COLLECTION_GRID:'Collection grid',IMAGE_TEXT_SPLIT:'Image + text split',FEATURE_CARDS:'Feature cards',TRUST_STRIP:'Trust strip',OUTCOME_METRICS:'Outcome metrics',PROCESS_TIMELINE:'Process timeline',BEFORE_AFTER:'Before / after',FILTERABLE_PROJECT_GRID:'Filterable projects',PROJECT_EXPLORER:'Project explorer',BENTO_SNAPSHOT:'Bento snapshot',CASE_STORY:'Case story',SERVICE_PACKAGES:'Service packages',MEDIA_MOSAIC:'Media mosaic',AVAILABILITY_CTA:'Availability CTA',TESTIMONIAL_CAROUSEL:'Testimonial carousel',PROJECT_GRID:'Project grid',JOURNAL_FEED:'Journal feed',BRAND_GRID:'Brand grid',SKILLS_TOOLS:'Skills & tools',CREATIVE_TOOL_CATALOG:'Creative Tool catalog',CREATIVE_TOOL_CARD:'Creative Tool card',CREATIVE_TOOL_CTA:'Creative Tool CTA',SOCIAL_LINKS:'Social links',CV_DOWNLOAD:'CV download',WEBSITE_EMBED:'Website embed',CUSTOM_CODE:'HTML / CSS / JS'};
 const widgetDescriptions:Partial<Record<PageStudioWidgetType,string>>={SECTION:'A themed container for nested widgets.',COLUMNS:'Responsive nested columns, up to six.',HERO:'Large page introduction and CTA.',HEADING:'Semantic H1-H6 title and eyebrow.',TEXT:'Responsive paragraph or short body copy.',RICH_TEXT:'Readable long-form copy.',BUTTON:'Standalone configurable action button.',IMAGE:'Media Library or external CDN image.',GALLERY:'Multiple images in a responsive grid.',VIDEO:'Hosted video or approved embed.',CTA:'Focused conversion section.',STATS:'Metrics and proof points.',OUTCOME_METRICS:'Reusable proof cards, service outcomes and measurable results.',QUOTE:'Testimonial or statement.',TRUST_STRIP:'Live CMS brand logos in a credibility rail.',PROJECT_EXPLORER:'Image-led project tabs from published work.',TESTIMONIAL_CAROUSEL:'Auto-moving cards from CMS testimonials.',PROJECT_GRID:'Live published projects.',JOURNAL_FEED:'Live published articles.',BRAND_GRID:'Live brand collection.',SKILLS_TOOLS:'Visible Skills Manager entries, kept in sync with the public site.',CREATIVE_TOOL_CATALOG:'Published Creative Lab tools resolved from canonical snapshots.',CREATIVE_TOOL_CARD:'One canonical published Creative Tool reference.',CREATIVE_TOOL_CTA:'Published Creative Tool action without duplicated copy.',SOCIAL_LINKS:'Site Settings social profiles.',CV_DOWNLOAD:'Current CMS-managed CV.',CONTACT:'Friendly inquiry prompt.',LOTTIE:'URL, pasted JSON or local JSON file.',EMBED:'Trusted iframe source.',WEBSITE_EMBED:'Approved external website iframe.',CUSTOM_CODE:'Isolated custom code with network access disabled.'};
+Object.assign(widgetLabels,{STACKED_SLIDER:'Stacked slider',FEATURED_PROJECT_SLIDER:'Featured project slider',JOURNAL_CAROUSEL:'Journal carousel',FLOATING_CARDS:'Floating cards',CORE_SKILLS:'Core skills',SOFTWARE_TOOLS:'Software & tools',TRUST_SECTION:'Trust section',ANIMATED_RIBBON:'Animated ribbon',TYPEWRITER_HEADING:'Typewriter heading',SERVICE_CARDS:'Service cards',BRAND_MARQUEE:'Brand marquee',INTERACTIVE_HERO:'Interactive hero',FLOATING_MOCKUP:'Floating mockup',CONTACT_FORM:'Contact form',ANIMATED_COUNTER:'Animated counter'});
+Object.assign(widgetDescriptions,{STACKED_SLIDER:'Stacked cards sourced from published projects.',FEATURED_PROJECT_SLIDER:'Auto-advancing featured work sourced from published projects.',JOURNAL_CAROUSEL:'Scrollable published journal cards with optional autoplay.',FLOATING_CARDS:'Editable image cards arranged as a floating composition.',CORE_SKILLS:'Visible core skills from the shared Skills Manager.',SOFTWARE_TOOLS:'Visible software and production tools from Skills Manager.',TRUST_SECTION:'Editable image-and-copy credibility section.',ANIMATED_RIBBON:'Looping text ribbon with speed and direction controls.',TYPEWRITER_HEADING:'Accessible animated heading with editable phrases.',SERVICE_CARDS:'Editable cards for services and outcomes.',BRAND_MARQUEE:'Live CMS brand logos in a moving rail.',INTERACTIVE_HERO:'Large responsive introduction with pointer-aware presentation.',FLOATING_MOCKUP:'Editable image-and-copy mockup composition.',CONTACT_FORM:'Dedicated inquiry section connected to the site contact flow.',ANIMATED_COUNTER:'Editable proof metrics with count-up presentation.'});
 widgetLabels.NAVIGATION='Menu set';
 widgetDescriptions.NAVIGATION='A named reusable Menu Manager set.';
 export const PAGE_STUDIO_WIDGET_REGISTRY=PAGE_STUDIO_WIDGETS.map(type=>({type,version:PAGE_STUDIO_WIDGET_VERSION,group:Object.entries(widgetGroups).find(([,types])=>types.includes(type))?.[0]||'CONTENT',label:widgetLabels[type]||type.toLowerCase().split('_').map(word=>word[0].toUpperCase()+word.slice(1)).join(' '),description:widgetDescriptions[type]||'Reusable responsive portfolio component.'}));
@@ -23,6 +25,16 @@ export function publicPageStudioSkills(value:unknown){
   return value.flatMap(item=>{const parsed=publicSkillSchema.safeParse(item);return parsed.success&&parsed.data.visible?[parsed.data]:[]}).sort((a,b)=>a.sortOrder-b.sortOrder||a.name.localeCompare(b.name)).slice(0,100);
 }
 
+const shortText=z.string().trim().max(180),bodyText=z.string().trim().max(1200),linkText=z.string().trim().max(1000).refine(value=>!value||value.startsWith('/')||value.startsWith('#')||/^https?:\/\//i.test(value),'Use a same-site path, section anchor or HTTP(S) URL.');
+const projectSliderData=z.object({eyebrow:z.string().trim().max(80),heading:shortText,limit:z.number().int().min(1).max(8),auto:z.enum(['true','false']),interval:z.number().min(4).max(30),layout:z.enum(['TABS','STACKED'])}).strict();
+const journalCarouselData=z.object({heading:shortText,limit:z.number().int().min(1).max(12),layout:z.literal('CAROUSEL'),auto:z.enum(['true','false']),interval:z.number().min(4).max(30)}).strict();
+const imageItems=z.array(z.object({url:linkText,alt:z.string().trim().max(240),caption:z.string().trim().max(300).optional()}).strip()).max(20);
+const skillsData=z.object({mode:z.enum(['BOTH','CORE','TOOLS']),eyebrow:z.string().trim().max(80),heading:shortText,text:z.string().trim().max(500),limit:z.number().int().min(1).max(40),columns:z.number().int().min(2).max(4),featuredOnly:z.boolean(),showDescription:z.boolean(),showLevel:z.boolean()}).strict();
+const imageTextData=z.object({eyebrow:z.string().trim().max(80),heading:shortText,text:bodyText,image:linkText,imageAlt:z.string().trim().max(240),label:z.string().trim().max(80),url:linkText,imageSide:z.enum(['LEFT','RIGHT'])}).strict();
+const featureCardData=z.object({eyebrow:z.string().trim().max(80),heading:shortText,columns:z.number().int().min(2).max(4),items:z.array(z.object({title:shortText,text:z.string().trim().max(500),url:linkText}).strip()).min(1).max(12)}).strict();
+const heroData=z.object({eyebrow:z.string().trim().max(80),heading:shortText,text:bodyText,ctaLabel:z.string().trim().max(80),ctaUrl:linkText,image:linkText,imageAlt:z.string().trim().max(240)}).strict();
+const counterData=z.object({items:z.array(z.object({label:z.string().trim().max(80),value:z.string().trim().max(40)}).strip()).min(1).max(12)}).strict();
+
 const typedBlockData:Partial<Record<PageStudioWidgetType,z.ZodTypeAny>>={
   NAVIGATION:navigationBlockData,
   SKILLS_TOOLS:z.object({mode:z.enum(['BOTH','CORE','TOOLS']),eyebrow:z.string().trim().max(80),heading:z.string().trim().max(180),text:z.string().trim().max(500),limit:z.number().int().min(1).max(40),columns:z.number().int().min(2).max(4),featuredOnly:z.boolean(),showDescription:z.boolean(),showLevel:z.boolean()}).strict(),
@@ -32,6 +44,23 @@ const typedBlockData:Partial<Record<PageStudioWidgetType,z.ZodTypeAny>>={
   CREATIVE_TOOL_CARD:z.object({canonicalId:creativeToolReference,layout:z.enum(['CARD','COMPACT','FEATURED']),showDescription:z.boolean(),showStatus:z.boolean()}).strict(),
   CREATIVE_TOOL_CTA:z.object({canonicalId:creativeToolReference,action:z.enum(['PRIMARY','SECONDARY','DETAILS']),layout:z.enum(['INLINE','PANEL']),showStatus:z.boolean()}).strict()
 };
+Object.assign(typedBlockData,{
+  STACKED_SLIDER:projectSliderData.extend({layout:z.literal('STACKED')}).strict(),
+  FEATURED_PROJECT_SLIDER:projectSliderData.extend({layout:z.literal('TABS')}).strict(),
+  JOURNAL_CAROUSEL:journalCarouselData,
+  FLOATING_CARDS:z.object({items:imageItems}).strict(),
+  CORE_SKILLS:skillsData.extend({mode:z.literal('CORE')}).strict(),
+  SOFTWARE_TOOLS:skillsData.extend({mode:z.literal('TOOLS')}).strict(),
+  TRUST_SECTION:imageTextData.extend({points:z.string().max(500).optional()}),
+  ANIMATED_RIBBON:z.object({text:z.string().trim().min(1).max(500),speed:z.number().min(8).max(120),direction:z.enum(['LEFT','RIGHT'])}).strict(),
+  TYPEWRITER_HEADING:z.object({eyebrow:z.string().trim().max(80),heading:shortText,text:z.string().trim().min(1).max(500),speed:z.number().int().min(20).max(500)}).strict(),
+  SERVICE_CARDS:featureCardData,
+  BRAND_MARQUEE:z.object({heading:shortText,mode:z.literal('MARQUEE'),speed:z.number().min(8).max(120),grayscale:z.enum(['true','false'])}).strict(),
+  INTERACTIVE_HERO:heroData,
+  FLOATING_MOCKUP:imageTextData,
+  CONTACT_FORM:z.object({heading:shortText,text:bodyText}).strict(),
+  ANIMATED_COUNTER:counterData
+} satisfies Partial<Record<PageStudioWidgetType,z.ZodTypeAny>>);
 export type StudioBlock={id:string;type:PageStudioWidgetType;widgetVersion:number;enabled:boolean;data:Record<string,unknown>;style:Record<string,unknown>;responsive:Record<string,unknown>;motion:Record<string,unknown>;children:StudioBlock[];globalBlockId?:string|null;globalVersion?:number|null};
 
 export const studioBlockSchema:z.ZodType<StudioBlock>=z.lazy(()=>z.object({
@@ -119,6 +148,21 @@ export function defaultBlock(type:PageStudioWidgetType,id:string):StudioBlock{
   content.DIVIDER={style:'SOLID',width:100};
   content.LOTTIE={...content.LOTTIE,animationData:null};
   content.CUSTOM_CODE={...content.CUSTOM_CODE,html:'<div class="custom-card"><h2>Custom block</h2><p>Add isolated HTML, CSS and JavaScript.</p></div>',js:''};
+  content.STACKED_SLIDER={eyebrow:'SELECTED WORK',heading:'Explore the work.',limit:5,auto:'false',interval:6,layout:'STACKED'};
+  content.FEATURED_PROJECT_SLIDER={eyebrow:'FEATURED WORK',heading:'Selected projects.',limit:5,auto:'true',interval:6,layout:'TABS'};
+  content.JOURNAL_CAROUSEL={heading:'Latest journal',limit:6,layout:'CAROUSEL',auto:'true',interval:7};
+  content.FLOATING_CARDS={items:[{url:'',alt:'Primary floating card',caption:''},{url:'',alt:'Secondary floating card',caption:''},{url:'',alt:'Supporting floating card',caption:''}]};
+  content.CORE_SKILLS={mode:'CORE',eyebrow:'CORE SKILLS',heading:'Capabilities behind the work.',text:'Core strengths managed from the shared Skills Manager.',limit:12,columns:3,featuredOnly:false,showDescription:true,showLevel:true};
+  content.SOFTWARE_TOOLS={mode:'TOOLS',eyebrow:'SOFTWARE & TOOLS',heading:'A practical production toolkit.',text:'Visible software and tools managed from the shared Skills Manager.',limit:12,columns:3,featuredOnly:false,showDescription:true,showLevel:true};
+  content.TRUST_SECTION={eyebrow:'WHY WORK WITH ME',heading:'A clear process from brief to handoff.',text:'Use a focused visual and supporting copy to explain what clients can expect.',image:'',imageAlt:'',label:'VIEW SELECTED WORK',url:'/work.html',imageSide:'LEFT'};
+  content.ANIMATED_RIBBON={text:'Branding | Design | Motion',speed:24,direction:'LEFT'};
+  content.TYPEWRITER_HEADING={eyebrow:'CREATIVE PRACTICE',heading:'I create',text:'Brand systems | Digital experiences | Product stories',speed:80};
+  content.SERVICE_CARDS={eyebrow:'SERVICES',heading:'Ways I can help.',columns:3,items:[{title:'E-commerce creative',text:'Product images, storefronts and A+ content systems.',url:'/services.html'},{title:'Brand systems',text:'Identity, campaign and launch-ready visual direction.',url:'/services.html'},{title:'Digital design',text:'Landing pages, interfaces and connected experiences.',url:'/services.html'}]};
+  content.BRAND_MARQUEE={heading:'Selected clients and collaborators',mode:'MARQUEE',speed:28,grayscale:'true'};
+  content.INTERACTIVE_HERO={eyebrow:'CREATIVE PORTFOLIO',heading:'Design built to hold attention.',text:'Introduce the page with a responsive visual, clear message and focused action.',ctaLabel:'VIEW SELECTED WORK',ctaUrl:'/work.html',image:'',imageAlt:''};
+  content.FLOATING_MOCKUP={eyebrow:'FEATURED EXPERIENCE',heading:'Show the work in context.',text:'Add a selected mockup and a short explanation of the project outcome.',image:'',imageAlt:'Selected project mockup',label:'EXPLORE PROJECTS',url:'/work.html',imageSide:'RIGHT'};
+  content.CONTACT_FORM={heading:'Have a question or project in mind?',text:'Share the essentials. A short message is enough.'};
+  content.ANIMATED_COUNTER={items:[{label:'PROJECTS',value:'12+'},{label:'DISCIPLINES',value:'4'},{label:'CONNECTED PROCESS',value:'1'}]};
   return {id,type,widgetVersion:PAGE_STUDIO_WIDGET_VERSION,enabled:true,data:content[type],style:{theme:'DEFAULT',align:'LEFT',padding:'MEDIUM',marginTop:0,marginBottom:0,paddingX:0,paddingY:0,borderWidth:0,borderRadius:0,borderColor:'',backgroundColor:'',textColor:'',customClass:'',customCss:''},responsive:{hideDesktop:false,hideTablet:false,hideMobile:false},motion:{enabled:false},children:[]};
 }
 
@@ -179,6 +223,16 @@ function migrateBlockValue(value:unknown):unknown{
   const block=value as Record<string,unknown>,sourceData=block.data&&typeof block.data==='object'&&!Array.isArray(block.data)?block.data as Record<string,unknown>:{},data={...sourceData};
   if(block.type==='PROJECT_EXPLORER'&&!data.layout)data.layout='TABS';
   if(block.type==='JOURNAL_FEED'&&!data.layout)data.layout='GRID';
+  if(typeof block.type==='string'&&(PAGE_STUDIO_WIDGETS as readonly string[]).includes(block.type)){
+    const type=block.type as PageStudioWidgetType;
+    if(['STACKED_SLIDER','FEATURED_PROJECT_SLIDER','JOURNAL_CAROUSEL','FLOATING_CARDS','CORE_SKILLS','SOFTWARE_TOOLS','TRUST_SECTION','ANIMATED_RIBBON','TYPEWRITER_HEADING','SERVICE_CARDS','BRAND_MARQUEE','INTERACTIVE_HERO','FLOATING_MOCKUP','CONTACT_FORM','ANIMATED_COUNTER'].includes(type))Object.assign(data,{...defaultBlock(type,`migration-${type.toLowerCase()}`).data,...sourceData});
+  }
+  if(block.type==='STACKED_SLIDER')data.layout='STACKED';
+  if(block.type==='FEATURED_PROJECT_SLIDER')data.layout='TABS';
+  if(block.type==='JOURNAL_CAROUSEL')data.layout='CAROUSEL';
+  if(block.type==='CORE_SKILLS')data.mode='CORE';
+  if(block.type==='SOFTWARE_TOOLS')data.mode='TOOLS';
+  if(block.type==='BRAND_MARQUEE')data.mode='MARQUEE';
   return {...block,widgetVersion:Number(block.widgetVersion)||PAGE_STUDIO_WIDGET_VERSION,data,style:block.style&&typeof block.style==='object'&&!Array.isArray(block.style)?block.style:{},responsive:block.responsive&&typeof block.responsive==='object'&&!Array.isArray(block.responsive)?block.responsive:{},motion:block.motion&&typeof block.motion==='object'&&!Array.isArray(block.motion)?block.motion:{},children:Array.isArray(block.children)?block.children.map(migrateBlockValue):[]};
 }
 export function migrateStudioBlocks(value:unknown){return studioBlocksSchema.parse(Array.isArray(value)?value.map(migrateBlockValue):value)}
