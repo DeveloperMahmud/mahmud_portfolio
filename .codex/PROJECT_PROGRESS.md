@@ -2,7 +2,7 @@
 
 ## Page Studio new-page dialog — VERIFIED locally
 
-Fixed the Close and Cancel buttons submitting the required-field form. Creation still validates and generates the slug. Focused Chrome tests passed at desktop, tablet and mobile with fixture API responses. No live records changed. Next deploy if authorized and verify the live editor.
+Fixed the Close and Cancel buttons submitting the required-field form. Creation still validates and generates the slug. Focused Chrome tests passed at desktop, tablet and mobile with fixture API responses. Main f7e317c reached Vercel success; live HTML/JS returned 200 and contained the fix. No live records changed. Authenticated browser interaction remains unverified.
 
 <a id="roadmap-01"></a>
 

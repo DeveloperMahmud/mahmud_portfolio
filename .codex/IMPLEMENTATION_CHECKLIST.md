@@ -3,7 +3,7 @@
 ## Page Studio new-page dialog — VERIFIED locally
 
 - Close and Cancel bypass form validation. Create Page retains required title and slug validation.
-- Chrome fixture checks passed at 1440, 820 and 390px for close, cancel, Escape and draft creation. Desktop and mobile dialog screenshots reviewed. Live deployment remains unverified.
+- Chrome fixture checks passed at 1440, 820 and 390px for close, cancel, Escape and draft creation. Desktop and mobile dialog screenshots reviewed. Main f7e317c deployed with Vercel success and live HTML/JS returned 200 with the fix. Authenticated live interaction remains unverified.
 
 ## Authenticated CMS audit COMPLETED locally on 4f9308a
 

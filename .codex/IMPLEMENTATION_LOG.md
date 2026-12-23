@@ -2,7 +2,7 @@
 
 ## Page Studio new-page dialog — VERIFIED locally
 
-Updated the modal controls and focus handling in portfolio/page-studio.html and .js. Added three Chrome fixture tests in tests/studio-widget-audit.spec.mjs and updated CHANGELOG.md. The focused Playwright run, node --check and git diff --check passed. Desktop and mobile screenshots were reviewed in test-results/new-page-dialog. The temporary loopback server stopped automatically. No live CMS writes or deployment were performed. Next deploy if authorized and verify the live editor.
+Updated the modal controls and focus handling in portfolio/page-studio.html and .js. Added three Chrome fixture tests in tests/studio-widget-audit.spec.mjs and updated CHANGELOG.md. The focused Playwright run, node --check and git diff --check passed. Desktop and mobile screenshots were reviewed in test-results/new-page-dialog. The temporary loopback server stopped automatically. Main f7e317c was pushed, Vercel reported success and live HTML/JS returned 200 with the fix. Browser access was unavailable for authenticated live interaction; no live CMS records were changed.
 
 ## Authenticated CMS audit COMPLETED locally on 4f9308a
 

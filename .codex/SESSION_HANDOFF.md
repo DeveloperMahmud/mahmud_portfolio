@@ -2,7 +2,7 @@
 
 ## Page Studio new-page dialog — VERIFIED locally
 
-Changed portfolio/page-studio.html and .js, tests/studio-widget-audit.spec.mjs and CHANGELOG.md. The Close and Cancel controls are non-submit buttons and close directly. Three Chrome fixture tests passed at 1440/820/390px, covering empty and invalid fields, Escape and successful draft creation. Node syntax and git diff checks passed. Desktop and mobile screenshots are under test-results/new-page-dialog. Loopback http://127.0.0.1:8821/page-studio.html stopped automatically. Live behavior and persistence were not tested. Next action is to deploy only with current authorization, then check the live dialog.
+Changed portfolio/page-studio.html and .js, tests/studio-widget-audit.spec.mjs and CHANGELOG.md. The Close and Cancel controls are non-submit buttons and close directly. Three Chrome fixture tests passed at 1440/820/390px, covering empty and invalid fields, Escape and successful draft creation. Node syntax and git diff checks passed. Desktop and mobile screenshots are under test-results/new-page-dialog. Loopback http://127.0.0.1:8821/page-studio.html stopped automatically. Main f7e317c was pushed, Vercel reported success, and live HTML/JS returned 200 with the fix. In-app browser access was unavailable, so authenticated live clicking and persistence remain unverified. Next optional check is to click Close in the signed-in live editor.
 
 ## Authenticated CMS audit COMPLETED locally on 4f9308a
 
