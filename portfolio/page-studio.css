@@ -77,3 +77,20 @@
   .widget-tools .studio-search input{font-size:16px}
   #inspectorForm{scroll-margin-top:60px}
 }
+.widget-drag-hint{margin:12px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.widget-entry .widget-card .widget-drag-handle{display:inline-flex;grid-column:1/-1;align-items:center;justify-self:start;min-height:30px;padding:4px 9px;border:1px solid var(--line);border-radius:5px;color:var(--muted);font-size:10px;letter-spacing:.08em;white-space:nowrap;touch-action:none;cursor:grab}
+.studio-widget-dragging,.studio-widget-dragging *{cursor:grabbing!important;user-select:none!important}
+.widget-drag-ghost{position:fixed;z-index:200;pointer-events:none;padding:10px 14px;border:1px solid var(--lime);border-radius:8px;background:#151c0d;color:var(--lime);font:600 13px "Space Grotesk",sans-serif;box-shadow:0 8px 25px #0008}
+.preflight-dialog{max-height:min(85vh,720px);overflow:auto;padding:20px}
+.preflight-dialog header,.preflight-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.preflight-dialog h2{margin:4px 0;font:600 26px "Space Grotesk",sans-serif}
+.preflight-dialog p{color:var(--muted);font-size:14px;line-height:1.5}
+#preflightIssues{display:grid;gap:8px;margin:16px 0}
+.preflight-issue{display:grid;gap:5px;width:100%;padding:12px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:400 14px/1.45 "DM Sans",sans-serif;cursor:pointer}
+.preflight-issue:hover,.preflight-issue:focus-visible{border-color:var(--lime)}
+.preflight-issue small{color:var(--lime);font-weight:700;letter-spacing:.06em}
+.preflight-issue[data-severity=ERROR] small{color:var(--danger)}
+@media(max-width:820px){
+  .studio-widget-dragging .studio-canvas-area{position:fixed;inset:12vh 0 4vh auto;width:54%;z-index:50;padding:6px;border:1px solid var(--lime);box-shadow:0 8px 40px #000b}
+  .studio-widget-dragging .canvas-viewport{width:100%!important;transition:none}
+}

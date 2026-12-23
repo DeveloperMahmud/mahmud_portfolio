@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/page-studio.css?v=20261226-individual">
+  <link rel="stylesheet" href="/page-studio.css?v=20261227-canvas">
   <link rel="stylesheet" href="/admin-ui-polish.css?v=20261014-3">
 </head>
 <body>
@@ -16,7 +16,7 @@
     <a class="studio-brand" href="/admin.html"><span>MH</span><strong>PAGE STUDIO<small>VISUAL CMS BUILDER</small></strong></a>
     <div class="studio-page-title"><strong id="studioCurrentTitle">No page selected</strong><span id="studioSaveState">LOADING…</span></div>
     <div class="studio-devices" role="group" aria-label="Preview device"><button data-device="desktop" class="active" title="Desktop">DESKTOP</button><button data-device="tablet" title="Tablet">TABLET</button><button data-device="mobile" title="Mobile">MOBILE</button></div>
-    <div class="studio-actions"><button id="toggleStudioNavigator" aria-pressed="false">NAVIGATOR</button><a class="studio-back" href="/admin.html#admin-dashboard">&larr; BACK TO CMS</a><button id="studioUndo" title="Undo" disabled>↶</button><button id="studioRedo" title="Redo" disabled>↷</button><button id="studioSave">SAVE DRAFT</button><button id="studioWordpress" title="Download a portable WordPress handoff JSON">WORDPRESS EXPORT</button><button type="button" onclick="window.open('/widget-qa.html','_blank','noopener')" title="Open every widget in the production renderer">QA LAB ↗</button><button id="studioPreview">PREVIEW ↗</button><button id="studioUnpublish" class="danger hidden">UNPUBLISH</button><button id="studioPublish" class="primary">PUBLISH</button></div>
+    <div class="studio-actions"><button id="toggleStudioNavigator" aria-pressed="false">NAVIGATOR</button><a class="studio-back" href="/admin.html#admin-dashboard">&larr; BACK TO CMS</a><button id="studioUndo" title="Undo" disabled>↶</button><button id="studioRedo" title="Redo" disabled>↷</button><button id="studioSave">SAVE DRAFT</button><button id="studioWordpress" title="Download a portable WordPress handoff JSON">WORDPRESS EXPORT</button><button type="button" onclick="window.open('/widget-qa.html','_blank','noopener')" title="Open every widget in the production renderer">QA LAB ↗</button><button id="studioPreview">PREVIEW ↗</button><button id="studioCheck" type="button">CHECK PAGE</button><button id="studioUnpublish" class="danger hidden">UNPUBLISH</button><button id="studioPublish" class="primary">PUBLISH</button></div>
   </header>
   <div id="studioDisabled" class="studio-disabled hidden"></div>
   <main class="studio-shell">
@@ -36,6 +36,7 @@
           <label class="widget-placement">Insert<select id="widgetPlacement" aria-label="Insert position"></select></label>
           <div class="widget-feedback" role="status" id="widgetFeedback"></div>
         </div>
+        <p class="widget-drag-hint">Drag a widget into the canvas, or select it to insert at the position above.</p>
         <div id="widgetLibrary" class="widget-library"></div>
       </section>
       <section data-studio-panel="pages" class="hidden"><div class="panel-head"><div><span>CONTENT</span><h2>Pages</h2></div><button id="newPage" class="icon-button">＋</button></div><div id="pageList" class="studio-list"></div></section>
@@ -52,6 +53,7 @@
     </aside>
   </main>
   <aside id="studioNavigator" class="studio-navigator" hidden aria-label="Page layers"><header><div><span>LAYERS</span><strong>Page navigator</strong></div><button id="closeStudioNavigator" type="button" aria-label="Close navigator">&times;</button></header><div id="studioNavigatorList"></div><p>Click a widget to select it and focus the canvas.</p></aside>
+  <dialog id="preflightDialog" class="studio-dialog preflight-dialog" aria-labelledby="preflightTitle"><header><div><span>PAGE REVIEW</span><h2 id="preflightTitle">Check page</h2></div><button id="closePreflight" type="button" aria-label="Close review">×</button></header><p id="preflightSummary" role="status"></p><div id="preflightIssues"></div><footer><button id="dismissPreflight" type="button">CLOSE</button><button id="publishReviewed" type="button" class="primary" hidden>PUBLISH PAGE</button></footer></dialog>
   <dialog id="kitDialog" aria-labelledby="kitTitle">
     <header><div><small>PAGE STUDIO / QUICK START</small><h2 id="kitTitle">Section kits</h2></div><form method="dialog"><button aria-label="Close kits">✕</button></form></header>
     <p id="kitTarget"></p>
@@ -60,6 +62,6 @@
   <div id="studioToast" class="studio-toast" role="status"></div>
   <dialog id="newPageDialog" class="studio-dialog"><form method="dialog" id="newPageForm"><header><div><span>NEW CUSTOM PAGE</span><h2>Start with structure.</h2></div><button value="cancel" aria-label="Close">×</button></header><label>PAGE TITLE<input id="newPageTitle" required maxlength="160"></label><label>SLUG<input id="newPageSlug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"></label><label>STARTING TEMPLATE<select id="newPageTemplate"></select></label><footer><button value="cancel">CANCEL</button><button id="createPage" value="default" class="primary">CREATE PAGE</button></footer></form></dialog>
   <dialog id="mediaPickerDialog" class="studio-dialog media-picker"><div class="media-picker-shell"><header><div><span>EXISTING ASSETS</span><h2>Choose media.</h2></div><button id="closeMediaPicker" type="button" aria-label="Close">×</button></header><label>SEARCH MEDIA<input id="mediaPickerSearch" placeholder="Filename, title or alt text"></label><div id="mediaPickerGrid" class="media-picker-grid"></div><footer><small>Selecting an existing asset performs zero Blob writes.</small><button id="cancelMediaPicker" type="button">CANCEL</button></footer></div></dialog>
-  <script src="/page-studio.js?draft=6&menus=1&v=20261226-individual" defer></script>
+  <script src="/page-studio.js?draft=6&menus=1&v=20261227-canvas" defer></script>
 </body>
 </html>

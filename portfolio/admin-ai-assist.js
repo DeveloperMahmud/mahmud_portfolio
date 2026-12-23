@@ -22,11 +22,11 @@
     const state=panel.querySelector('[data-ai-state]'),message=panel.querySelector('.cms-ai-message'),review=panel.querySelector('.cms-ai-review'),result=panel.querySelector('[data-ai-result]');
     let checked=false;
     const syncRole=()=>{
-      const allowed=['ADMIN','EDITOR','WRITER'].includes(String(document.body.dataset.cmsRole||''));
+      const allowed=document.body.classList.contains('cms-workspace-active')&&['ADMIN','EDITOR','WRITER'].includes(String(document.body.dataset.cmsRole||''));
       panel.hidden=!allowed;
       if(allowed&&!checked){checked=true;api('/status').then(data=>{state.textContent=data.configured?'READY':'NOT CONFIGURED';panel.dataset.configured=String(data.configured)}).catch(()=>{state.textContent='UNAVAILABLE'})}
     };
-    new MutationObserver(syncRole).observe(document.body,{attributes:true,attributeFilter:['data-cms-role']});syncRole();
+    new MutationObserver(syncRole).observe(document.body,{attributes:true,attributeFilter:['data-cms-role','class']});syncRole();
     panel.querySelector('[data-ai-generate]').onclick=async()=>{
       const button=panel.querySelector('[data-ai-generate]'),sourceId=panel.querySelector('[data-ai-source]').value,source=document.getElementById(sourceId),consent=panel.querySelector('[data-ai-consent]');
       if(!consent.checked)return message.textContent='Confirm the privacy disclosure first.';

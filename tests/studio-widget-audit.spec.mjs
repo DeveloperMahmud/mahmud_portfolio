@@ -228,6 +228,116 @@ async function openPicker(page,editable=true){
   await expect(page.locator('#widgetLibrary .widget-card')).toHaveCount(registeredWidgets.length);
   await expect(page.locator('#studioDisabled')).toBeHidden();
 }
+async function dragCanvasWidget(page,type,zone){
+  const card=page.locator('[data-widget-type="'+type+'"]');
+  await card.scrollIntoViewIfNeeded();
+  const from=await card.boundingBox(),to=await zone.boundingBox();
+  expect(from).toBeTruthy();expect(to).toBeTruthy();
+  await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+  await page.mouse.down();
+  await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:6});
+  await expect(zone).toHaveClass(/is-over/);
+  await page.mouse.up();
+}
+test('pointer drag inserts into the canvas and a nested section without duplicate clicks',async({page},info)=>{
+  await page.setViewportSize(sizes.desktop);await openPicker(page);
+  const frame=page.frameLocator('#studioCanvas');
+  await dragCanvasWidget(page,'SECTION',frame.locator('[data-drop-parent="root"]').first());
+  await page.screenshot({path:info.outputPath('desktop-canvas.png')});
+  await expect(frame.locator('#pageStudioRoot > [data-widget="SECTION"]')).toHaveCount(1);
+  const section=frame.locator('[data-widget="SECTION"]');
+  await dragCanvasWidget(page,'TEXT',section.locator('[data-drop-parent]').first());
+  await expect(section.locator('[data-widget="TEXT"]')).toHaveCount(1);
+  await expect(frame.locator('[data-widget="TEXT"]')).toHaveCount(1);
+  await page.locator('#studioUndo').click();
+  await expect(section.locator('[data-widget="TEXT"]')).toHaveCount(0);
+});
+test('every registered widget can be dragged into the canvas',async({page})=>{
+  test.setTimeout(240_000);
+  await page.setViewportSize(sizes.desktop);await openPicker(page);
+  const frame=page.frameLocator('#studioCanvas'),root=frame.locator('#pageStudioRoot');
+  for(const type of registeredWidgets){
+    await dragCanvasWidget(page,type,root.locator('[data-drop-parent="root"]').first());
+    await expect(root.locator(':scope > [data-widget="'+type+'"]').first()).toBeAttached();
+    await page.locator('#studioUndo').click();
+    await expect(root.locator(':scope > [data-widget]')).toHaveCount(0);
+  }
+});
+test('touch drag opens the canvas beside the mobile widget library',async({browser},info)=>{
+  const context=await browser.newContext({viewport:sizes.mobile,hasTouch:true,isMobile:true});
+  try{
+    const page=await context.newPage();await openPicker(page);
+    const handle=page.locator('[data-widget-type="SECTION"] .widget-drag-handle');
+    await handle.scrollIntoViewIfNeeded();const from=await handle.boundingBox();
+    const cdp=await context.newCDPSession(page);
+    const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+    const x=from.x+from.width/2,y=from.y+from.height/2;
+    await touch('touchStart',x,y);await touch('touchMove',x+12,y);
+    await expect(page.locator('body')).toHaveClass(/studio-widget-dragging/);
+    const zone=page.frameLocator('#studioCanvas').locator('[data-drop-parent="root"]').first(),to=await zone.boundingBox();
+    await touch('touchMove',to.x+to.width/2,to.y+to.height/2);
+    await expect(zone).toHaveClass(/is-over/);await page.screenshot({path:info.outputPath('mobile-drag.png')});await touch('touchEnd');
+    await expect(page.frameLocator('#studioCanvas').locator('[data-widget="SECTION"]')).toHaveCount(1);
+  }finally{await context.close()}
+});
+test('CMS does not load workspace panels before a session is ready',async({page})=>{
+  const early=[];
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path.includes('/api/admin/'))early.push(path);
+    return route.fulfill({status:path.endsWith('/auth/me')?401:200,json:{error:'Sign in required'}});
+  });
+  await page.goto('/admin.html',{waitUntil:'networkidle'});
+  await expect(page.locator('#loginPanel')).toBeVisible();
+  expect(early).toEqual([]);
+});
+test('maintenance status text fits its tile at narrow widths',async({page})=>{
+  await page.goto('/admin.html');
+  await page.setContent('<link rel="stylesheet" href="/admin-ui-polish.css"><div class="admin-page"><div id="cms"><div id="maintenanceOverview"><div class="status-grid"><div><strong>CONFIGURED</strong><span>Storage</span></div><div><strong>23</strong><span>Projects</span></div></div></div></div></div>');
+  for(const width of [1440,820,390,320]){
+    await page.setViewportSize({width,height:850});
+    const fits=await page.locator('.status-grid strong').first().evaluate(el=>({text:el.scrollWidth,box:el.clientWidth}));
+    expect(fits.text,'status label at '+width).toBeLessThanOrEqual(fits.box+1);
+  }
+});
+test('page review links issues to the affected widget and blocks publish',async({page})=>{
+  const data=pageStudioBootstrap();let saved=data.pages[0];
+  await page.route('**/api/admin/page-studio/**',route=>{
+    const request=route.request(),path=new URL(request.url()).pathname;
+    if(path.endsWith('/bootstrap'))return route.fulfill({json:data});
+    if(request.method()==='PATCH'){saved={...saved,...request.postDataJSON()};return route.fulfill({json:{page:saved}})}
+    if(path.endsWith('/preflight'))return route.fulfill({json:{issues:[{code:'MISSING_TEXT',severity:'ERROR',message:'Enter the body text.',blockId:saved.blocks[0].id}]}});
+    return route.fulfill({json:{}});
+  });
+  await page.setViewportSize(sizes.desktop);await page.goto('/page-studio.html');
+  await page.locator('[data-widget-type="TEXT"]').click();
+  await page.locator('#studioPublish').click();
+  await expect(page.locator('#preflightDialog')).toBeVisible();
+  await expect(page.locator('#publishReviewed')).toBeHidden();
+  await page.locator('[data-issue="0"]').click();
+  await expect(page.locator('#preflightDialog')).toBeHidden();
+  await expect(page.locator('[data-block-data="text"]')).toBeVisible();
+});
+test('floating cards stay within their section during viewport changes',async({page},info)=>{
+  await page.route('**/api/**',route=>route.fulfill({json:{}}));
+  await page.goto('/custom-page.html');
+  const block=baseBlock('FLOATING_CARDS',0);
+  block.data={items:['demo-listing','demo-motion','demo-pack'].map(name=>({url:'/assets/'+name+'.svg',alt:name}))};
+  await page.evaluate(block=>window.PageStudioRenderer.render({page:{blocks:[block],hideNavigation:true},editor:false}),block);
+  for(const width of [1440,820,390,320,1440]){
+    await page.setViewportSize({width,height:900});
+    const stack=page.locator('.ps-floating-cards');
+    await expect(stack).toBeVisible();
+    const bounds=await stack.boundingBox();
+    for(const card of await stack.locator('figure').all()){
+      const box=await card.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x-1);
+      expect(box.x+box.width).toBeLessThanOrEqual(bounds.x+bounds.width+1);
+    }
+    await expectNoPageOverflow(page,'floating cards '+width);
+    if([1440,390].includes(width))await stack.screenshot({path:info.outputPath('floating-'+width+'.png')});
+  }
+});
 for(const [device,viewport] of Object.entries(sizes))test('widget picker filters, pins and inserts at '+device,async({page},info)=>{
   await page.setViewportSize(viewport);
   await openPicker(page);
@@ -601,6 +711,7 @@ test('Page Studio undo keeps current server version and publish uses last saved 
       Object.assign(original,body,{updatedAt:'2026-12-16T09:00:0'+versions.length+'.000Z'});
       return route.fulfill({json:{page:original}});
     }
+    if(req.url().endsWith('/preflight'))return route.fulfill({json:{issues:[]}});
     if(req.url().endsWith('/publish')){
       versions.push(req.postDataJSON().expectedUpdatedAt);
       return route.fulfill({json:{page:{...original,status:'PUBLISHED'},url:original.path}});
@@ -616,8 +727,9 @@ test('Page Studio undo keeps current server version and publish uses last saved 
   await page.locator('#studioSave').click();
   await expect(page.locator('#studioSaveState')).toHaveText('SAVED');
   await page.locator('#studioUndo').click();
-  page.once('dialog',d=>d.accept());
   await page.locator('#studioPublish').click();
+  await expect(page.locator('#preflightDialog')).toBeVisible();
+  await page.locator('#publishReviewed').click();
   await expect(page.locator('#studioSaveState')).toHaveText('PUBLISHED');
   expect(original.blocks).toHaveLength(1);
   expect(versions).toEqual([0,1,2].map(i=>'2026-12-16T09:00:0'+i+'.000Z'));

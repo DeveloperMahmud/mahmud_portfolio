@@ -263,7 +263,7 @@
      drag=null;render();mark();
    };
    window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});
-   load(new URLSearchParams(location.search).get('menuSet')).catch(err=>notify(err.message));
+   window.whenCmsWorkspaceReady(()=>load(new URLSearchParams(location.search).get('menuSet')).catch(err=>notify(err.message)));
  }
  document.addEventListener('click',event=>{
    if(event.target.closest('[data-open-menus]'))document.querySelector('.tab[data-tab="production-navigation"]')?.click();

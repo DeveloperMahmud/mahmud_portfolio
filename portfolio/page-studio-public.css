@@ -170,4 +170,19 @@ html[data-theme-tokens=ready] .ps-section{padding-block:var(--section-spacing,96
 .ps-floating-cards:has(.ps-media:nth-child(4)) .ps-media{position:relative;inset:auto;width:100%;transform:rotate(-2deg)}
 .ps-floating-cards:has(.ps-media:nth-child(4)) .ps-media:nth-child(even){transform:rotate(2deg)}
 .ps-floating-cards:has(.ps-media:nth-child(4)) .ps-media:hover{transform:translateY(-8px)}
+
+/* Keep the entire stack inside its section at every viewport width. */
+.ps-floating-cards:not(:has(.ps-media:nth-child(4))){display:grid;place-items:center;min-height:0;padding:clamp(32px,7vw,96px) 12px;overflow:clip}
+.ps-floating-cards:not(:has(.ps-media:nth-child(4))) .ps-media{position:relative;inset:auto;grid-area:1/1;width:min(50%,430px);transform:translateX(calc((var(--ps-card-index) - 1)*30%)) rotate(calc((var(--ps-card-index) - 1)*5deg));transition:none}
+.ps-floating-cards:not(:has(.ps-media:nth-child(4))) .ps-media:is(:hover,:focus-within){z-index:5;transform:translateY(-8px)}
+.ps-floating-cards .ps-media img[src$=".svg"]{object-fit:contain;background:#111510}
+@media(max-width:700px){
+  .ps-floating-cards:not(:has(.ps-media:nth-child(4))){padding:clamp(22px,6vw,45px) 8px}
+  .ps-floating-cards:not(:has(.ps-media:nth-child(4))) .ps-media{width:62%;transform:translateX(calc((var(--ps-card-index) - 1)*22%)) rotate(calc((var(--ps-card-index) - 1)*4deg))}
+  .ps-floating-cards:not(:has(.ps-media:nth-child(4))) .ps-media figcaption{padding:8px;font-size:12px}
+}
+.ps-empty-canvas{display:grid;align-content:center;justify-items:center;min-height:240px;padding:24px;color:var(--ps-muted);text-align:center}
+.ps-editor .ps-empty-canvas .ps-dropzone{width:min(100%,460px);min-height:105px;border-radius:12px;background:rgba(198,255,76,.035)}
+.ps-empty-canvas .ps-dropzone span{display:block;font-size:11px}
+.ps-empty-canvas p{font-size:14px;line-height:1.5}
 .ps-motion:focus-within{opacity:1;transform:none;transition:none}

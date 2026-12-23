@@ -56,17 +56,28 @@ function blockTextValues(value:unknown):string[]{
   return [];
 }
 async function studioPublishIssues(input:{title?:string;seoTitle?:string|null;seoDescription?:string|null;templateKey?:string|null;blocks:StudioBlock[];homepage?:boolean}){
-  const issues:PublishIssue[]=[],blocks=allBlocks(input.blocks),add=(code:PublishIssue['code'],severity:PublishIssue['severity'],message:string,blockId?:string)=>issues.push({code,severity,message,blockId});
-  if(!blocks.length)add('EMPTY_PAGE','ERROR','Add at least one visible widget before publishing.');
-  const enabled=blocks.filter(block=>block.enabled!==false);
-  const h1Blocks=enabled.filter(block=>block.type==='HERO'||(block.type==='HEADING'&&Number(block.data.level)===1));
+  const issues:PublishIssue[]=[],add=(code:PublishIssue['code'],severity:PublishIssue['severity'],message:string,blockId?:string)=>issues.push({code,severity,message,blockId});
+  const enabled:StudioBlock[]=[];
+  const collectVisible=(items:StudioBlock[])=>items.forEach(block=>{if(block.enabled===false)return;enabled.push(block);collectVisible(block.children||[])});
+  collectVisible(input.blocks);
+  if(!enabled.length)add('EMPTY_PAGE','ERROR','Add at least one visible widget before publishing.');
+  const h1Blocks=enabled.filter(block=>['HERO','INTERACTIVE_HERO'].includes(block.type)||(block.type==='HEADING'&&Number(block.data.level)===1));
   if(!h1Blocks.length)add('MISSING_H1','WARNING','Add one clear H1 using a Hero or H1 Heading widget.');
-  if(h1Blocks.length>1)add('MULTIPLE_H1','WARNING','Use one primary H1 per page; change additional Hero or Heading widgets to lower heading levels.');
+  if(h1Blocks.length>1)h1Blocks.slice(1).forEach(block=>add('MULTIPLE_H1','WARNING','This widget creates an additional H1. Use a lower-level Heading or keep only one Hero.',block.id));
   if(enabled.length>80)add('LARGE_PAGE','WARNING','This page has more than 80 visible widgets. Review performance and split very long content when practical.');
   for(const block of enabled){
+    const hasText=(key:string)=>Boolean(String(block.data[key]||'').trim());
+    if(['HERO','INTERACTIVE_HERO'].includes(block.type)&&!hasText('heading'))add('MISSING_HEADING','ERROR','Add a heading to this hero.',block.id);
+    if(block.type==='HEADING'&&!hasText('text'))add('MISSING_HEADING','ERROR','Enter the heading text.',block.id);
+    if(['TEXT','RICH_TEXT'].includes(block.type)&&!hasText('text'))add('MISSING_TEXT','ERROR','Enter the body text for this widget.',block.id);
+    if(block.type==='FAQ'&&(!Array.isArray(block.data.items)||!block.data.items.length||block.data.items.some((item:any)=>!String(item?.question||'').trim()||!String(item?.answer||'').trim())))add('INCOMPLETE_FAQ','ERROR','Complete each question and answer, or remove empty FAQ rows.',block.id);
+    if(block.type==='IMAGE'&&!hasText('url'))add('MISSING_IMAGE','ERROR','Choose an image for this widget.',block.id);
+    if(['VIDEO','EMBED','WEBSITE_EMBED'].includes(block.type)&&!hasText('url'))add('MISSING_MEDIA_URL','ERROR','Add a media or embed URL for this widget.',block.id);
+    if(['GALLERY','FLOATING_CARDS','MEDIA_MOSAIC'].includes(block.type)&&(!Array.isArray(block.data.items)||!block.data.items.length))add('EMPTY_GALLERY','ERROR','Add at least one image to this gallery.',block.id);
     if(blockTextValues(block.data).some(value=>placeholderPattern.test(value)))add('PLACEHOLDER_CONTENT','ERROR','Replace sample or placeholder copy before publishing.',block.id);
     if(block.type==='IMAGE'&&String(block.data.url||'').trim()&&!String(block.data.alt||'').trim())add('MISSING_IMAGE_ALT','ERROR','Add alternative text to this image, or remove it if it is decorative.',block.id);
-    if(block.type==='GALLERY'&&Array.isArray(block.data.items)&&block.data.items.some((item:any)=>String(item?.url||'').trim()&&!String(item?.alt||'').trim()))add('MISSING_GALLERY_ALT','ERROR','Every meaningful gallery image needs alternative text.',block.id);
+    if(['GALLERY','FLOATING_CARDS','MEDIA_MOSAIC'].includes(block.type)&&Array.isArray(block.data.items)&&block.data.items.some((item:any)=>String(typeof item==='string'?item:item?.url||'').trim()&&!String(typeof item==='object'?item?.alt||'':'').trim()))add('MISSING_GALLERY_ALT','ERROR','Every meaningful gallery image needs alternative text.',block.id);
+    if(['HERO','INTERACTIVE_HERO','FLOATING_MOCKUP'].includes(block.type)&&hasText('image')&&!hasText('imageAlt'))add('MISSING_IMAGE_ALT','ERROR','Add alternative text to the hero or mockup image.',block.id);
     if(block.type==='BEFORE_AFTER'&&(!String(block.data.beforeImage||'').trim()||!String(block.data.afterImage||'').trim()))add('INCOMPLETE_COMPARISON','ERROR','Before / after widgets need both images before publishing.',block.id);
     if(block.type==='BEFORE_AFTER'&&(!String(block.data.beforeAlt||'').trim()||!String(block.data.afterAlt||'').trim()))add('MISSING_COMPARISON_ALT','ERROR','Add alternative text for both comparison images.',block.id);
     if(['VIDEO','EMBED','WEBSITE_EMBED'].includes(block.type)&&String(block.data.url||'').trim()&&!String(block.data.title||'').trim())add('MISSING_EMBED_TITLE','ERROR','Add an accessible title to this media or embed widget.',block.id);
@@ -144,6 +155,14 @@ async function commitPageChange(page:{id:string;updatedAt:Date;title:string}, da
   });
 }
 
+router.post('/pages/:id/preflight',async(req,res)=>{
+  const page=await db.customPage.findFirst({where:{id:req.params.id,deletedAt:null}});
+  if(!page)return res.status(404).json({error:'Page not found.'});
+  if(req.body?.expectedUpdatedAt!==page.updatedAt.toISOString())return res.status(409).json(staleStudioEdit);
+  const blocks=studioBlocksSchema.parse(page.blocks);
+  const issues=await studioPublishIssues({title:page.title,seoTitle:page.seoTitle,seoDescription:page.seoDescription,templateKey:page.templateKey,blocks});
+  res.json({issues});
+});
 router.post('/pages/:id/publish',async(req,res)=>{
   const page=await db.customPage.findFirst({where:{id:req.params.id,deletedAt:null}});
   if(!page)return res.status(404).json({error:'Page not found.'});

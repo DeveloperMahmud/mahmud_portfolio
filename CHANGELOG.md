@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## Page Studio canvas and publishing review
+
+- Added pointer and touch drag insertion into the canvas and nested sections, with visible drop positions and a mobile canvas overlay.
+- Added a clickable page review with widget-specific errors and heading warnings. Floating cards now stay inside their section as the viewport changes.
+- Deferred CMS workspace panel requests until the workspace is ready. Added browser coverage for dragging, review navigation and responsive cards.
+
 ## Individual Page Studio widgets
 
 - Added 15 independently selectable, editable and persisted widget types, bringing the registry to 62. Find them under Widgets → Site widgets. The nine section kits remain available.
