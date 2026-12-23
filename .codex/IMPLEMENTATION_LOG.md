@@ -2270,3 +2270,7 @@ Deployment verified: commit `4b9f655` pushed to preview branch and Vercel report
 - Changed Page Studio editor, renderer, CSS, publish review route, CMS startup assets, status tile sizing, demo SVG colors, tests, CHANGELOG.md and the Bengali CMS guide.
 - npm.cmd run release:check passed. Focused Node tests passed 116/116. The Studio browser run initially passed 43/44; the changed publish interaction was then retested successfully with six focused tests. All 62 actual pointer drags passed in a separate browser run. The status-fit check passed. The isolated PostgreSQL review integration passed.
 - Chrome screenshots inspected at desktop and mobile under test-results/studio-retry; responsive card checks covered 1440, 820, 390 and 320 widths. Preview http://127.0.0.1:8821/page-studio.html ran through the Playwright fixture and stopped automatically. The rehearsal database on 127.0.0.1:55898 was stopped. No production records were changed.
+
+### 2026-12-27 Page Studio deployment verification — VERIFIED
+- git push origin main succeeded and git ls-remote matched 282cbdd329a8b2fafb7af7fe041f4f6ff1c0b687. GitHub commit status returned Vercel success. Seven read-only live asset checks returned HTTP 200 with updated content.
+- The in-app browser was unavailable for this chat. No live CMS drafts or published records were modified during verification. Next optional check is authenticated live interaction with a disposable draft.

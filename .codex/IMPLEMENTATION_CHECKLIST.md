@@ -1271,3 +1271,6 @@ Deployment verified: commit `4b9f655` pushed to `codex/preview-2026-12-04`; GitH
 
 ### 2026-12-27 Page Studio canvas and review — COMPLETED
 - Implemented and tested drag insertion for all 62 widgets, nested sections and touch, responsive floating cards, clickable publish review and widget-specific validation. CMS workspace panels now wait for the workspace to open. Maintenance status labels fit narrow tiles. Live deployment verification remains pending.
+
+### 2026-12-27 Page Studio deployment verification — VERIFIED
+- Main commit 282cbdd passed Vercel deployment. Live public Page Studio, CMS and QA assets returned HTTP 200 with the updated markers. Authenticated production editing and publishing were not exercised.
