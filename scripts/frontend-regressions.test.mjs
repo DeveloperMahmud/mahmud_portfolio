@@ -93,7 +93,7 @@ test('public motion respects data-saving visitors and admin previews stay live',
   assert.match(adminMotion,/runtime\.refresh\(config,card\)/);
   assert.match(adminMotion,/motion-icons\.js\?v=20261126-live-preview-1/);
   assert.match(adminSeo,/admin-motion\.js\?v=20261126-live-preview-1/);
-  assert.match(adminHtml,/admin-seo\.js\?v=3/);
+  assert.match(adminHtml,/admin-seo\.js\?v=4/);
 });
 
 test('admin background remains branded without running the public particle render loop',async()=>{

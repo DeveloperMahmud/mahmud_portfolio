@@ -88,3 +88,23 @@ test('portable restore is private-aware, atomic and mode-consistent',async()=>{
   assert.match(restore,/rolledBack:true/);
   assert.doesNotMatch(restore,/await db\.project\.(upsert|update|create)/);
 });
+
+test('recovery operations distinguish portable data, provider snapshots, media and application code',async()=>{
+  const route=await fs.readFile(new URL('../src/routes/operations.ts',import.meta.url),'utf8');
+  const admin=await fs.readFile(new URL('../portfolio/admin-operations.js',import.meta.url),'utf8');
+  assert.match(route,/router\.get\('\/backups\/recovery-guide'/);
+  assert.match(route,/Database provider/);
+  assert.match(route,/Media files/);
+  assert.match(route,/Application code/);
+  assert.match(route,/Never rehearse against production/);
+  assert.match(admin,/DOWNLOAD RECOVERY GUIDE/);
+  assert.match(admin,/STORE SAME-DATABASE COPY/);
+  assert.match(admin,/Validation is read-only/);
+});
+
+test('health distinguishes internal incident monitoring from the optional external adapter',async()=>{
+  const route=await fs.readFile(new URL('../src/routes/operations.ts',import.meta.url),'utf8');
+  assert.match(route,/PRODUCTION_ERROR_MONITORING_ENABLED/);
+  assert.match(route,/Internal incident storage is enabled/);
+  assert.match(route,/external Sentry adapter/);
+});

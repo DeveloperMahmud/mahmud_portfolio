@@ -556,6 +556,18 @@ Admin, Editor ও Writer অনুমতি অনুযায়ী ব্যব�
 | দৈনিক ব্যাকআপ | Production-এ অন্তত ২৪ অক্ষরের আলাদা র‌্যান্ডম `CRON_SECRET`, Backup export চালু, ঐচ্ছিক `BACKUP_RETENTION_DAYS` | পরবর্তী রান শেষে Backup history-তে নতুন কপি ও মেয়াদ দেখুন। ডিফল্ট ৩০ দিন, সীমা ১–৩৬৫ দিন |
 | ত্রুটির সারাংশ | দৈনিক শিডিউল, `ERROR_MONITORING_ENABLED=true`, `OPS_ALERT_EMAIL`, Resend key ও প্রেরক, Email notifications চালু | গত ২৪ ঘণ্টার অমীমাংসিত ত্রুটি বা ব্যাকআপ ব্যর্থ হলে সারাংশ যায়। স্বাভাবিক দিনে কোনো বার্তা না আসতে পারে |
 
+### ব্যাকআপ ও পূর্ণ সাইট পুনরুদ্ধার
+
+**System Health & Recovery → Backup** চারটি আলাদা recovery layer দেখায়। CMS-এর portable JSON-এ content, settings, builders এবং media manifest থাকে। এটি original media file বা provider database snapshot বহন করে না।
+
+1. **Download portable backup** দিয়ে নিয়মিত JSON কপি আলাদা নিরাপদ storage-এ রাখুন। Private inquiries কেবল প্রয়োজন হলে আলাদাভাবে অন্তর্ভুক্ত করুন।
+2. PostgreSQL provider-এর snapshot বা point-in-time recovery চালু রাখুন। একই database-এ রাখা recovery copy সম্পূর্ণ database হারালে কাজে আসবে না।
+3. Blob/S3/GitHub media provider-এর versioning বা আলাদা original file copy রাখুন। `scripts/media-recovery.mjs` দিয়ে offline bundle pack ও verify করা যায়।
+4. Git repository এবং Vercel-এর known-good deployment application code ফিরিয়ে আনে। Environment secret-এর মান backup JSON-এ রাখা হয় না।
+5. **Download recovery guide** থেকে বর্তমান recovery order নিন। প্রতি মাসে downloaded JSON validation করুন এবং production থেকে আলাদা database-এ অন্তত প্রতি তিন মাসে restore rehearsal চালান।
+
+Restore-এর আগে browser checksum ও manifest যাচাই করে এবং conflict count দেখায়। Restore atomic transaction-এ চলে, আগে pre-restore snapshot রাখে, এবং ব্যর্থ হলে transaction rollback করে। `SKIP_EXISTING` populated database-এ সবচেয়ে সংযত শুরু।
+
 ### Google ও দৈনিক শিডিউলের বিশেষ বিষয়
 
 - Search Console-এ মূল ডোমেইনের মালিকানা যাচাই করুন। সংশ্লিষ্ট Google Cloud প্রজেক্টে Search Console API চালু করে অনুমোদিত অ্যাকাউন্টের OAuth client ও refresh token ব্যবহার করুন। Property-র মান Search Console-এর সঙ্গে ঠিক মিলতে হবে। উদাহরণ `sc-domain:example.com` অথবা `https://example.com/`। এগুলো নমুনা।
@@ -586,3 +598,13 @@ Admin, Editor ও Writer অনুমতি অনুযায়ী ব্যব�
 - ছোট স্ক্রিনে কার্ডের **DRAG** অংশ ধরে টানুন। ক্যানভাস পাশে খুলবে। টান বাতিল করতে ছেড়ে বাইরে দিন বা Escape চাপুন।
 - **Check Page** দিয়ে সংরক্ষিত খসড়া পরীক্ষা করুন। সমস্যার সারিতে চাপলে সংশ্লিষ্ট উইজেট বা পেজ সেটিংস খুলবে। Publish চাপলেও একই তালিকা আসে। বাধ্যতামূলক সংশোধন শেষ হলে প্রকাশের বাটন পাওয়া যাবে।
 - একাধিক Hero বা H1 থাকলে সতর্কতা দেখুন। ছবি, গ্যালারির alt text, খালি লেখা, FAQ উত্তর এবং প্রয়োজনীয় মিডিয়া পূরণ করুন। ড্রাফট সেভ হলেও Publish না করা পর্যন্ত লাইভ পেজ বদলাবে না।
+
+### লগইন, পাসওয়ার্ড ও প্রাইভেট ঠিকানা
+১. Account থেকে Private Admin Path-এ ৬–৬১ অক্ষরের নাম দিন। শুরুতে ইংরেজি ছোট হাতের অক্ষর বা সংখ্যা দিন। মাঝে হাইফেন ব্যবহার করতে পারবেন। Save Private Entry চাপুন।
+২. দেখানো URL বুকমার্ক করে আলাদা প্রাইভেট উইন্ডোতে যাচাই করুন। তারপর Hide /admin.html after logout নির্বাচন করে আবার সেভ করুন। পুরোনো সেশন থেকে বের হওয়ার আগে নতুন লিংক যাচাই করুন। এই সেটিং পাসওয়ার্ডের বিকল্প নয়।
+৩. Forgot password থেকে অ্যাকাউন্টের ইমেইল দিন। সর্বশেষ লিংকটি ৩০ মিনিটের মধ্যে একবার ব্যবহার করুন। ১২–১২৮ অক্ষরের নতুন পাসওয়ার্ড দিন। লিংক কাউকে দেবেন না। Resend পরীক্ষামূলক প্রেরক ব্যবহার করলে শুধু Resend-এর নিজের অ্যাকাউন্টের ঠিকানায় মেইল যায়। অন্য ঠিকানার জন্য প্রেরকের ডোমেইন যাচাই করুন।
+
+### Ask MH ও Homepage Studio
+- Control Center → Public assistant → Public knowledge & FAQ-তে সর্বোচ্চ ৫০০০ অক্ষরের প্রকাশযোগ্য তথ্য দিন। গোপন তথ্য দেবেন না। Answer length target-এ ৪০–২২০ শব্দের লক্ষ্য দিন। টোকেন সীমা, মডেল ও ভাষার ধরন ঠিক করে Save Control Center settings চাপুন।
+- Homepage Studio-তে উইজেট যোগ করার আগে কোথায় বসবে নির্বাচন করুন। End of homepage দিয়ে শেষে বা Inside দিয়ে নির্দিষ্ট গ্রুপে বসান। ড্রাফট প্রিভিউ দেখে প্রকাশ করুন।
+- System Health & Recovery-তে Daily recovery আর Incident digest-এর সর্বশেষ ফল দেখুন। প্রতিদিন ২০:১৫ UTC-তে পরীক্ষা হয়। অমীমাংসিত ত্রুটি বা ব্যাকআপ ব্যর্থতা থাকলে সংখ্যার সারাংশ যায়। কোনো সমস্যা না থাকলে ইমেইল আসবে না।

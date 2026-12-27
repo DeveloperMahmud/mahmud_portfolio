@@ -60,11 +60,12 @@ router.get('/health',async(_req,res)=>{
   const checkedAt=new Date();let database:any={service:'Database',status:'HEALTHY',message:'Connection succeeded.'};try{await db.$queryRaw`SELECT 1`;}catch{database={service:'Database',status:'UNAVAILABLE',message:'Connection failed.'}}
   const storageConfigured=Boolean(process.env.BLOB_READ_WRITE_TOKEN||process.env.S3_BUCKET||process.env.GITHUB_TOKEN);
   const emailConfigured=Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL);
-  const monitoringConfigured=process.env.ERROR_MONITORING_ENABLED==='true'&&Boolean(process.env.SENTRY_DSN);
-  const [lastBackup,failedEmails,unresolvedErrors,events,seo]=await Promise.all([db.backupRecord.findFirst({where:{status:'COMPLETE',payload:{not:Prisma.AnyNull}},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true,checksum:true}}),db.emailDelivery.count({where:{status:{in:['FAILED_TEMPORARY','FAILED_PERMANENT']}}}),db.errorIncident.count({where:{resolved:false}}),db.analyticsEvent.count().catch(()=>0),db.seoSettings.count().catch(()=>0)]);
+  const monitoringEnabled=(process.env.ERROR_MONITORING_ENABLED??process.env.PRODUCTION_ERROR_MONITORING_ENABLED)==='true';
+  const externalMonitoringConfigured=monitoringEnabled&&Boolean(process.env.SENTRY_DSN);
+  const [lastBackup,failedEmails,unresolvedErrors,events,seo,dailyCare,digestCare]=await Promise.all([db.backupRecord.findFirst({where:{status:'COMPLETE',payload:{not:Prisma.AnyNull}},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true,checksum:true}}),db.emailDelivery.count({where:{status:{in:['FAILED_TEMPORARY','FAILED_PERMANENT']}}}),db.errorIncident.count({where:{resolved:false}}),db.analyticsEvent.count().catch(()=>0),db.seoSettings.count().catch(()=>0),db.systemCheck.findFirst({where:{service:'Daily recovery'},orderBy:{checkedAt:'desc'},select:{status:true,message:true,checkedAt:true}}).catch(()=>null),db.systemCheck.findFirst({where:{service:'Incident digest'},orderBy:{checkedAt:'desc'},select:{status:true,message:true,checkedAt:true}}).catch(()=>null)]);
   const backupHealth=storedBackupHealth(lastBackup,checkedAt);
   const backupMessage=backupHealth.reason==='MISSING'?'No stored recovery copy found.':backupHealth.reason==='EXPIRED'?'Latest export has expired. Create and securely retain a new export.':backupHealth.reason==='STALE'?'Latest export is older than 30 days. Create a current export.':backupHealth.reason==='MISSING_CHECKSUM'?'Latest export has no recorded checksum. Create a new verified export.':backupHealth.reason==='MISSING_COMPLETION'?'Latest export has no completion timestamp.':`Last stored recovery copy ${lastBackup!.completedAt!.toISOString()}.`;
-  const checks=[{service:'Application/API',status:'HEALTHY',message:'Authenticated operations API is responding.'},database,{service:'Media storage',status:storageConfigured?'HEALTHY':'NOT CONFIGURED',message:storageConfigured?'External storage credentials are configured.':'Using local development storage; configure durable storage for production.'},{service:'Email provider',status:emailConfigured?'HEALTHY':'NOT CONFIGURED',message:emailConfigured?'Resend is configured; delivery status remains provider-reported.':'Inquiry storage continues without email.'},{service:'Analytics',status:'HEALTHY',message:`Collector/reporting data is reachable (${events} stored events).`},{service:'SEO / sitemap',status:seo?'HEALTHY':'DEGRADED',message:seo?'SEO settings and dynamic sitemap are available.':'SEO tables are not initialized.'},{service:'Error monitoring',status:monitoringConfigured?'HEALTHY':'NOT CONFIGURED',message:monitoringConfigured?'External monitoring adapter is enabled.':'No external provider is enabled.'},{service:'Latest backup',status:backupHealth.status,message:backupMessage},{service:'Email retries',status:failedEmails?'DEGRADED':'HEALTHY',message:failedEmails?`${failedEmails} delivery attempt(s) need review.`:'No failed delivery attempts.'},{service:'Error incidents',status:unresolvedErrors?'DEGRADED':'HEALTHY',message:unresolvedErrors?`${unresolvedErrors} unresolved incident(s).`:'No unresolved stored incidents.'}];
+  const checks=[{service:'Application/API',status:'HEALTHY',message:'Authenticated operations API is responding.'},database,{service:'Media storage',status:storageConfigured?'HEALTHY':'NOT CONFIGURED',message:storageConfigured?'External storage credentials are configured.':'Using local development storage; configure durable storage for production.'},{service:'Email provider',status:emailConfigured?'HEALTHY':'NOT CONFIGURED',message:emailConfigured?'Resend is configured; delivery status remains provider-reported.':'Inquiry storage continues without email.'},{service:'Analytics',status:'HEALTHY',message:`Collector/reporting data is reachable (${events} stored events).`},{service:'SEO / sitemap',status:seo?'HEALTHY':'DEGRADED',message:seo?'SEO settings and dynamic sitemap are available.':'SEO tables are not initialized.'},{service:'Error monitoring',status:monitoringEnabled?'HEALTHY':'NOT CONFIGURED',message:externalMonitoringConfigured?'Internal incident storage and the external Sentry adapter are enabled.':monitoringEnabled?'Internal incident storage is enabled; no external Sentry adapter is configured.':'Internal incident monitoring is disabled.'},{service:'Latest backup',status:backupHealth.status,message:backupMessage},{service:'Email retries',status:failedEmails?'DEGRADED':'HEALTHY',message:failedEmails?`${failedEmails} delivery attempt(s) need review.`:'No failed delivery attempts.'},{service:'Error incidents',status:unresolvedErrors?'DEGRADED':'HEALTHY',message:unresolvedErrors?`${unresolvedErrors} unresolved incident(s).`:'No unresolved stored incidents.'}];
   await db.systemCheck.createMany({data:checks.map(c=>({service:c.service,status:c.status,message:c.message,checkedAt}))}).catch(()=>{});
   const [usage,heavy,missing,fallbackAnswers]=await Promise.all([
     db.systemCheck.groupBy({by:['status'],where:{service:'Assistant request',checkedAt:{gte:new Date(checkedAt.getTime()-86400000)}},_count:{_all:true}}).catch(()=>null),
@@ -81,7 +82,7 @@ router.get('/health',async(_req,res)=>{
     {service:'Project SEO',status:missing===null?'UNKNOWN':missing?'DEGRADED':'HEALTHY',message:missing===null?'Project counts unavailable.':`${missing} public projects without a custom search description.`}
   );
   const {operationsReadiness}=await import('../lib/scheduled-care.js');
-  checks.push(...operationsReadiness(await featureEnabled('backupExport')));
+  checks.push(...operationsReadiness(await featureEnabled('backupExport'),{daily:dailyCare,digest:digestCare}));
   res.json({checks,checkedAt,release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||null,deployment:process.env.VERCEL_ENV||null});
 });
 
@@ -95,7 +96,44 @@ router.get('/backups',async(_req,res)=>{
              AND ("expiresAt" IS NULL OR "expiresAt" > NOW())) AS "downloadable"
     FROM "BackupRecord" ORDER BY "createdAt" DESC LIMIT 25
   `;
-  res.json({backups});
+  const latest=Array.isArray(backups)?backups[0] as any:null;
+  res.json({backups,recoveryLayers:[
+    {layer:'CMS data',status:latest?.downloadable?'READY':'ACTION REQUIRED',detail:latest?.downloadable?'A checksum-protected portable copy is stored. Download it off-site.':'Create and download a portable copy.'},
+    {layer:'Database provider',status:'VERIFY WITH PROVIDER',detail:'Use the PostgreSQL provider snapshot/PITR for full database disaster recovery.'},
+    {layer:'Media files',status:process.env.BLOB_READ_WRITE_TOKEN||process.env.S3_BUCKET||process.env.GITHUB_TOKEN?'MANIFEST READY':'LOCAL ONLY',detail:'Portable JSON contains a media manifest. Keep a separate provider or offline copy of original binaries.'},
+    {layer:'Application code',status:process.env.VERCEL_GIT_COMMIT_SHA?'VERSIONED':'VERIFY GIT',detail:'Git and deployment history recover application code; portable backup restores CMS records.'}
+  ]});
+});
+router.get('/backups/recovery-guide',async(_req,res)=>{
+  const guide=`# Portfolio disaster recovery guide
+
+Generated ${new Date().toISOString()}
+
+## Keep these layers separately
+
+1. Download a current portable CMS backup from System Health & Recovery. Verify its checksum in the Restore panel.
+2. Keep PostgreSQL provider snapshots or point-in-time recovery enabled. A copy stored in the same database cannot recover a lost database.
+3. Preserve original media binaries separately. The portable backup contains references and checksums, not Blob/S3/GitHub file bytes.
+4. Keep the Git repository and a known-good Vercel deployment available for application-code rollback.
+5. Store environment-variable names and provider recovery instructions. Never place secret values in this guide or a backup file.
+
+## Recovery order
+
+1. Restore or provision PostgreSQL and apply additive migrations.
+2. Restore the media provider or offline media bundle.
+3. Deploy the known-good Git revision with production environment variables.
+4. Validate the portable JSON in CMS before restore. Start with SKIP_EXISTING when merging into a populated database.
+5. Confirm login, public pages, media, contact storage, email delivery, analytics, sitemap and scheduled recovery.
+
+## Media companion
+
+Use scripts/media-recovery.mjs offline to pack, verify or restore a media bundle against the downloaded manifest. Restore only into a fresh directory.
+
+## Drill cadence
+
+Validate a freshly downloaded backup monthly. Run a complete restore rehearsal in an isolated database at least quarterly and after major schema changes. Never rehearse against production.
+`;
+  res.type('text/markdown').set('Content-Disposition','attachment; filename="portfolio-recovery-guide.md"').send(guide);
 });
 router.get('/backups/:id/download',async(req,res)=>{const row=await db.backupRecord.findUnique({where:{id:req.params.id}});if(!row?.payload)return res.status(404).json({error:'Stored recovery payload is unavailable.'});if(row.expiresAt&&row.expiresAt<new Date())return res.status(410).json({error:'Stored recovery payload has expired.'});res.setHeader('Content-Type','application/json');res.setHeader('Content-Disposition',`attachment; filename="pre-restore-${row.createdAt.toISOString().replace(/[:.]/g,'-')}.json"`);res.send(JSON.stringify(row.payload,null,2));});
 router.post('/backups/store',async(_req,res)=>{

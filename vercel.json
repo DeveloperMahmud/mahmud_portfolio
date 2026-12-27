@@ -10,6 +10,17 @@
     }
   },
   "crons": [{"path":"/api/cron/daily-care","schedule":"15 20 * * *"}],
+  "headers": [
+    {
+      "source": "/admin.html",
+      "headers": [
+        {"key":"Cache-Control","value":"private, no-store"},
+        {"key":"X-Robots-Tag","value":"noindex, nofollow, noarchive"},
+        {"key":"Referrer-Policy","value":"no-referrer"},
+        {"key":"X-Frame-Options","value":"DENY"}
+      ]
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

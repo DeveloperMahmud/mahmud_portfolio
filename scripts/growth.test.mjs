@@ -38,6 +38,29 @@ test('daily recovery fails closed and never shows secrets in readiness',()=>{
   }finally{if(previous===undefined)delete process.env.CRON_SECRET;else process.env.CRON_SECRET=previous}
 });
 
+test('operations readiness surfaces the latest scheduled-care outcome without exposing configuration values',()=>{
+  const checkedAt=new Date('2026-12-05T01:02:03.000Z');
+  const original=process.env;
+  try{
+    process.env={...original,VERCEL_ENV:'production',CRON_SECRET:'scheduled-care-test-secret-value',OPS_ALERT_EMAIL:'ops@example.test',RESEND_API_KEY:'test-key',RESEND_FROM_EMAIL:'test@example.test',ERROR_MONITORING_ENABLED:'true'};
+    const rows=operationsReadiness(true,{
+      daily:{status:'HEALTHY',message:'Checksum verified.',checkedAt},
+      digest:{status:'DEGRADED',message:'Provider rejected the digest.',checkedAt}
+    });
+    const daily=rows.find(row=>row.service==='Daily recovery');
+    const digest=rows.find(row=>row.service==='Incident digest');
+    assert.equal(daily.status,'HEALTHY');
+    assert.match(daily.message,/Checksum verified/);
+    assert.match(daily.message,/2026-12-05T01:02:03\.000Z/);
+    assert.equal(digest.status,'DEGRADED');
+    assert.match(digest.message,/Provider rejected/);
+    delete process.env.OPS_ALERT_EMAIL;
+    const stale=operationsReadiness(true,{daily:null,digest:{status:'HEALTHY',message:'Previously sent.',checkedAt}}).find(row=>row.service==='Incident digest');
+    assert.equal(stale.status,'NOT CONFIGURED');
+    assert.match(stale.message,/OPS_ALERT_EMAIL/);
+  }finally{process.env=original}
+});
+
 test('Gemini readiness distinguishes duplicate, secondary-only and backup keys',()=>{
   const original=process.env;
   try{

@@ -1,6 +1,14 @@
 import { Prisma } from '@prisma/client';
 import { db } from './db.js';
 
+// Production may override shared preview settings without changing preview behavior.
+if(process.env.VERCEL_ENV==='production'){
+  for(const name of ['ERROR_MONITORING_ENABLED','OPS_ALERT_EMAIL']){
+    const value=process.env['PRODUCTION_'+name]?.trim();
+    if(value)process.env[name]=value;
+  }
+}
+
 const sensitive=/authorization|cookie|password|secret|token|api.?key|dsn|message|email|name/i;
 const privateValue=/(bearer\s+)[^\s]+|(?:password|secret|token|api[_ -]?key|cookie|authorization)\s*[:=]\s*(?:bearer\s+)?[^\s,;]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi;
 export function sanitizeIncidentMessage(value:unknown){

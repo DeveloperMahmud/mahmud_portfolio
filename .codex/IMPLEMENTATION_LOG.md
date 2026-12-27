@@ -2278,3 +2278,12 @@ Deployment verified: commit `4b9f655` pushed to preview branch and Vercel report
 ### 2026-12-27 Page Studio deployment verification — VERIFIED
 - git push origin main succeeded and git ls-remote matched 282cbdd329a8b2fafb7af7fe041f4f6ff1c0b687. GitHub commit status returned Vercel success. Seven read-only live asset checks returned HTTP 200 with updated content.
 - The in-app browser was unavailable for this chat. No live CMS drafts or published records were modified during verification. Next optional check is authenticated live interaction with a disposable draft.
+
+### CMS security, recovery and editor update — IN_PROGRESS
+- Changed src/routes/{auth,operations,maintenance,public}, src/lib/{password-reset,monitoring,scheduled-care}, src/app, Prisma 0032, vercel.json, portfolio/admin* and homepage-studio*, scripts and tests. Main push authorized.
+- npm.cmd run release:check passed with dummy loopback URL. Interim Node 348/348. Playwright assistant controls 3/3 (http://127.0.0.1:8851/admin.html, 390/820/1440, test-results/assistant-*.png), Homepage Studio 8 + 1 (http://127.0.0.1:8821/homepage-studio.html). Fixture servers stopped. Live Ask MH replied, prior test lead confirmed, production monitoring overrides saved.
+- Next finalize login fragment flow, regression and deployment. No real password changes, data restores or live editor mutations.
+
+### CMS release candidate — TESTED, live verification IN_PROGRESS
+- npm.cmd run release:check passed. Updated stale SEO asset version test after cache bust. node --test --test-concurrency=3 scripts/*.test.mjs 350/350. Playwright playwright.assistant-controls.config.mjs 5/5, Chrome login + forgot + fragment reset with intercepted APIs at http://127.0.0.1:8851/admin.html (390 and 1440, test-results/login-*.png). Preview stopped. No actual reset or restore tested.
+- CHANGELOG.md, docs/CMS_GUIDE_BN.md, .env.example updated. Next push main and verify Vercel deployment and live assets. Independent database/media snapshots remain operator-managed.

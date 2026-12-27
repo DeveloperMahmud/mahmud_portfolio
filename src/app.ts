@@ -42,7 +42,7 @@ const app=express(),frontend=path.resolve(process.cwd(),'portfolio');
 app.use('/api/public', publicApiSnapshot.measure);
 app.set('trust proxy',1);app.use(helmet({crossOriginResourcePolicy:false,contentSecurityPolicy:false}));app.use(cors({origin(origin,callback){if(!origin||allowedOrigins().has(origin))return callback(null,true);callback(new Error('Origin is not allowed'))},credentials:true}));app.use(express.json({limit:'2mb'}));app.use(cookieParser());app.use(morgan('tiny',{skip:req=>req.path.startsWith('/share/')||req.path.startsWith('/api/public/share/')}));
 if(process.env.VERCEL_ENV==='preview')app.use((_req,res,next)=>{res.set('X-Robots-Tag','noindex, nofollow');next()});
-app.use('/api/auth',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/assistant',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/inquiries',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/errors',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/reviews',rateLimit({windowMs:15*60*1000,limit:40,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/share',rateLimit({windowMs:15*60*1000,limit:24,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/analytics/events',rateLimit({windowMs:15*60*1000,limit:180,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/admin/operations',rateLimit({windowMs:15*60*1000,limit:90,standardHeaders:'draft-8',legacyHeaders:false}));
+app.use('/api/auth/login',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/auth/forgot-password',rateLimit({windowMs:30*60*1000,limit:4,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/auth/reset-password',rateLimit({windowMs:30*60*1000,limit:8,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/auth',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/assistant',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/inquiries',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/errors',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/reviews',rateLimit({windowMs:15*60*1000,limit:40,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/share',rateLimit({windowMs:15*60*1000,limit:24,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/analytics/events',rateLimit({windowMs:15*60*1000,limit:180,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/admin/operations',rateLimit({windowMs:15*60*1000,limit:90,standardHeaders:'draft-8',legacyHeaders:false}));
 app.use(['/api/admin','/api/auth'],(req,res,next)=>{if(['GET','HEAD','OPTIONS'].includes(req.method))return next();const origin=req.get('origin');if(origin&&!allowedOrigins().has(origin))return res.status(403).json({error:'Cross-site request blocked'});next()});
 app.get('/api/cron/daily-care',rateLimit({windowMs:60000,limit:10}),runDailyCare);
 app.use('/api/admin',requireAuth,enforceAdminAccess);
@@ -74,19 +74,29 @@ app.get('/sitemap.xml',async(_req,res)=>{
 });
 app.use('/api/auth',auth);app.use('/api/public/reviews',publicReviews);app.use('/api/public',publicRoutes);app.use('/api/analytics',publicAnalytics);app.use('/api/admin/creative-tools',creativeToolsAdmin);app.use('/api/admin/review-workspaces',reviewWorkspaces);app.use('/api/admin',admin);app.use('/api/admin/analytics',adminAnalytics);app.use('/api/admin/seo',rateLimit({windowMs:15*60*1000,limit:120,standardHeaders:'draft-8',legacyHeaders:false}),seo);app.use('/api/admin/maintenance',maintenance);app.use('/api/admin/operations',operations);app.use('/api/admin/page-studio',rateLimit({windowMs:15*60*1000,limit:240,standardHeaders:'draft-8',legacyHeaders:false}),pageStudio);app.use('/api/public/page-studio',pageStudioPublic);app.use('/api',content);
 app.use(async(req,res,next)=>{
-  if(req.method!=='GET'||(req.path.includes('.')&&req.path!=='/admin.html'))return next();
+  if(req.method!=='GET'&&req.method!=='HEAD')return next();
+  // Only the exact canonical filename can enter the public file handler.
+  try{
+    const normalized=path.posix.normalize(decodeURIComponent(req.path).replaceAll('\\','/')).toLowerCase();
+    if(normalized==='/admin.html'&&req.path!=='/admin.html')return res.sendStatus(404);
+  }catch{return res.sendStatus(400);}
+  const adminHeaders={'X-Robots-Tag':'noindex,nofollow,noarchive','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
   try{
     const config=await readAdminSecurity();
+    if(req.path===`${config.adminPath}/`)return res.redirect(308,config.adminPath);
     if(req.path===config.adminPath){
-      res.set('Cache-Control','private, no-store');
+      res.set(adminHeaders);
       return res.sendFile(path.join(frontend,'admin.html'));
     }
+    if(['/admin','/admin/'].includes(req.path))return res.status(404).sendFile(path.join(frontend,'404.html'));
     if(req.path==='/admin.html'&&config.hideCanonicalAdmin){
-      res.set('Cache-Control','private, no-store');
+      res.set(adminHeaders);
       const session=readSession(req);
       const account=session&&await db.user.findUnique({where:{id:session.sub},select:{active:true,updatedAt:true}});
       if(!session||!sessionMatchesAccount(session,account))return res.status(404).sendFile(path.join(frontend,'404.html'));
+      return res.redirect(302,config.adminPath);
     }
+    if(req.path==='/admin.html')res.set(adminHeaders);
     next();
   }catch(error){
     if(req.path==='/admin.html')return next(error);

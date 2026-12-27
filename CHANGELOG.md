@@ -485,3 +485,8 @@ The Journal heading and carousel now share the site's 1320px content width cap o
 
 
 
+
+### CMS access, recovery and editing
+- Added private entry safeguards, login styling and one-time password recovery via Resend. Deploy Prisma migration 0032 with the server.
+- Added public knowledge and answer length controls for Ask MH, explicit child placement in Homepage Studio and protection against invalid tree moves.
+- Added recovery instructions and run history for daily backups and incident summaries. Full recovery also needs independent database and media copies.

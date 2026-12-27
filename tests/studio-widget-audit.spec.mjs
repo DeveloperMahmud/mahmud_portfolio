@@ -429,6 +429,24 @@ test('Page Studio editor can add and preview every registered widget',async({pag
   expect(failures).toEqual([]);
 });
 
+test('Homepage Studio keeps parents when dragged onto their own child',async({page})=>{
+  const data=homepageStudioBootstrap();
+  await page.route('**/api/**',route=>route.fulfill({json:data}));
+  await page.goto('/homepage-studio.html',{waitUntil:'domcontentloaded'});
+  const tree=page.locator('#structureTree');
+  await page.locator('#homeInsertTarget').selectOption('in:home-hero');
+  await page.locator('#blockLibrary [data-add="FAQ"]').click();
+  const child=tree.locator('[data-depth="1"]');
+  await expect(child).toHaveCount(1);
+  await child.locator('.hs-card-copy').click();
+  await expect(child).toHaveClass(/is-selected/);
+  await tree.locator('[data-depth="0"] > .hs-card-head').dragTo(child);
+  await expect(tree.locator('[data-block]')).toHaveCount(2);
+  await page.locator('#homeInsertTarget').selectOption('root');
+  await page.locator('#blockLibrary [data-add="HOME_GROUP"]').click();
+  await expect(tree.locator('[data-depth="0"]')).toHaveCount(2);
+});
+
 test('Homepage Studio adds every library module and previews each device',async({page})=>{
   await page.setViewportSize(sizes.desktop);
   const failures=captureRuntimeFailures(page),bootstrap=homepageStudioBootstrap();

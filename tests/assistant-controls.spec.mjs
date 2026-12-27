@@ -21,10 +21,10 @@ test('Ask MH controls round-trip bounded non-secret settings',async({page})=>{
   await expect(page.locator('#assistantControls')).not.toContainText('API KEY');
   await page.fill('#assistantModel','gemini-test_model.1');
   await page.selectOption('#assistantTone','CONCISE');
-  await page.fill('#assistantTokens','256');
+  await page.fill('#assistantTokens','256');await page.fill('#assistantKnowledge','Public FAQ');await page.fill('#assistantWords','85');
   await page.fill('#assistantInstructions','Prefer service links when relevant.');
   await page.click('#controlSave');
-  await expect.poll(()=>saved?.assistant).toEqual({enabled:true,model:'gemini-test_model.1',tone:'CONCISE',instructions:'Prefer service links when relevant.',maxOutputTokens:256});
+  await expect.poll(()=>saved?.assistant).toEqual({knowledge:'Public FAQ',answerWords:85,enabled:true,model:'gemini-test_model.1',tone:'CONCISE',instructions:'Prefer service links when relevant.',maxOutputTokens:256});
 });
 
 test('Ask MH cannot be enabled when the provider is missing',async({page})=>{
@@ -56,4 +56,40 @@ test('a restricted response does not fabricate assistant settings',async({page})
   await page.evaluate(()=>window.loadControlCenter());
   await expect(page.locator('#featureFlags .control-card').first()).toBeVisible();
   await expect(page.locator('#assistantControls')).toHaveCount(0);
+});
+for(const width of [390,1440])test('CMS recovery at '+width,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  const failures=[];
+  page.on('pageerror',error=>failures.push(error.message));
+  const token='a'.repeat(43);
+  let submitted;
+  await page.route('**/api/**',route=>{
+    const url=route.request().url();
+    if(url.endsWith('/forgot-password'))return route.fulfill({status:202,json:{message:'Check inbox'}});
+    if(url.endsWith('/reset-password')){
+      submitted=route.request().postDataJSON();
+      return route.fulfill({json:{message:'Password updated'}});
+    }
+    return route.fulfill({status:401,json:{error:'Unauthorized'}});
+  });
+  await page.goto('/admin.html');
+  await expect(page.locator('#loginEmail')).toBeVisible();
+  await page.screenshot({path:'test-results/login-'+width+'.png'});
+  await page.locator('#showRecovery').click();
+  await page.locator('#recoveryEmail').fill('qa@example.com');
+  await page.locator('#recoveryForm [type=submit]').click();
+  await expect(page.locator('#recoveryMsg')).toContainText('Check inbox');
+  await page.goto('/admin.html?fixture=reset#reset='+token);
+  await expect(page.locator('#resetPassword')).toBeVisible();
+  expect(page.url()).not.toContain(token);
+  await page.locator('#resetPassword').fill('Fixture-Only-001');
+  await page.locator('#resetPasswordConfirm').fill('Fixture-Only-002');
+  await page.locator('#resetPasswordForm [type=submit]').click();
+  await expect(page.locator('#resetPasswordMsg')).toContainText('do not match');
+  expect(submitted).toBeUndefined();
+  await page.locator('#resetPasswordConfirm').fill('Fixture-Only-001');
+  await page.locator('#resetPasswordForm [type=submit]').click();
+  await expect(page.locator('#loginMsg')).toContainText('Password updated');
+  expect(submitted.token).toBe(token);
+  expect(failures).toEqual([]);
 });
