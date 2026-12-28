@@ -18,7 +18,7 @@
     if(phrase){const type=hero.querySelector('[data-typewriter]');if(type){const phrases=config.phrases?.length?config.phrases:[phrase];
       type.dataset.texts=phrases.join(' || ');
       if(window.setHeroTypewriterConfig)window.setHeroTypewriterConfig({phrases});else type.textContent=phrase;}}
-    const image=hero.querySelector('.hero-visual img');if(image&&config.desktopImage){image.src=config.desktopImage;image.alt=config.alt||'';image.style.objectPosition=config.focalPoint||'50% 50%'}
+    const image=hero.querySelector('.hero-visual img');if(image&&config.desktopImage){if(window.setHeroSource)window.setHeroSource(image,config.desktopImage);else image.src=config.desktopImage;image.alt=config.alt||'';image.style.objectPosition=config.focalPoint||'50% 50%'}
     hero.querySelector('.profile-hero-extras')?.remove();
     if(theme!=='profile')return;
     const extras=document.createElement('div');extras.className='profile-hero-extras';
@@ -40,7 +40,7 @@
     if(!('IntersectionObserver' in window)){section.classList.add('is-process-visible');return}
     processObserver=new IntersectionObserver(entries=>{if(!entries.some(entry=>entry.isIntersecting))return;section.classList.add('is-process-visible');processObserver.disconnect()},{threshold:.28});processObserver.observe(section);
   }
-  async function load(){try{const response=await fetch('/api/public/settings',{cache:'no-store'});if(!response.ok){applyProcess({});return}const {settings={}}=await response.json();applyHero(settings.heroConfig||{});applyProcess(settings.statementConfig||{})}catch{applyProcess({})}}
+  async function load(){try{const response=await (window.homePublicRead||fetch)('/api/public/settings',{cache:'no-store'});if(!response.ok){applyProcess({});return}const {settings={}}=await response.json();applyHero(settings.heroConfig||{});applyProcess(settings.statementConfig||{})}catch{applyProcess({})}}
   const start=()=>{load();window.setTimeout(load,500)};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();

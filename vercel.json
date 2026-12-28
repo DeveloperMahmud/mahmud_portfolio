@@ -3,6 +3,21 @@
   "buildCommand": "npm run vercel-build",
   "installCommand": "npm ci",
   "outputDirectory": "public",
+  "images": {
+    "sizes": [640, 1080, 1600],
+    "qualities": [80],
+    "formats": ["image/avif", "image/webp"],
+    "remotePatterns": [
+      {
+        "protocol": "https",
+        "hostname": "mlu9eh7wzxfdj4wf.public.blob.vercel-storage.com",
+        "port": "",
+        "pathname": "^/portfolio/.*$",
+        "search": ""
+      }
+    ],
+    "localPatterns": []
+  },
   "functions": {
     "api/index.ts": {
       "includeFiles": "portfolio/**",

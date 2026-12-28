@@ -36,7 +36,7 @@ function applySectionOverrides(node,data={},key=''){
   if(key==='hero'){
     text('.eyebrow','eyebrow');text('.hero-title>span','leadText');text('.hero-bottom p','description');link('.actions a:nth-child(1)','primaryLabel','primaryUrl');link('.actions a:nth-child(2)','secondaryLabel','secondaryUrl');
     if(owns('phrases')){const phrases=String(data.phrases??'').split(/\r?\n/).map(value=>value.trim()).filter(Boolean),element=target('.hero-typewriter');if(element&&phrases.length){element.dataset.texts=phrases.join(' || ');if(window.setHeroTypewriterConfig)window.setHeroTypewriterConfig({phrases});else element.textContent=phrases[0]}}
-    if(owns('image')){const image=target('.hero-visual img'),url=safeExternalUrl(data.image)||(/^(\/|assets\/)/.test(String(data.image||''))?String(data.image):'');if(image&&url)image.src=url}
+    if(owns('image')){const image=target('.hero-visual img'),url=safeExternalUrl(data.image)||(/^(\/|assets\/)/.test(String(data.image||''))?String(data.image):'');if(image&&url){if(window.setHeroSource)window.setHeroSource(image,url);else image.src=url}}
   }else if(key==='brands')text('.brand-strip-head span:first-child','eyebrow');
   else if(key==='featured_slider'){text('.special-head .kicker','eyebrow');heading('.special-head h2')}
   else if(key==='stacked_sliders'){text('.stack-slider-copy > span','eyebrow');heading('.stack-slider-copy h2')}

@@ -1,4 +1,34 @@
 // Shared by the public homepage and the CMS structure editor.
+// Share only the initial public GETs. Editors, private previews and writes bypass this.
+if (typeof document!=='undefined' && document.currentScript?.hasAttribute('data-home-reads') &&
+    !new URLSearchParams(location.search).has('client') && !location.pathname.startsWith('/share/')) {
+  const reads = new Map();
+  const allowed = new Set(['/api/public/settings','/api/public/projects','/api/public/testimonials']);
+  window.homePublicRead = async (url, options = {}) => {
+    if (!allowed.has(url) || options.method || options.headers || options.body ||
+        (options.credentials && options.credentials !== 'same-origin')) return fetch(url,options);
+    options.signal?.throwIfAborted();
+    let entry = reads.get(url);
+    if (!entry || performance.now() - entry.at > 15000) {
+      const controller = new AbortController();
+      const timer = setTimeout(()=>controller.abort(),7500);
+      const promise = fetch(url,{cache:'no-store',signal:controller.signal}).then(async response=>{
+        const body = await response.text();
+        if (!response.ok && reads.get(url) === entry) reads.delete(url);
+        return {body,status:response.status};
+      }).catch(error=>{
+        if (reads.get(url) === entry) reads.delete(url);
+        throw error;
+      }).finally(()=>clearTimeout(timer));
+      entry = {at:performance.now(),promise};
+      reads.set(url,entry);
+      setTimeout(()=>{if(reads.get(url)===entry)reads.delete(url)},15000);
+    }
+    const {body,status} = await entry.promise;
+    options.signal?.throwIfAborted();
+    return new Response(body || null,{status,headers:{'Content-Type':'application/json'}});
+  };
+}
 (() => {
   const sections = [
     ['hero','Hero'], ['brands','Brand / Client Strip'], ['featured_slider','Featured Project Slider'],

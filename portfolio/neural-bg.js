@@ -55,7 +55,7 @@
     state.raf=0;if((preview||(!reduce&&!saveData))&&state.cfg.enabled&&!state.paused)state.raf=requestAnimationFrame(frame);
   }
   async function loadConfig(){
-    try{const r=await fetch('/api/public/settings',{cache:'no-store'});if(r.ok){const d=await r.json();state.cfg=safeCfg(d?.settings?.sliderConfig?.particleConfig||{});}}
+    try{const r=await (window.homePublicRead||fetch)('/api/public/settings',{cache:'no-store'});if(r.ok){const d=await r.json();state.cfg=safeCfg(d?.settings?.sliderConfig?.particleConfig||{});}}
     catch{}
     state.loaded=true;resize();if(state.cfg.enabled&&!reduce&&!saveData)state.raf=requestAnimationFrame(frame);else frame(performance.now());
   }

@@ -26,7 +26,7 @@ async function init(){
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch('/api/public/settings',{cache:'no-store',signal:controller.signal});
+    const response = await (window.homePublicRead||fetch)('/api/public/settings',{cache:'no-store',signal:controller.signal});
     if (response.ok) settings = (await response.json()).settings || {};
   } catch (error) {
     console.warn('Production navigation settings unavailable; using defaults.',error);

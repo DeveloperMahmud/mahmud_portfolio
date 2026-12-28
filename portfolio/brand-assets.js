@@ -34,5 +34,5 @@
       probe.src=favicon || logo;
     } setIcon('apple-touch-icon', apple || favicon || logo);
   };
-  fetch('/api/public/settings', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(payload => payload?.settings && apply(payload.settings)).catch(() => {});
+  (window.homePublicRead||fetch)('/api/public/settings', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(payload => payload?.settings && apply(payload.settings)).catch(() => {});
 })();

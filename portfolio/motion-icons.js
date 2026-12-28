@@ -20,7 +20,7 @@
   function clear(root=document){root.querySelectorAll('.motion-icon[data-motion-slot]').forEach(host=>{clearTimeout(host._motionTimer);host._motionPlayer?.destroy?.();host.remove()})}
   function refresh(raw,root=document){config=merge(raw||{});clear(root);apply(root)}
   async function init(raw){config=merge(raw||{});apply();if(initialized)return;initialized=true;const observer=new MutationObserver(()=>{clearTimeout(observerTimer);observerTimer=setTimeout(()=>apply(),80)});observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});document.addEventListener('motion:success',event=>play(event.detail?.slot||'uploadSuccess'))}
-  async function initPublic(){if(document.body.classList.contains('admin-page'))return;try{const response=await fetch('/api/public/settings',{cache:'no-store'}),data=await response.json();await init(data.settings?.inquiryConfig?.motion)}catch{await init({})}}
+  async function initPublic(){if(document.body.classList.contains('admin-page'))return;try{const response=await (window.homePublicRead||fetch)('/api/public/settings',{cache:'no-store'}),data=await response.json();await init(data.settings?.inquiryConfig?.motion)}catch{await init({})}}
   window.MotionIcons={init,apply,play,refresh,defaults};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initPublic,{once:true});else initPublic();
 })();

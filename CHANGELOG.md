@@ -1,5 +1,10 @@
 # Portfolio release history
 
+## Phase 7 · Homepage delivery
+
+- Coalesce repeated public settings, project and testimonial reads on the homepage. Preload the configured hero and request responsive AVIF/WebP on Vercel with an original-image fallback.
+- Verified Search Console URL-prefix ownership and submitted the sitemap. CMS reporting requires separate OAuth setup.
+
 ## Phase 5 and Phase 6 · Frontend and production audit
 
 - Homepage project cards allow two caption lines. Motion preferences apply when moving from a service to selected work.

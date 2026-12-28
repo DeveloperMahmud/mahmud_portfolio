@@ -2,10 +2,21 @@
   'use strict';
   if (window.mhMediaFallback) return;
   window.mhMediaFallback=true;
+  window.setHeroSource = (image,source) => {
+    if (image.getAttribute('src')===source) return;
+    image.removeAttribute('srcset');
+    image.removeAttribute('sizes');
+    image.src=source;
+  };
   const placeholder='/assets/media-placeholder.svg';
   const special='.skill-icon-wrap,.brand-mark,.brand-logo,.sample-brand-mark,[data-brand-name],.social-inline-icon,[data-skip-placeholder]';
   function restore(image) {
     if (!(image instanceof HTMLImageElement) || image.closest(special)) return;
+    if (image.matches('.hero-visual img[srcset]')) {
+      image.removeAttribute('srcset');
+      image.removeAttribute('sizes');
+      return;
+    }
     if (image.matches('img[data-social-fallback]') && !image.dataset.fallbackApplied) {
       image.dataset.fallbackApplied='true';
       image.src=image.dataset.socialFallback;
