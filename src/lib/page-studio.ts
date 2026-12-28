@@ -18,6 +18,31 @@ widgetDescriptions.NAVIGATION='A named reusable Menu Manager set.';
 export const PAGE_STUDIO_WIDGET_REGISTRY=PAGE_STUDIO_WIDGETS.map(type=>({type,version:PAGE_STUDIO_WIDGET_VERSION,group:Object.entries(widgetGroups).find(([,types])=>types.includes(type))?.[0]||'CONTENT',label:widgetLabels[type]||type.toLowerCase().split('_').map(word=>word[0].toUpperCase()+word.slice(1)).join(' '),description:widgetDescriptions[type]||'Reusable responsive portfolio component.'}));
 
 const jsonRecord=z.record(z.string(),z.unknown()).default({});
+export const PAGE_STUDIO_TYPOGRAPHY_PRESETS=['INHERIT','DISPLAY','EDITORIAL','COMPACT','BODY'] as const;
+export const PAGE_STUDIO_COLOR_PRESETS=['INHERIT','LIME','PAPER','INK','SOFT'] as const;
+export const PAGE_STUDIO_SPACING_PRESETS=['INHERIT','TIGHT','BALANCED','AIRY','EDGE_TO_EDGE'] as const;
+const studioDeviceStyleSchema=z.object({
+  fontSize:z.number().min(10).max(160).optional(),
+  lineHeight:z.number().min(.7).max(3).optional(),
+  letterSpacing:z.number().min(-10).max(30).optional(),
+  maxWidth:z.number().int().min(200).max(1800).optional(),
+  gap:z.number().int().min(0).max(160).optional(),
+  paddingX:z.number().int().min(0).max(300).optional(),
+  paddingY:z.number().int().min(0).max(300).optional(),
+  marginTop:z.number().int().min(-120).max(400).optional(),
+  marginBottom:z.number().int().min(-120).max(400).optional()
+}).strict();
+// Keep legacy presentation keys intact when saving an existing draft.
+const studioStyleSchema=z.object({
+  typographyPreset:z.enum(PAGE_STUDIO_TYPOGRAPHY_PRESETS).optional(),
+  colorPreset:z.enum(PAGE_STUDIO_COLOR_PRESETS).optional(),
+  spacingPreset:z.enum(PAGE_STUDIO_SPACING_PRESETS).optional()
+}).passthrough();
+const studioResponsiveSchema=z.object({
+  desktop:studioDeviceStyleSchema.optional(),
+  tablet:studioDeviceStyleSchema.optional(),
+  mobile:studioDeviceStyleSchema.optional()
+}).passthrough();
 const creativeToolReference=z.string().trim().min(1).max(191);
 const publicSkillSchema=z.object({id:z.string().max(120).optional(),name:z.string().trim().min(1).max(80),kind:z.enum(['TOOL','CORE']).default('TOOL'),category:z.string().trim().max(60).default('GENERAL'),icon:z.string().trim().max(500).nullable().optional(),level:z.string().trim().max(40).nullable().optional(),description:z.string().trim().max(240).nullable().optional(),sortOrder:z.number().int().default(0),visible:z.boolean().default(true),featured:z.boolean().default(true)}).strip();
 export function publicPageStudioSkills(value:unknown){
@@ -69,8 +94,8 @@ export const studioBlockSchema:z.ZodType<StudioBlock>=z.lazy(()=>z.object({
   widgetVersion:z.number().int().min(1).max(PAGE_STUDIO_WIDGET_VERSION).default(PAGE_STUDIO_WIDGET_VERSION),
   enabled:z.boolean().default(true),
   data:jsonRecord,
-  style:jsonRecord,
-  responsive:jsonRecord,
+  style:studioStyleSchema.default({}),
+  responsive:studioResponsiveSchema.default({}),
   motion:jsonRecord,
   children:z.array(studioBlockSchema).max(80).default([]),
   globalBlockId:z.string().max(90).nullable().optional(),
@@ -94,6 +119,11 @@ export const studioBlocksSchema=z.array(studioBlockSchema).max(120).superRefine(
 });
 
 export const pageStudioConfigSchema=z.object({
+  widgetDefaults:z.object({
+    typographyPreset:z.enum(PAGE_STUDIO_TYPOGRAPHY_PRESETS),
+    colorPreset:z.enum(PAGE_STUDIO_COLOR_PRESETS),
+    spacingPreset:z.enum(PAGE_STUDIO_SPACING_PRESETS)
+  }).strict().optional(),
   cmsEnabled:z.boolean().default(true),
   publicEnabled:z.boolean().default(false),
   customPathsEnabled:z.boolean().default(false),
@@ -163,7 +193,7 @@ export function defaultBlock(type:PageStudioWidgetType,id:string):StudioBlock{
   content.FLOATING_MOCKUP={eyebrow:'FEATURED EXPERIENCE',heading:'Show the work in context.',text:'Add a selected mockup and a short explanation of the project outcome.',image:'',imageAlt:'Selected project mockup',label:'EXPLORE PROJECTS',url:'/work.html',imageSide:'RIGHT'};
   content.CONTACT_FORM={heading:'Have a question or project in mind?',text:'Share the essentials. A short message is enough.'};
   content.ANIMATED_COUNTER={items:[{label:'PROJECTS',value:'12+'},{label:'DISCIPLINES',value:'4'},{label:'CONNECTED PROCESS',value:'1'}]};
-  return {id,type,widgetVersion:PAGE_STUDIO_WIDGET_VERSION,enabled:true,data:content[type],style:{theme:'DEFAULT',align:'LEFT',padding:'MEDIUM',marginTop:0,marginBottom:0,paddingX:0,paddingY:0,borderWidth:0,borderRadius:0,borderColor:'',backgroundColor:'',textColor:'',customClass:'',customCss:''},responsive:{hideDesktop:false,hideTablet:false,hideMobile:false},motion:{enabled:false},children:[]};
+  return {id,type,widgetVersion:PAGE_STUDIO_WIDGET_VERSION,enabled:true,data:content[type],style:{theme:'DEFAULT',align:'LEFT',padding:'MEDIUM',marginTop:0,marginBottom:0,paddingX:0,paddingY:0,borderWidth:0,borderRadius:0,borderColor:'',backgroundColor:'',textColor:'',customClass:'',customCss:'',typographyPreset:'INHERIT',colorPreset:'INHERIT',spacingPreset:'INHERIT'},responsive:{hideDesktop:false,hideTablet:false,hideMobile:false,desktop:{},tablet:{},mobile:{}},motion:{enabled:false},children:[]};
 }
 
 function presetBlock(type:PageStudioWidgetType,id:string,visual:'NEON_GRID'|'SIGNAL_BENTO'|'CASE_FILE'|'SOFT_FUTURE',data:Record<string,unknown>={}){

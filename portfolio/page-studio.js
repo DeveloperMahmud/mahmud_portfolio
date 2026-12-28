@@ -57,7 +57,7 @@ function baseStyle(){return {theme:'DEFAULT',align:'LEFT',padding:'MEDIUM',margi
 function columnSlot(index){return {id:crypto.randomUUID(),type:'SECTION',widgetVersion:1,enabled:true,data:{label:`Column ${index+1}`,width:'WIDE',columnSlot:true},style:baseStyle(),responsive:{hideDesktop:false,hideTablet:false,hideMobile:false},motion:{enabled:false},children:[]}}
 function fixedSlots(block){return (block.children||[]).filter(child=>child.type==='SECTION'&&child.data?.columnSlot===true)}
 function ensureFixedSlots(block,count=Number(block?.data?.columns)||2){if(!block||block.type!=='COLUMNS')return;const columns=Math.max(1,Math.min(6,Number(count)||2)),slots=fixedSlots(block);if(slots.length===columns)return;const loose=[...(block.children||[]).filter(child=>!slots.includes(child)),...slots.slice(columns).flatMap(slot=>slot.children||[])],next=slots.slice(0,columns);while(next.length<columns)next.push(columnSlot(next.length));loose.forEach((child,index)=>next[index%next.length].children.push(child));block.children=next}
-function newBlock(type){const version=Number(boot?.widgetRegistry?.find(item=>item.type===type)?.version)||1,block={id:crypto.randomUUID(),type,widgetVersion:version,enabled:true,data:clone(defaults[type]||{}),style:baseStyle(),responsive:{hideDesktop:false,hideTablet:false,hideMobile:false},motion:{enabled:false},children:[]};if(type==='COLUMNS')ensureFixedSlots(block,block.data.columns);return block}
+function newBlock(type){const version=Number(boot?.widgetRegistry?.find(item=>item.type===type)?.version)||1,block={id:crypto.randomUUID(),type,widgetVersion:version,enabled:true,data:clone(defaults[type]||{}),style:{...baseStyle(),...boot?.config?.widgetDefaults},responsive:{hideDesktop:false,hideTablet:false,hideMobile:false},motion:{enabled:false},children:[]};if(type==='COLUMNS')ensureFixedSlots(block,block.data.columns);return block}
 function walk(blocks,callback,parent=null){for(let i=0;i<blocks.length;i++){const result=callback(blocks[i],blocks,i,parent);if(result!==undefined)return result;const nested=walk(blocks[i].children||[],callback,blocks[i]);if(nested!==undefined)return nested}}
 const findBlock=id=>current?walk(current.blocks||[],block=>block.id===id?block:undefined):null;
 function locate(id){return walk(current.blocks||[],(block,list,index,parent)=>block.id===id?{block,list,index,parent}:undefined)}
@@ -66,10 +66,115 @@ function updateHistoryButtons(){$('#studioUndo').disabled=!history.length;$('#st
 function changed(render=true,inspector=false){dirty=true;changeVersion++;$('#studioSaveState').textContent='UNSAVED CHANGES';clearTimeout(saveTimer);saveTimer=setTimeout(()=>savePage(true),3000);if(render)renderCanvas();if(inspector)renderInspector()}
 function targetList(parentId='root'){if(parentId==='root')return current.blocks;const parent=findBlock(parentId);return parent&&['SECTION','COLUMNS'].includes(parent.type)?parent.children:null}
 function hasDescendant(block,id){return (block.children||[]).some(child=>child.id===id||hasDescendant(child,id))}
-function insertBlock(block,parentId='root',index){const list=targetList(parentId);if(!list)return toast('Drop widgets inside a Section or Columns container.',true);remember();const target=Number.isFinite(index)?Math.max(0,Math.min(list.length,index)):list.length;list.splice(target,0,block);selectedId=block.id;changed(true,true)}
+function insertBlock(block,parentId='root',index){if(!hasRoom(block,parentId))return;const list=targetList(parentId);if(!list)return toast('Drop widgets inside a Section or Columns container.',true);remember();const target=Number.isFinite(index)?Math.max(0,Math.min(list.length,index)):list.length;list.splice(target,0,block);selectedId=block.id;changed(true,true)}
 function moveBlock(id,parentId,index){const found=locate(id),parent=parentId==='root'?null:findBlock(parentId);if(!found)return;if(found.block.style?.locked)return toast('Unlock this widget before moving it.',true);if(parent&&(parent.id===id||hasDescendant(found.block,parent.id)))return toast('A container cannot be moved inside itself.',true);const list=targetList(parentId);if(!list)return toast('Drop widgets inside a Section or Columns container.',true);remember();found.list.splice(found.index,1);let target=Math.max(0,Math.min(list.length,index));if(found.list===list&&found.index<target)target--;list.splice(target,0,found.block);changed()}
 function removeBlock(id){const found=locate(id);if(!found)return;if(found.block.style?.locked)return toast('Unlock this widget before removing it.',true);remember();found.list.splice(found.index,1);selectedId=null;changed(true,true)}
-function duplicateBlock(id){const found=locate(id);if(!found)return;const rekey=block=>({...clone(block),id:crypto.randomUUID(),children:(block.children||[]).map(rekey),globalBlockId:null,globalVersion:null});remember();const copy=rekey(found.block);found.list.splice(found.index+1,0,copy);selectedId=copy.id;changed(true,true)}
+// Local to this editor tab. Copies never keep live global references.
+let copiedWidget=null;
+function independentCopy(block){
+  return {...clone(block),id:crypto.randomUUID(),children:(block.children||[]).map(independentCopy),globalBlockId:null,globalVersion:null};
+}
+function copyWidget(){
+  if(!canEditContent()||!selectedId)return;
+  flushInspectorDraft();
+  const block=findBlock(selectedId);
+  if(!block)return;
+  copiedWidget=clone(block);
+  showQuickTools();
+  toast('Widget copied. Select another page or position, then paste.');
+}
+function pasteWidget(){
+  if(!copiedWidget||!canEditContent()||!current)return;
+  flushInspectorDraft();
+  const selection=selectedId&&locate(selectedId),position=$('#widgetPlacement').value;
+  const inside=position==='auto'&&['SECTION','COLUMNS'].includes(selection?.block.type);
+  const relative=selection&&['before','after'].includes(position);
+  const parent=inside?selectedId:relative?selection.parent?.id||'root':'root';
+  const index=relative?selection.index+Number(position==='after'):undefined;
+  const copy=independentCopy(copiedWidget);
+  insertBlock(copy,parent,index);
+  if(selectedId===copy.id)focusCanvasBlock();
+}
+function hasRoom(block,parentId){
+  let count=0,depth=0;
+  walk(current.blocks,()=>{count++});
+  walk([block],()=>{count++});
+  const height=node=>1+Math.max(0,...(node.children||[]).map(height));
+  for(let id=parentId;id&&id!=='root';id=locate(id)?.parent?.id){
+    if(findBlock(id)?.style?.locked){toast('Unlock the container before inserting widgets.',true);return false}
+    depth++;
+  }
+  if(depth+height(block)>5||count>Math.min(180,boot.config.maxBlocks||120)||(parentId==='root'&&current.blocks.length>=120)){
+    toast('This would exceed the widget count or five-level nesting limit.',true);return false;
+  }
+  return true;
+}
+function showQuickTools(){
+  const tools=$('#studioQuickTools'),block=findBlock(selectedId);
+  tools.hidden=!current||!canEditContent()||(!block&&!copiedWidget);
+  if(tools.hidden)return;
+  tools.innerHTML=`<div>${block?'<button type="button" data-copy>Copy</button>':''}${copiedWidget?'<button type="button" data-paste>Paste</button>':''}${block?'<button type="button" data-duplicate>Duplicate</button>':''}</div><small></small>`;
+  tools.querySelector('[data-copy]')?.addEventListener('click',copyWidget);
+  tools.querySelector('[data-paste]')?.addEventListener('click',pasteWidget);
+  tools.querySelector('[data-duplicate]')?.addEventListener('click',()=>duplicateBlock(selectedId));
+  tools.querySelector('small').textContent=copiedWidget?'Copied · '+copiedWidget.type.replaceAll('_',' ')+' · Paste a detached copy in this tab.':'Select a widget, then click its heading or paragraph again to edit in place.';
+}
+function editingShortcut(event){
+  if(!canEditContent()||!current||event.defaultPrevented||event.altKey||event.shiftKey||!(event.ctrlKey||event.metaKey))return;
+  if(event.target.closest?.('input,textarea,select,[contenteditable],dialog')||document.querySelector('dialog[open]')||event.view?.getSelection()?.toString())return;
+  const key=event.key.toLowerCase();
+  if(key==='c'&&selectedId){event.preventDefault();copyWidget()}
+  if(key==='v'&&copiedWidget){event.preventDefault();pasteWidget()}
+}
+function enableCanvasEditing(doc){
+  if(!doc||doc.documentElement.hasAttribute('data-quick-edit'))return;
+  doc.documentElement.dataset.quickEdit='true';
+  doc.addEventListener('keydown',editingShortcut);
+  doc.addEventListener('click',event=>{
+    if(!current||!canEditContent())return;
+    const el=event.target.closest('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,.ps-kicker');
+    const wrapper=el?.closest('[data-block-id]');
+    if(!wrapper||wrapper.dataset.blockId!==selectedId||el.closest('a,button,form')||el.querySelector(':not(br)'))return;
+    const block=findBlock(selectedId);
+    if(!block||block.globalBlockId||block.style?.locked)return;
+    const fields=Array.from($('#inspectorForm').querySelectorAll('input[data-block-data],textarea[data-block-data]'));
+    const matches=fields.filter(input=>['heading','title','text','description','eyebrow','quote','caption','subtitle','body','intro'].includes(input.dataset.blockData)&&input.value&&input.value.trim()===el.innerText.trim());
+    if(matches.length!==1)return;
+    const field=matches[0];
+    event.preventDefault();event.stopImmediatePropagation();
+    if(el.isContentEditable)return;
+    const key=field.dataset.blockData,original=field.value,id=block.id,pageId=current.id;
+    let previous=original;
+    const oldStyle=el.getAttribute('style'),draggable=wrapper.draggable;
+    el.contentEditable='plaintext-only';el.setAttribute('role','textbox');el.setAttribute('aria-label','Edit '+key);
+    el.style.outline='2px solid #baff39';el.style.outlineOffset='4px';el.style.cursor='text';
+    wrapper.draggable=false;
+    function sync(value){
+      const live=findBlock(id);
+      if(!live||pageId!==current.id||value===previous)return;
+      if(previous===original)remember();
+      previous=value;live.data[key]=value;field.value=value;changed(false);
+    }
+    el.oninput=()=>sync(field.tagName==='INPUT'?el.innerText.replace(/[\r\n]+/g,' '):el.innerText);
+    el.onkeydown=e=>{
+      if(e.isComposing)return;
+      if(e.key==='Escape'){e.preventDefault();sync(original);el.textContent=original;el.blur()}
+      if(e.key==='Enter'&&(!e.shiftKey||field.tagName==='INPUT')){e.preventDefault();el.blur()}
+    };
+    el.addEventListener('blur',()=>{el.removeAttribute('contenteditable');el.removeAttribute('role');el.removeAttribute('aria-label');el.style.cssText=oldStyle||'';wrapper.draggable=draggable;el.oninput=el.onkeydown=null},{once:true});
+    el.focus();doc.defaultView.getSelection().selectAllChildren(el);
+  },true);
+}
+document.addEventListener('keydown',editingShortcut);
+window.addEventListener('beforeunload',event=>{if(dirty&&canEditContent()){event.preventDefault();event.returnValue=''}});
+function saveFeedback(text){
+  const node=$('#studioSaveState');
+  node.title=text;
+  $('#studioSaveRetry').hidden=text!=='Save failed. Retry or copy your changes before leaving.';
+}
+$('#studioSaveRetry').onclick=()=>savePage(false);
+
+function duplicateBlock(id){const found=locate(id);if(!found||!canEditContent())return;flushInspectorDraft();insertBlock(independentCopy(found.block),found.parent?.id||'root',found.index+1)}
 function moveSelected(delta){const found=locate(selectedId);if(!found)return;if(found.block.style?.locked)return toast('Unlock this widget before moving it.',true);const next=found.index+delta;if(next<0||next>=found.list.length)return;remember();[found.list[found.index],found.list[next]]=[found.list[next],found.list[found.index]];changed()}
 function currentNavigation(){return boot.navigationPresets.find(item=>item.id===current?.navbarPresetId)||boot.navigationPresets.find(item=>item.isGlobal)||null}
 function renderCanvas(){if(!current||!frameReady)return;$('#canvasEmpty').classList.add('hidden');$('#canvasViewport').classList.remove('hidden');$('#studioCanvas').contentWindow.postMessage({type:'PAGE_STUDIO_RENDER',payload:{page:current,dynamic:boot.dynamic,trustedOrigins:boot.embedSources.filter(x=>x.enabled&&x.allowIframe).map(x=>x.origin),navigationPreset:currentNavigation(),selectedId,editor:true,device}},location.origin)}
@@ -230,6 +335,34 @@ function updateWidgetContext(){
   if([...placement.options].some(o=>o.value===previous))placement.value=previous;
   placement.disabled=!selected||!canEditContent();
 }
+function previewWidget(button){
+  const type=button.dataset.tryWidget,card=button.closest('.widget-entry').querySelector('.widget-card');
+  const dialog=document.createElement('dialog');
+  dialog.className='studio-widget-demo';
+  dialog.setAttribute('aria-label','Widget preview');
+  dialog.innerHTML='<header><strong></strong><button type="button" data-exit>Close</button></header><iframe title="Widget example" sandbox="allow-scripts allow-same-origin"></iframe><footer><span>Preview only · No draft changes</span><button type="button" data-add>Insert widget</button></footer>';
+  dialog.querySelector('strong').textContent=card.querySelector('strong').textContent;
+  const frame=dialog.querySelector('iframe'),add=dialog.querySelector('[data-add]');
+  dialog.querySelector('[data-exit]').onclick=()=>dialog.close();
+  add.disabled=!canEditContent()||!current;
+  add.onclick=()=>{dialog.close();card.click()};
+  dialog.onclose=()=>{dialog.remove();button.focus({preventScroll:true})};
+  frame.onload=()=>{
+    if(!dialog.open||!frame.contentWindow?.PageStudioRenderer)return;
+    frame.contentWindow.PageStudioRenderer.render({page:{blocks:[newBlock(type)],hideNavigation:true},dynamic:boot.dynamic,trustedOrigins:[],editor:true,device});
+    frame.contentDocument.addEventListener('click',event=>event.preventDefault(),true);
+    frame.contentDocument.body.style.background='#0a0d0b';
+    const sheet=frame.contentDocument.createElement('style');
+    sheet.textContent='[data-drop-parent],.ps-editor [data-drop-parent]{display:none!important}.ps-editor [data-block-id]{outline:none!important;cursor:default}';
+    frame.contentDocument.head.append(sheet);
+  };
+  frame.src=$('#studioCanvas').src;
+  document.body.append(dialog);dialog.showModal();
+}
+$('#widgetLibrary').addEventListener('click',event=>{
+  const button=event.target.closest('[data-try-widget]');
+  if(button)previewWidget(button);
+});
 function renderWidgets(){
   prepareCatalog();
   const words=terms($('#widgetSearch').value).split(' '),group=$('#widgetGroup').value;
@@ -245,7 +378,7 @@ function renderWidgets(){
         <span><small class="widget-kind">${esc(group)} <b data-uses="${esc(type)}"></b></small>
         <strong>${esc(label)}</strong><small id="hint-${esc(type)}">${esc(description)}</small></span><span class="widget-drag-handle" aria-hidden="true">⠿ DRAG</span>
       </button>
-      <button type="button" class="widget-pin" data-pin="${esc(type)}" aria-label="Pin ${esc(label)}" title="Pin on this browser" aria-pressed="${pinned.has(type)}">${pinned.has(type)?'★':'☆'}</button>
+      <button type="button" class="widget-preview-open" data-try-widget="${esc(type)}" aria-label="Preview ${esc(label)}">Preview ↗</button><button type="button" class="widget-pin" data-pin="${esc(type)}" aria-label="Pin ${esc(label)}" title="Pin on this browser" aria-pressed="${pinned.has(type)}">${pinned.has(type)?'★':'☆'}</button>
     </div>`).join('')||'<p class="widget-empty">'+(onlyPins&&!pinned.size?'No pins yet. Select a star beside a widget to keep it here.':'No matches. Try fewer words or reset the filters.')+'</p>';
   updateWidgetContext();
 }
@@ -447,9 +580,11 @@ function renderMotionControls(form,block){
   });
 }
 function renderInspector(){
+ showQuickTools();
  updateWidgetContext();
  const block=findBlock(selectedId);
  if(block)renderBlockInspectorV2(block);else renderPageInspector();
+ if(block)window.PageStudioResponsive.mount({form:$('#inspectorForm'),block,remember,changed,toast,initialDevice:device,onDevice:name=>document.querySelector('button[data-device='+name+']')?.click()});
  if(block)renderMotionControls($('#inspectorForm'),block);
  if(block&&Object.hasOwn(siteWidgets,block.type))constrainSiteFields($('#inspectorForm'),block);
  if(block?.type==='NAVIGATION'){
@@ -460,8 +595,8 @@ function renderInspector(){
  }
  applyPermissions();
 }
-function selectPage(id){if(saving){toast('Wait for the draft save to finish before switching pages.',true);return}const page=boot.pages.find(item=>item.id===id);if(!page)return;if(dirty&&!confirm('Switch pages and discard unsaved browser changes?'))return;current=clone(page);current.blocks=Array.isArray(current.blocks)?current.blocks:[];current.termIds=(current.taxonomy||[]).map(x=>x.termId||x.term?.id);selectedId=null;dirty=false;history=[];future=[];$('#studioCurrentTitle').textContent=current.title;$('#studioSaveState').textContent=current.status;$('#studioUnpublish').classList.toggle('hidden',current.status!=='PUBLISHED');$('#canvasEmpty').classList.add('hidden');$('#canvasViewport').classList.remove('hidden');renderPages();renderInspector();renderCanvas();updateHistoryButtons()}
-async function savePage(automatic=false){if(!current||!dirty)return true;if(saving){const pending=savePromise?await savePromise:false;if(!pending)return false;return dirty?savePage(automatic):true} saving=true;const savingVersion=changeVersion;$('#studioSaveState').textContent=automatic?'AUTOSAVING…':'SAVING…';const task=(async()=>{try{const payload={...current,termIds:current.termIds||(current.taxonomy||[]).map(x=>x.termId||x.term?.id)};delete payload.taxonomy;delete payload.navbarPreset;const data=await api('/pages/'+current.id,{method:'PATCH',body:JSON.stringify(payload)});if(current?.id!==payload.id)return false;if(changeVersion===savingVersion)current={...current,...data.page};else current.updatedAt=data.page.updatedAt;const index=boot.pages.findIndex(x=>x.id===current.id);if(index>=0)boot.pages[index]={...boot.pages[index],...data.page,taxonomy:payload.termIds.map(termId=>({termId}))};if(changeVersion===savingVersion){dirty=false;$('#studioSaveState').textContent=automatic?'AUTOSAVED':'SAVED'}else{$('#studioSaveState').textContent='NEWER CHANGES PENDING';clearTimeout(saveTimer);saveTimer=setTimeout(()=>savePage(true),600)}renderPages();if(!automatic)toast('Draft saved. No media was copied.');return true}catch(error){$('#studioSaveState').textContent='SAVE FAILED';toast(error.message,true);return false}finally{saving=false}})();savePromise=task;const result=await task;if(savePromise===task)savePromise=null;return result}
+function selectPage(id){if(saving){toast('Wait for the draft save to finish before switching pages.',true);return}const page=boot.pages.find(item=>item.id===id);if(!page)return;if(dirty&&!confirm('Switch pages and discard unsaved browser changes?'))return;clearTimeout(saveTimer);saveFeedback('');current=clone(page);current.blocks=Array.isArray(current.blocks)?current.blocks:[];current.termIds=(current.taxonomy||[]).map(x=>x.termId||x.term?.id);selectedId=null;dirty=false;history=[];future=[];$('#studioCurrentTitle').textContent=current.title;$('#studioSaveState').textContent=current.status;$('#studioUnpublish').classList.toggle('hidden',current.status!=='PUBLISHED');$('#canvasEmpty').classList.add('hidden');$('#canvasViewport').classList.remove('hidden');renderPages();renderInspector();renderCanvas();updateHistoryButtons()}
+async function savePage(automatic=false){if(!current||!dirty)return true;if(saving){const pending=savePromise?await savePromise:false;if(!pending)return false;return dirty?savePage(automatic):true} saving=true;const savingVersion=changeVersion;$('#studioSaveState').textContent=automatic?'AUTOSAVING…':'SAVING…';const task=(async()=>{try{const payload={...current,termIds:current.termIds||(current.taxonomy||[]).map(x=>x.termId||x.term?.id)};delete payload.taxonomy;delete payload.navbarPreset;const data=await api('/pages/'+current.id,{method:'PATCH',body:JSON.stringify(payload)});if(current?.id!==payload.id)return false;if(changeVersion===savingVersion)current={...current,...data.page,blocks:current.blocks};else current.updatedAt=data.page.updatedAt;const index=boot.pages.findIndex(x=>x.id===current.id);if(index>=0)boot.pages[index]={...boot.pages[index],...data.page,taxonomy:payload.termIds.map(termId=>({termId}))};if(changeVersion===savingVersion){dirty=false;saveFeedback('Last saved at '+new Date().toLocaleTimeString());$('#studioSaveState').textContent=automatic?'AUTOSAVED':'SAVED'}else{$('#studioSaveState').textContent='NEWER CHANGES PENDING';clearTimeout(saveTimer);saveTimer=setTimeout(()=>savePage(true),600)}renderPages();if(!automatic)toast('Draft saved. No media was copied.');return true}catch(error){$('#studioSaveState').textContent='SAVE FAILED';saveFeedback('Save failed. Retry or copy your changes before leaving.');toast(error.message,true);return false}finally{saving=false}})();savePromise=task;const result=await task;if(savePromise===task)savePromise=null;return result}
 function showPreflight(issues,publishIntent=false){
   const dialog=$('#preflightDialog'),errors=issues.filter(issue=>issue.severity==='ERROR').length;
   $('#preflightSummary').textContent=errors?`${errors} required fix${errors===1?'':'es'} before publishing.`:issues.length?'No blocking errors. Review these suggestions before publishing.':'All checks passed. Your saved draft is ready.';
@@ -520,14 +655,21 @@ function openNewPage(){const dialog=$('#newPageDialog');$('#newPageTemplate').in
 async function createPage(event){event.preventDefault();const title=$('#newPageTitle').value.trim(),slug=$('#newPageSlug').value.trim(),template=boot.templates.find(x=>x.id===$('#newPageTemplate').value);if(!title||!slug)return;try{const data=await api('/pages',{method:'POST',body:JSON.stringify({title,slug,path:'/pages/'+slug,blocks:clone(template?.blocks||[]),templateKey:template?.slug,status:'DRAFT',visibility:'PUBLIC'})});boot.pages.unshift(data.page);$('#newPageDialog').close();selectPage(data.page.id);toast('Draft page created. It is not public.')}catch(error){toast(error.message,true)}}
 $$('[data-close-new-page]').forEach(button=>button.addEventListener('click',()=>$('#newPageDialog').close('cancel')));
 function managerCard(title,text,actions=''){return `<article class="manager-card"><h3>${esc(title)}</h3><p>${esc(text)}</p>${actions}</article>`}
-function renderManager(name){activeManager=name;const root=$('#managerPanel');if(name==='settings'){const used=boot.usage.mediaBytes,quota=boot.usage.configuredMediaQuota,percent=quota?Math.min(100,used/quota*100):0;root.innerHTML=`${managerCard('Activation','CMS access and public delivery are separate safety switches.',`<label class="inspector-check"><input id="configCms" type="checkbox" ${boot.config.cmsEnabled?'checked':''}> CMS ENABLED</label><label class="inspector-check"><input id="configPublic" type="checkbox" ${boot.config.publicEnabled?'checked':''}> PUBLIC CUSTOM PAGES</label><label class="inspector-check"><input id="configPaths" type="checkbox" ${boot.config.customPathsEnabled?'checked':''}> CUSTOM TOP-LEVEL PATHS</label>`)}${managerCard('Free-tier guard',`${formatBytes(used)} / ${formatBytes(quota)} stored · ${boot.usage.mediaAssets} assets. Page saves perform zero Blob writes.`,`<div class="usage-meter"><span style="width:${percent}%"></span></div><label class="inspector-check"><input id="configFree" type="checkbox" ${boot.config.freeTierMode?'checked':''}> FREE-TIER MODE</label><label>MAX REVISIONS<input id="configRevisions" type="number" min="5" max="50" value="${boot.config.maxRevisions}"></label><button id="saveConfig">SAVE SETTINGS</button>`)}`;$('#saveConfig').onclick=saveConfig;return}
+function renderManager(name){activeManager=name;const root=$('#managerPanel');if(name==='settings'){const used=boot.usage.mediaBytes,quota=boot.usage.configuredMediaQuota,percent=quota?Math.min(100,used/quota*100):0;root.innerHTML=`${managerCard('Activation','CMS access and public delivery are separate safety switches.',`<label class="inspector-check"><input id="configCms" type="checkbox" ${boot.config.cmsEnabled?'checked':''}> CMS ENABLED</label><label class="inspector-check"><input id="configPublic" type="checkbox" ${boot.config.publicEnabled?'checked':''}> PUBLIC CUSTOM PAGES</label><label class="inspector-check"><input id="configPaths" type="checkbox" ${boot.config.customPathsEnabled?'checked':''}> CUSTOM TOP-LEVEL PATHS</label>`)}${managerCard('New widget defaults','Applied across Page Studio when you insert a new widget. Existing pages keep their own styles.',widgetDefaultsForm())}${managerCard('Free-tier guard',`${formatBytes(used)} / ${formatBytes(quota)} stored · ${boot.usage.mediaAssets} assets. Page saves perform zero Blob writes.`,`<div class="usage-meter"><span style="width:${percent}%"></span></div><label class="inspector-check"><input id="configFree" type="checkbox" ${boot.config.freeTierMode?'checked':''}> FREE-TIER MODE</label><label>MAX REVISIONS<input id="configRevisions" type="number" min="5" max="50" value="${boot.config.maxRevisions}"></label><button id="saveConfig">SAVE SETTINGS</button>`)}`;$('#saveConfig').onclick=saveConfig;return}
  if(name==='taxonomy'){root.innerHTML=`${managerCard('New taxonomy','Organize pages and reusable widgets without changing public URLs.',`<label>NAME<input id="termName"></label><label>TYPE<select id="termType"><option>PAGE_CATEGORY</option><option>PAGE_TAG</option><option>WIDGET_CATEGORY</option></select></label><button id="addTerm">ADD TERM</button>`)}<div class="studio-list">${boot.taxonomy.map(term=>`<div class="studio-list-item"><div><strong>${esc(term.name)}</strong><small>${esc(term.type)} · ${esc(term.slug)}</small></div><button data-delete-term="${esc(term.id)}">×</button></div>`).join('')}</div>`;$('#addTerm').onclick=addTerm;root.querySelectorAll('[data-delete-term]').forEach(button=>button.onclick=()=>deleteTerm(button.dataset.deleteTerm));return}
  if(name==='embeds'){root.innerHTML=`${managerCard('Trusted embed source','Only explicitly trusted HTTPS origins can render iframes.',`<label>NAME<input id="embedName"></label><label>HTTPS ORIGIN<input id="embedOrigin" placeholder="https://example.com"></label><button id="addEmbed">TRUST SOURCE</button>`)}<div class="studio-list">${boot.embedSources.map(source=>`<div class="studio-list-item"><div><strong>${esc(source.name)}</strong><small>${esc(source.origin)} · ${source.enabled?'ACTIVE':'DISABLED'}</small></div><button data-delete-embed="${esc(source.id)}">×</button></div>`).join('')}</div>`;$('#addEmbed').onclick=addEmbed;root.querySelectorAll('[data-delete-embed]').forEach(button=>button.onclick=()=>deleteEmbed(button.dataset.deleteEmbed));return}
  if(name==='navigation'){renderNavigationManager();return}
  if(name==='revisions'){renderRevisions();return}}
 const renderManagerWithoutRoleGuard=renderManager;
 renderManager=function(name){if(['settings','taxonomy','embeds','navigation'].includes(name)&&!canManageGlobalControls()){activeManager='revisions';$('#managerPanel').innerHTML=managerCard('Administrator control','Your role can edit assigned content, but global activation, navigation, taxonomy and trusted-source settings are restricted to administrators.');applyPermissions();return}const result=renderManagerWithoutRoleGuard(name);applyPermissions();return result};
-async function saveConfig(){try{const data=await api('/config',{method:'PATCH',body:JSON.stringify({cmsEnabled:$('#configCms').checked,publicEnabled:$('#configPublic').checked,customPathsEnabled:$('#configPaths').checked,freeTierMode:$('#configFree').checked,maxRevisions:Number($('#configRevisions').value)})});boot.config=data.config;renderManager('settings');renderInspector();toast('Page Studio activation settings saved.')}catch(error){toast(error.message,true)}}
+function widgetDefaultsForm(){
+  return Object.entries(window.PageStudioResponsive.presets).map(([name,values])=>{
+    const key=name+'Preset',selected=boot.config.widgetDefaults?.[key]||'INHERIT';
+    const options=values.map(value=>'<option value="'+value+'" '+(value===selected?'selected':'')+'>'+value.replaceAll('_',' ')+'</option>').join('');
+    return '<label>'+name.toUpperCase()+'<select data-default-style="'+key+'">'+options+'</select></label>';
+  }).join('');
+}
+async function saveConfig(){try{const data=await api('/config',{method:'PATCH',body:JSON.stringify({widgetDefaults:Object.fromEntries($$('#managerPanel [data-default-style]').map(select=>[select.dataset.defaultStyle,select.value])),cmsEnabled:$('#configCms').checked,publicEnabled:$('#configPublic').checked,customPathsEnabled:$('#configPaths').checked,freeTierMode:$('#configFree').checked,maxRevisions:Number($('#configRevisions').value)})});boot.config=data.config;renderManager('settings');renderInspector();toast('Page Studio settings saved.')}catch(error){toast(error.message,true)}}
 async function addTerm(){const name=$('#termName').value.trim();if(!name)return;try{const data=await api('/taxonomy',{method:'POST',body:JSON.stringify({name,type:$('#termType').value})});boot.taxonomy.push(data.term);renderManager('taxonomy');toast('Taxonomy term added.')}catch(error){toast(error.message,true)}}
 async function deleteTerm(id){if(!confirm('Archive this taxonomy term? Pages will not be deleted.'))return;try{await api('/taxonomy/'+id,{method:'DELETE'});boot.taxonomy=boot.taxonomy.filter(x=>x.id!==id);renderManager('taxonomy')}catch(error){toast(error.message,true)}}
 async function addEmbed(){const name=$('#embedName').value.trim(),origin=$('#embedOrigin').value.trim();if(!name||!origin)return;try{const data=await api('/embed-sources',{method:'POST',body:JSON.stringify({name,origin,allowIframe:true})});boot.embedSources.push(data.source);renderManager('embeds');renderCanvas();toast('Trusted source added.')}catch(error){toast(error.message,true)}}
@@ -537,7 +679,53 @@ function renderNavigationManager(){
  root.innerHTML=managerCard('Menu Manager','Edit links, publish revisions and assign menus in the CMS. Reload Studio after saving your page to refresh the list.','<a class="admin-btn" href="/admin.html?menuSet=#admin-production-navigation" target="_blank" rel="noopener">Open Menu Manager ↗</a>')+
  '<div class="studio-list">'+boot.navigationPresets.map(item=>'<a class="studio-list-item" href="/admin.html?menuSet='+encodeURIComponent(item.id)+'#admin-production-navigation" target="_blank" rel="noopener">'+esc(item.name)+' · '+esc(item.status||'')+' ↗</a>').join('')+'</div>';
 }
-async function renderRevisions(){const root=$('#managerPanel');if(!current){root.innerHTML=managerCard('Revision history','Select a page first.');return}root.innerHTML=managerCard('Revision history','Loading publish snapshots…');try{const data=await api('/pages/'+current.id+'/revisions');root.innerHTML=data.revisions.map(row=>managerCard(`Revision ${row.revision}`,`${new Date(row.createdAt).toLocaleString()} · ${row.summary||row.sourceAction}`,`<button data-restore-revision="${esc(row.id)}">RESTORE AS DRAFT</button>`)).join('')||managerCard('No revisions yet','A revision is created before publishing and restoring.');root.querySelectorAll('[data-restore-revision]').forEach(button=>button.onclick=()=>restoreRevision(button.dataset.restoreRevision))}catch(error){root.innerHTML=managerCard('Could not load revisions',error.message)}}
+function compareRevision(snapshot){
+  if(!snapshot||!Array.isArray(snapshot.blocks))return '<p>Widget comparison is unavailable for this snapshot.</p>';
+  const items=[];
+  const show=value=>value===undefined?'—':typeof value==='string'?value:JSON.stringify(value);
+  function diff(label,before,after){
+    if(show(before)===show(after))return;
+    const preview=value=>esc(show(value).slice(0,600))+(show(value).length>600?'…':'');
+    items.push('<article><strong>'+esc(label)+'</strong><div><span><small>Revision</small>'+preview(before)+'</span><span><small>Current draft</small>'+preview(after)+'</span></div></article>');
+  }
+  for(const key of ['title','slug','path','seoTitle','seoDescription','ogImage','visibility','noIndex','noFollow','includeSitemap','navbarPresetId','hideNavigation','scheduledAt']){
+    if(key in snapshot)diff('Page · '+key,snapshot[key],current[key]);
+  }
+  function index(blocks){
+    const map=new Map();
+    walk(blocks,(b,list,i,parent)=>{map.set(b.id,{block:b,position:(parent?.id||'Page')+' / '+(i+1)})});
+    return map;
+  }
+  const old=index(snapshot.blocks),now=index(current.blocks);
+  for(const id of new Set([...old.keys(),...now.keys()])){
+    const a=old.get(id),b=now.get(id),widget=b?.block||a.block;
+    const name=(widget.style?.editorLabel||widget.type.replaceAll('_',' '))+' · '+(b||a).position.split(' / ').pop();
+    if(!a||!b){diff(name,a?'Present':undefined,b?'Added':undefined);continue}
+    diff(name+' · position',a.position,b.position);
+    for(const key of ['type','enabled','globalBlockId','globalVersion'])diff(name+' · '+key,a.block[key],b.block[key]);
+    for(const group of ['data','style','responsive','motion']){
+      const before=a.block[group]||{},after=b.block[group]||{};
+      for(const key of new Set([...Object.keys(before),...Object.keys(after)]))diff(name+' · '+group+' / '+key,before[key],after[key]);
+    }
+  }
+  return '<p>'+items.length+' differences · read only</p>'+items.join('');
+}
+async function renderRevisions(){
+  const root=$('#managerPanel'),pageId=current?.id;
+  if(!current){root.innerHTML=managerCard('Revision history','Select a page first.');return}
+  root.innerHTML=managerCard('Revision history','Loading publish snapshots…');
+  try{
+    const data=await api('/pages/'+current.id+'/revisions');
+    if(current?.id!==pageId||activeManager!=='revisions')return;
+    root.innerHTML=data.revisions.map(row=>managerCard('Revision '+row.revision,new Date(row.createdAt).toLocaleString()+' · '+(row.summary||row.sourceAction),
+      '<details class="revision-diff"><summary>Compare with draft</summary><div></div></details>'+
+      (canEditContent()?'<button data-restore-revision="'+esc(row.id)+'">RESTORE AS DRAFT</button>':''))).join('')||managerCard('No revisions yet','A revision is created before publishing and restoring.');
+    root.querySelectorAll('.revision-diff').forEach((details,i)=>details.ontoggle=()=>{
+      if(details.open&&current?.id===pageId)details.querySelector('div').innerHTML=compareRevision(data.revisions[i].snapshot);
+    });
+    root.querySelectorAll('[data-restore-revision]').forEach(button=>button.onclick=()=>{if(current?.id===pageId)restoreRevision(button.dataset.restoreRevision)});
+  }catch(error){if(current?.id===pageId&&activeManager==='revisions')root.innerHTML=managerCard('Could not load revisions',error.message)}
+}
 async function restoreRevision(id){
   if(!current||!confirm('Restore this revision as a draft? The current page will first be saved and snapshotted.'))return;
   if(!await savePage(false)||dirty)return;
@@ -563,15 +751,16 @@ function renderStudioNavigator(){const list=$('#studioNavigatorList');if(!list)r
 function toggleStudioNavigator(show){const panel=$('#studioNavigator'),button=$('#toggleStudioNavigator');panel.hidden=!show;button.setAttribute('aria-pressed',String(show));if(show)renderStudioNavigator()}
 function renderAll(){renderWidgets();renderPages();renderLibrary();renderInspector();renderStudioNavigator();if(current){$('#canvasEmpty').classList.add('hidden');$('#canvasViewport').classList.remove('hidden');$('#studioCurrentTitle').textContent=current.title;renderCanvas()}else{$('#canvasEmpty').classList.remove('hidden');$('#canvasViewport').classList.add('hidden');$('#studioCurrentTitle').textContent='No page selected';$('#studioSaveState').textContent='SAFE / DRAFT FIRST'}$('#studioUnpublish').classList.toggle('hidden',current?.status!=='PUBLISHED');if(activeManager)renderManager(activeManager)}
  async function init(){try{boot=await api('/bootstrap');if(!boot.systemEnabled)throw new Error('Page Studio is disabled.');syncWidgetRegistry();renderAll();if(boot.pages[0])selectPage(boot.pages[0].id);$('#studioSaveState').textContent=canEditContent()?(current?.status||'READY'):'READ ONLY';applyPermissions();if(!boot.config.cmsEnabled){renderManager('settings');toast('Editing is paused. Re-enable CMS access from activation settings.',true)}}catch(error){$('#studioDisabled').classList.remove('hidden');$('#studioDisabled').innerHTML=`<div class="studio-disabled-card"><span>SYSTEM NOTICE</span><h1>Page Studio unavailable.</h1><p>${esc(error.message)}</p><a href="/admin.html">â† RETURN TO CMS</a></div>`}}
-$('#widgetSearch').addEventListener('input',renderWidgets);$$('[data-studio-tab]').forEach(button=>button.onclick=()=>{$$('[data-studio-tab]').forEach(x=>x.classList.toggle('active',x===button));$$('[data-studio-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.studioPanel!==button.dataset.studioTab));if(button.dataset.studioTab==='manage'&&!activeManager)renderManager('settings')});$$('[data-device]').forEach(button=>button.onclick=()=>{device=button.dataset.device;$$('[data-device]').forEach(x=>x.classList.toggle('active',x===button));$('#canvasViewport').dataset.device=device;renderCanvas()});$$('[data-manager]').forEach(button=>button.onclick=()=>renderManager(button.dataset.manager));
-$('#studioCanvas').addEventListener('load',()=>{frameReady=true;renderCanvas()});window.addEventListener('message',event=>{if(event.origin!==location.origin)return;if(event.data?.type==='PAGE_STUDIO_READY'){frameReady=true;renderCanvas()}if(event.data?.type==='PAGE_STUDIO_SELECT'){if(canEditContent())flushInspectorDraft();selectedId=event.data.id;renderInspector();renderCanvas()}if(event.data?.type==='PAGE_STUDIO_DROP'&&current&&canEditContent()){flushInspectorDraft();if(event.data.widgetType)insertBlock(newBlock(event.data.widgetType),event.data.parentId,event.data.index);else if(event.data.blockId)moveBlock(event.data.blockId,event.data.parentId,event.data.index)}});
+$('#widgetSearch').addEventListener('input',renderWidgets);$$('[data-studio-tab]').forEach(button=>button.onclick=()=>{$$('[data-studio-tab]').forEach(x=>x.classList.toggle('active',x===button));$$('[data-studio-panel]').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.studioPanel!==button.dataset.studioTab));if(button.dataset.studioTab==='manage'&&!activeManager)renderManager('settings')});$$('[data-device]').forEach(button=>button.onclick=()=>{device=button.dataset.device;$$('[data-device]').forEach(x=>x.classList.toggle('active',x===button));$('#canvasViewport').dataset.device=device;$('.studio-responsive-controls')?.selectDevice(device);renderCanvas()});$$('[data-manager]').forEach(button=>button.onclick=()=>renderManager(button.dataset.manager));
+if($('#studioCanvas').contentWindow?.PageStudioRenderer){enableCanvasEditing($('#studioCanvas').contentDocument);frameReady=true}
+$('#studioCanvas').addEventListener('load',()=>{enableCanvasEditing($('#studioCanvas').contentDocument);frameReady=true;renderCanvas()});window.addEventListener('message',event=>{if(event.origin!==location.origin||event.source!==$('#studioCanvas').contentWindow)return;if(event.data?.type==='PAGE_STUDIO_READY'){frameReady=true;renderCanvas()}if(event.data?.type==='PAGE_STUDIO_SELECT'){if(canEditContent())flushInspectorDraft();selectedId=event.data.id;renderInspector();renderCanvas()}if(event.data?.type==='PAGE_STUDIO_DROP'&&current&&canEditContent()){flushInspectorDraft();if(event.data.widgetType)insertBlock(newBlock(event.data.widgetType),event.data.parentId,event.data.index);else if(event.data.blockId)moveBlock(event.data.blockId,event.data.parentId,event.data.index)}});
 $('#deselectBlock').onclick=()=>{selectedId=null;renderInspector();renderCanvas()};$('#newPage').onclick=openNewPage;$('#emptyNewPage').onclick=openNewPage;$('#newPageTitle').addEventListener('input',()=>{if(!$('#newPageSlug').dataset.touched)$('#newPageSlug').value=$('#newPageTitle').value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80)});$('#newPageSlug').addEventListener('input',()=>$('#newPageSlug').dataset.touched='true');$('#newPageForm').addEventListener('submit',createPage);$('#studioSave').onclick=()=>savePage(false);$('#studioPublish').onclick=publishPage;$('#studioUnpublish').onclick=unpublishPage;$('#studioPreview').onclick=()=>current&&window.open('/page-studio-preview.html?id='+encodeURIComponent(current.id),'_blank','noopener');
 $('#toggleStudioNavigator').onclick=()=>toggleStudioNavigator($('#studioNavigator').hidden);$('#closeStudioNavigator').onclick=()=>toggleStudioNavigator(false);
 $('#studioCheck').onclick=()=>reviewPage(false);
 $('#closePreflight').onclick=$('#dismissPreflight').onclick=()=>$('#preflightDialog').close();
 $('#publishReviewed').onclick=publishReviewedPage;
 $('#mediaPickerSearch').addEventListener('input',renderMediaPicker);{const footer=$('#mediaPickerDialog footer'),cancel=$('#cancelMediaPicker');if(footer&&cancel&&!$('#refreshMediaPicker')){const refresh=document.createElement('button');refresh.type='button';refresh.id='refreshMediaPicker';refresh.textContent='REFRESH MEDIA';footer.insertBefore(refresh,cancel)}$('#refreshMediaPicker').onclick=refreshMediaPicker}$('#closeMediaPicker').onclick=$('#cancelMediaPicker').onclick=()=>{mediaTarget=null;$('#mediaPickerDialog').close()};
-$('#studioUndo').onclick=()=>{if(!history.length||!current)return;future.push(clone(current));current={...history.pop(),updatedAt:current.updatedAt,status:current.status,publishedPath:current.publishedPath};selectedId=null;changed(false);renderAll();updateHistoryButtons()};$('#studioRedo').onclick=()=>{if(!future.length||!current)return;history.push(clone(current));current={...future.pop(),updatedAt:current.updatedAt,status:current.status,publishedPath:current.publishedPath};selectedId=null;changed(false);renderAll();updateHistoryButtons()};window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();savePage(false)}if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?$('#studioRedo').click():$('#studioUndo').click()}if(event.key==='Escape'&&selectedId){selectedId=null;renderInspector();renderCanvas()}});init();
+$('#studioUndo').onclick=()=>{if(!history.length||!current)return;future.push(clone(current));current={...history.pop(),updatedAt:current.updatedAt,status:current.status,publishedPath:current.publishedPath};selectedId=null;changed(false);renderAll();updateHistoryButtons()};$('#studioRedo').onclick=()=>{if(!future.length||!current)return;history.push(clone(current));current={...future.pop(),updatedAt:current.updatedAt,status:current.status,publishedPath:current.publishedPath};selectedId=null;changed(false);renderAll();updateHistoryButtons()};window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();savePage(false)}if(event.target.closest?.('input,textarea,select,[contenteditable],dialog'))return;if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?$('#studioRedo').click():$('#studioUndo').click()}if(event.key==='Escape'&&selectedId){selectedId=null;renderInspector();renderCanvas()}});init();
 $('#studioPreview').onclick=async()=>{if(!current)return;flushInspectorDraft();const saved=await savePage(false);if(!saved||dirty)return toast('Preview stopped because the latest draft could not be saved.',true);window.open('/page-studio-preview.html?id='+encodeURIComponent(current.id),'_blank','noopener')};
 const savePageWithStableBlocks=savePage;
 savePage=async function(automatic=false){const preservedBlocks=current?.blocks;const result=await savePageWithStableBlocks(automatic);if(current&&preservedBlocks){current.blocks=preservedBlocks;const cached=boot?.pages?.find(page=>page.id===current.id);if(cached)cached.blocks=clone(preservedBlocks)}return result};

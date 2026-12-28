@@ -813,3 +813,104 @@ for(const [name,viewport] of Object.entries(sizes))test('new page dialog closes 
   expect(created).toHaveLength(1);
   expect(created[0]).toMatchObject({title:'Draft Example',slug:'draft-example',status:'DRAFT'});
 });
+
+test('visual editing, preview, copies, autosave retry and revision compare',async({page})=>{
+  await page.setViewportSize(sizes.desktop);
+  const data=pageStudioBootstrap(),errors=[];
+  let saves=0,latest=null;
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/api/admin/page-studio/**',route=>{
+    const req=route.request();
+    if(req.url().endsWith('/bootstrap'))return route.fulfill({json:data});
+    if(req.url().endsWith('/revisions'))return route.fulfill({json:{revisions:[{id:'old',revision:1,createdAt:data.pages[0].updatedAt,summary:'Old version',snapshot:{title:'Previous page',blocks:[]}}]}});
+    if(req.method()==='PATCH'){
+      latest=req.postDataJSON();
+      if(!saves++)return route.fulfill({status:503,json:{error:'Temporary failure'}});
+      return route.fulfill({json:{page:latest}});
+    }
+    return route.fulfill({json:{}});
+  });
+  await page.goto('/page-studio.html');
+  const canvas=page.frameLocator('#studioCanvas'),headings=canvas.locator('[data-widget=HEADING] h2');
+  await page.locator('[data-try-widget=HEADING]').click();
+  await expect(page.frameLocator('.studio-widget-demo iframe').locator('[data-widget=HEADING]')).toHaveCount(1);
+  await expect(headings).toHaveCount(0);
+  await page.locator('.studio-widget-demo [data-add]').click();
+  await expect(headings).toHaveCount(1);
+  await headings.click();
+  await expect(headings).toHaveAttribute('contenteditable','plaintext-only');
+  await page.keyboard.type('Direct canvas heading');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-block-data=text]').first()).toHaveValue('Direct canvas heading');
+  await page.locator('#studioQuickTools [data-copy]').click();
+  await page.locator('#studioQuickTools [data-paste]').click();
+  await expect(headings).toHaveCount(2);
+  await expect(page.locator('#studioSaveRetry')).toBeVisible();
+  await page.locator('#studioSaveRetry').click();
+  await expect(page.locator('#studioSaveState')).toHaveText('SAVED');
+  expect(latest.blocks[0].id).not.toBe(latest.blocks[1].id);
+  expect(latest.blocks[1].data.text).toBe('Direct canvas heading');
+  await page.locator('[data-studio-tab=manage]').click();
+  await page.locator('[data-manager=revisions]').click();
+  await page.locator('.revision-diff summary').click();
+  await expect(page.locator('.revision-diff')).toContainText('Previous page');
+  await expect(page.locator('.revision-diff')).toContainText('Added');
+  expect(errors).toEqual([]);
+});
+
+for(const name of ['desktop','mobile'])test('responsive inspector isolates device overrides '+name,async({page},info)=>{
+  await page.setViewportSize(sizes[name]);
+  await openPicker(page);
+  await page.locator('#widgetLibrary [data-widget-type=HEADING]').click();
+  const heading=page.frameLocator('#studioCanvas').locator('[data-widget=HEADING] h2');
+  const size=page.locator('[data-device-style=fontSize]');
+  const choose=device=>page.locator('[data-override-device='+device+']').click();
+  await choose('desktop');
+  await expect(heading).toBeVisible();
+  const initial=await heading.evaluate(el=>getComputedStyle(el).fontSize);
+  await page.locator('[data-studio-preset=spacingPreset]').selectOption('TIGHT');
+  await choose('mobile');
+  await size.fill('27');
+  await expect(heading).toHaveCSS('font-size','27px');
+  await choose('desktop');
+  await expect(heading).toHaveCSS('font-size',initial);
+  await size.fill('56');
+  await choose('tablet');
+  await expect(heading).toHaveCSS('font-size','56px');
+  await size.fill('42');
+  await expect(heading).toHaveCSS('font-size','42px');
+  await choose('mobile');
+  await expect(size).toHaveValue('27');
+  await page.locator('[data-reset-device]').click();
+  await expect(heading).toHaveCSS('font-size','42px');
+  await page.locator('[data-copy-device]').click();
+  await expect(heading).toHaveCSS('font-size','56px');
+  await size.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('inspector.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+});
+
+test('global widget presets apply only on insertion',async({page})=>{
+  await page.setViewportSize(sizes.desktop);
+  const data=pageStudioBootstrap();
+  await page.route('**/api/admin/page-studio/**',route=>{
+    const req=route.request();
+    if(req.url().endsWith('/bootstrap'))return route.fulfill({json:data});
+    if(req.url().endsWith('/config'))return route.fulfill({json:{config:{...data.config,...req.postDataJSON()}}});
+    return route.fulfill({json:{page:req.postDataJSON()}});
+  });
+  await page.goto('/page-studio.html');
+  const insert=page.locator('#widgetLibrary [data-widget-type=HEADING]');
+  await insert.click();
+  await page.locator('[data-studio-tab=manage]').click();
+  await page.locator('[data-default-style=colorPreset]').selectOption('PAPER');
+  await page.locator('[data-default-style=typographyPreset]').selectOption('EDITORIAL');
+  await page.locator('#saveConfig').click();
+  await page.locator('[data-studio-tab=widgets]').click();
+  await insert.click();
+  const headings=page.frameLocator('#studioCanvas').locator('[data-widget=HEADING]');
+  await expect(headings).toHaveCount(2);
+  await expect(headings.first()).not.toHaveClass(/ps-color-paper/);
+  await expect(headings.last()).toHaveClass(/ps-color-paper/);
+  await expect(headings.last()).toHaveClass(/ps-type-editorial/);
+});

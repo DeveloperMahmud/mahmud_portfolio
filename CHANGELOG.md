@@ -1,5 +1,13 @@
 # Portfolio release history
 
+## Page Studio · Phase 3
+
+- Browse widget thumbnails and open a rendered example before insertion. Edit matching plain text in the canvas.
+- Copy independent widgets between pages in one session. Check nesting and widget limits on insertion.
+- Set shared defaults for newly inserted widgets, then adjust typography, spacing and color per widget. Override dimensions by device.
+- Retry draft saves and compare saved revisions with the current page before restoring. Refined inspector and management panel controls.
+- Existing published pages need no migration. See docs/CMS_GUIDE_BN.md for usage.
+
 ## Page Studio new-page dialog
 
 - Close and Cancel now dismiss the dialog without validating required fields. Create Page still validates the title and slug.
