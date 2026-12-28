@@ -6,6 +6,11 @@
   root.innerHTML=`<button class="ai-assistant-launcher" type="button" aria-expanded="false" aria-controls="aiAssistantPanel"><span class="ai-assistant-spark" aria-hidden="true">✦</span><span>ASK MH AI</span></button><section class="ai-assistant-panel" id="aiAssistantPanel" aria-label="AI portfolio assistant" hidden><div class="ai-assistant-head"><div><span class="kicker">MH / AI ASSISTANT</span><h2>Find the right fit.</h2><p>Ask about services, skills, projects or working together.</p></div><button class="ai-assistant-close" type="button" aria-label="Close AI assistant">×</button></div><div class="ai-assistant-messages" aria-live="polite"><div class="ai-assistant-message ai-assistant-message-bot">Hi — I can help you explore Mahmud’s work and services.</div></div><div class="ai-assistant-prompts" aria-label="Suggested questions"><button type="button" data-ai-prompt="What services does Mahmud offer?">SERVICES</button><button type="button" data-ai-prompt="Show me relevant projects for an e-commerce brand.">RELEVANT WORK</button><button type="button" data-ai-prompt="How can I start a project?">START A PROJECT</button></div><form class="ai-assistant-form"><label class="sr-only" for="aiAssistantInput">Ask the portfolio assistant</label><textarea id="aiAssistantInput" rows="2" maxlength="1200" placeholder="What can Mahmud help me with?" required></textarea><button type="submit" class="button button-fill">SEND <span aria-hidden="true">↗</span></button></form><div class="ai-assistant-handoff"><a href="/#contact">CONTACT FORM ↗</a><a data-ai-whatsapp href="#" hidden>CHAT ON WHATSAPP ↗</a></div><p class="ai-assistant-note">AI answers are based on published portfolio information.</p></section>`;
   document.body.appendChild(root);
   const launcher=root.querySelector('.ai-assistant-launcher'),panel=root.querySelector('.ai-assistant-panel'),close=root.querySelector('.ai-assistant-close'),form=root.querySelector('.ai-assistant-form'),input=root.querySelector('#aiAssistantInput'),messages=root.querySelector('.ai-assistant-messages'),send=form.querySelector('button[type="submit"]'),whatsapp=root.querySelector('[data-ai-whatsapp]');
+  const consent=document.createElement('label');
+  consent.className='ai-share-consent';
+  consent.innerHTML='<input type="checkbox"> Share new Q&As with the owner for 30 days to improve replies. Avoid private details.';
+  panel.querySelector('.ai-assistant-note').replaceWith(consent);
+  const thread=crypto.randomUUID();
   let history=[],busy=false;
   const scrollMessages=()=>{messages.scrollTop=messages.scrollHeight};
   const addMessage=(content,role='bot')=>{const item=document.createElement('div');item.className=`ai-assistant-message ai-assistant-message-${role}`;
@@ -27,10 +32,10 @@
   close.addEventListener('click',()=>setOpen(false));
   root.querySelectorAll('[data-ai-prompt]').forEach(button=>button.addEventListener('click',()=>submitPrompt(button.dataset.aiPrompt||'')));
   input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit()}});
-  form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');pending.remove();addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;if(!panel.hidden)input.focus()}});
+  form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:history.map(x=>({...x,content:x.content.slice(0,1200)})),...(consent.firstChild.checked?{shareThread:thread}:{})})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');pending.remove();addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;if(!panel.hidden)input.focus()}});
   const create=document.createElement('button');
   create.type='button';
-  create.textContent='BUILD BRIEF ↗';
+  create.textContent='REQUEST QUOTE ↗';
   root.querySelector('.ai-assistant-handoff').append(create);
   const dialog=document.createElement('dialog');
   dialog.className='mh-brief';
@@ -38,18 +43,19 @@
   document.body.append(dialog);
   const draft=dialog.querySelector('form');
   create.onclick=()=>{
-    if(!draft.elements.scope.value)draft.elements.scope.value=input.value.slice(0,1000);
+    if(!draft.elements.scope.value)draft.elements.scope.value=(input.value||history.findLast(x=>x.role==='user')?.content||'').slice(0,1000);
     dialog.showModal();
   };
   dialog.querySelector('[type=button]').onclick=()=>dialog.close();
   draft.onsubmit=event=>{
     event.preventDefault();
     const {scope,amount,due}=draft.elements;
-    const brief=[scope.value.trim(),amount.value&&'Budget: '+amount.value,due.value&&'Target date: '+due.value].filter(Boolean).join('\n');
+    const brief=['Quotation request via Ask MH',scope.value.trim(),amount.value&&'Budget: '+amount.value,due.value&&'Target date: '+due.value].filter(Boolean).join('\n');
     const contact=document.querySelector('#inquiryForm');
     if(contact){
       const field=contact.elements.message;
       field.value=[field.value,brief].filter(Boolean).join('\n');
+      if(contact.elements.sourcePath)contact.elements.sourcePath.value='/ask-mh';
       if(contact.elements.intent)contact.elements.intent.value='CLIENT';
       field.dispatchEvent(new Event('input',{bubbles:true}));
       dialog.close();setOpen(false);draft.reset();
@@ -57,7 +63,7 @@
     }else{
       try{
         sessionStorage.setItem('mh:brief',JSON.stringify({brief,expires:Date.now()+120000}));
-        location.assign('/?intent=CLIENT&brief=review#contact');
+        location.assign('/?intent=CLIENT&sourcePath=/ask-mh&brief=review#contact');
       }catch{draft.querySelector('output').textContent='Storage unavailable. Copy your text into Contact.'}
     }
   };

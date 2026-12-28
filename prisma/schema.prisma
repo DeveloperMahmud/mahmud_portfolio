@@ -67,6 +67,28 @@ model User {
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @updatedAt
   passwordResetTokens PasswordResetToken[]
+  failedLoginCount    Int                  @default(0)
+  lockUntil           DateTime?
+  twoFactorSecret     String?
+  twoFactorEnabledAt  DateTime?
+  recoveryCodeHashes  String[]             @default([])
+  sessions            AdminSession[]
+}
+
+model AdminSession {
+  id           String    @id @default(cuid())
+  userId       String
+  userAgent    String?
+  ipHash       String?
+  deviceLabel  String?
+  createdAt    DateTime  @default(now())
+  lastSeenAt   DateTime  @default(now())
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt, expiresAt])
+  @@index([expiresAt])
 }
 
 model PasswordResetToken {
@@ -80,6 +102,22 @@ model PasswordResetToken {
 
   @@index([userId, usedAt, expiresAt])
   @@index([expiresAt])
+}
+
+model AssistantTurn {
+  id         String   @id @default(cuid())
+  thread     String
+  question   String
+  answer     String
+  unresolved Boolean
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model AssistantDay {
+  day      String @id
+  requests Int    @default(0)
 }
 
 model Project {

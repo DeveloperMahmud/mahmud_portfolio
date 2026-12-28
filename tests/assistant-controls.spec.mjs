@@ -24,7 +24,7 @@ test('Ask MH controls round-trip bounded non-secret settings',async({page})=>{
   await page.fill('#assistantTokens','256');await page.fill('#assistantKnowledge','Public FAQ');await page.fill('#assistantWords','85');
   await page.fill('#assistantInstructions','Prefer service links when relevant.');
   await page.click('#controlSave');
-  await expect.poll(()=>saved?.assistant).toEqual({knowledge:'Public FAQ',answerWords:85,enabled:true,model:'gemini-test_model.1',tone:'CONCISE',instructions:'Prefer service links when relevant.',maxOutputTokens:256});
+  await expect.poll(()=>saved?.assistant).toEqual({dailyLimit:100,library:[],knowledge:'Public FAQ',answerWords:85,enabled:true,model:'gemini-test_model.1',tone:'CONCISE',instructions:'Prefer service links when relevant.',maxOutputTokens:256});
 });
 
 test('Ask MH cannot be enabled when the provider is missing',async({page})=>{
@@ -92,4 +92,26 @@ for(const width of [390,1440])test('CMS recovery at '+width,async({page})=>{
   await expect(page.locator('#loginMsg')).toContainText('Password updated');
   expect(submitted.token).toBe(token);
   expect(failures).toEqual([]);
+});
+
+test('CV extraction stays local, facts are disabled until reviewed, unresolved turns can become drafts',async({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/api/admin/maintenance/control-center',r=>r.fulfill({json:{dependencies:{assistantProvider:true},flags:{},pageStudio:{},defaults:{},assistant:{enabled:true,tone:'WARM',instructions:'',model:'',maxOutputTokens:320}}}));
+  await page.route('**/api/admin/maintenance/assistant-insights',r=>r.fulfill({json:{used:12,results:{ANSWERED:10},leads:1,unresolved:1,keys:[{configured:true},{configured:false}],turns:[{question:'<b>Logo?</b>',answer:'',thread:'abcdef0123',createdAt:new Date(),unresolved:true}]}}));
+  await page.route('**/fixture',r=>r.fulfill({contentType:'text/html',body:'<aside class="admin-sidebar"><button data-tab="homepage"></button></aside><div id="accountTab"></div><script>window.openAdminTab=()=>{}</script><script src="/admin-system-controls.js"></script>'}));
+  await page.goto('/fixture');
+  await page.evaluate(()=>window.loadControlCenter());
+  await expect(page.locator('.mh-turns b')).toHaveCount(0);
+  await page.locator('.mh-turns summary').click();
+  await page.getByText('Draft FAQ').click();
+  await expect(page.locator('#mhEntries [data-title]')).toHaveValue('<b>Logo?</b>');
+  await page.getByText('Remove entry').click();
+  const cv=await page.context().newPage();
+  await cv.setContent('<p>Portfolio design experience</p>');
+  const buffer=await cv.pdf();await cv.close();
+  await page.locator('[data-file]').setInputFiles({name:'cv.pdf',mimeType:'application/pdf',buffer});
+  await expect(page.locator('#mhEntries textarea')).toHaveValue(/Portfolio design experience/);
+  await expect(page.locator('#mhEntries input[type=checkbox]')).not.toBeChecked();
+  expect(errors).toEqual([]);
 });

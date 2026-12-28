@@ -16,7 +16,7 @@ function card(key,title,text,on,dep,scope='flag'){const ready=!dep||control.depe
     return `<article class="control-card"><div><strong>${esc(title)}</strong><p>${esc(text)}</p>${ready?'':`<small>Required service is not configured.</small>`}</div><label class="control-switch"><input type="checkbox" role="switch" aria-label="${esc(title)}" data-${scope}="${key}" ${on&&ready?'checked':''} ${ready?'':'disabled'}><span></span></label></article>`}
 function renderControl(){if(!control)return;if(control.assistant)control.assistant={enabled:true,model:'',tone:'WARM',instructions:'',maxOutputTokens:320,...(control.assistant||{})};$('#dependencies').innerHTML=Object.entries(control.dependencies).map(([k,v])=>`<div class="dependency-card ${v?'ready':''}"><strong>${esc(k.replace(/([A-Z])/g,' $1').toUpperCase())}</strong><span>${v?'CONFIGURED':'NOT CONFIGURED'}</span></div>`).join('');$('#featureFlags').innerHTML=features.map(([k,t,d,dep])=>card(k,t,d,control.flags[k],dep)).join('');const studio=[['cmsEnabled','PAGE STUDIO CMS','Allow authenticated editors to use the builder.'],['publicEnabled','PUBLIC CUSTOM PAGES','Serve explicitly published custom pages.'],['customPathsEnabled','CUSTOM TOP-LEVEL PATHS','Allow paths outside /pages/ while protecting reserved routes.']];$('#studioFlags').innerHTML=studio.map(([k,t,d])=>card(k,t,d,control.pageStudio[k],null,'studio')).join('');renderAssistantControls();document.querySelectorAll('[data-flag]').forEach(x=>x.onchange=()=>control.flags[x.dataset.flag]=x.checked);document.querySelectorAll('[data-studio]').forEach(x=>x.onchange=()=>control.pageStudio[x.dataset.studio]=x.checked)}
 async function loadControl(){try{control=await api('/api/admin/maintenance/control-center');renderControl()}catch(e){$('#controlState').textContent=e.message}}
-async function saveControl(){try{$('#controlState').textContent='Saving…';let assistant; if(control.assistant){const model=$('#assistantModel').value.trim();if(!/^[a-zA-Z0-9._-]*$/.test(model))throw new Error('Model override can use letters, numbers, dot, underscore and dash only.');assistant={enabled:$('#assistantEnabled')?.checked??control.assistant.enabled,model,tone:$('#assistantTone').value,knowledge:$('#assistantKnowledge').value.trim(),answerWords:Number($('#assistantWords').value),instructions:$('#assistantInstructions').value.trim(),maxOutputTokens:Number($('#assistantTokens').value)};}const d=await api('/api/admin/maintenance/control-center',{method:'PATCH',body:JSON.stringify({flags:control.flags,pageStudio:control.pageStudio,assistant})});control.flags=d.flags;control.pageStudio=d.pageStudio;control.assistant=d.assistant;renderControl();$('#controlState').textContent='Preferences saved. Features with missing services remain unavailable.'}catch(e){$('#controlState').textContent=e.message}}
+async function saveControl(){try{$('#controlState').textContent='Saving…';let assistant; if(control.assistant){const model=$('#assistantModel').value.trim();if(!/^[a-zA-Z0-9._-]*$/.test(model))throw new Error('Model override can use letters, numbers, dot, underscore and dash only.');assistant={...readLibrary(),enabled:$('#assistantEnabled')?.checked??control.assistant.enabled,model,tone:$('#assistantTone').value,knowledge:$('#assistantKnowledge').value.trim(),answerWords:Number($('#assistantWords').value),instructions:$('#assistantInstructions').value.trim(),maxOutputTokens:Number($('#assistantTokens').value)};}const d=await api('/api/admin/maintenance/control-center',{method:'PATCH',body:JSON.stringify({flags:control.flags,pageStudio:control.pageStudio,assistant})});control.flags=d.flags;control.pageStudio=d.pageStudio;control.assistant=d.assistant;renderControl();$('#controlState').textContent='Preferences saved. Features with missing services remain unavailable.'}catch(e){$('#controlState').textContent=e.message}}
 window.loadProductionNavigation=loadNav;window.loadControlCenter=loadControl;install();
 function renderAssistantControls(){
   let editor=$('#assistantControls');if(editor)editor.closest('.panel').hidden=!control.assistant;
@@ -30,6 +30,7 @@ function renderAssistantControls(){
   const facts=$('#assistantKnowledge');
   facts.oninput=()=>$('#knowledgeCount').textContent=facts.value.length+' / 5000 characters';
   facts.oninput();
+  renderLibrary(editor,control.assistant);
   const shortcut=$('#dependencies .dependency-card:last-child');
   if(shortcut && shortcut.textContent.includes('ASSISTANT')){
     const button=document.createElement('button');button.type='button';button.className='admin-btn';button.textContent='Edit Ask MH';
@@ -40,6 +41,113 @@ function renderAssistantControls(){
   save.onclick=async()=>{save.disabled=true;await saveControl();save.disabled=false;
     const status=document.createElement('p');status.className='notice';status.setAttribute('role','status');status.textContent=$('#controlState').textContent;editor.querySelector('[role=status]')?.remove();editor.append(status)};
   editor.append(save);
+}
+function readLibrary(){
+  const dailyLimit=Number($('#mhDailyLimit').value);
+  if(!Number.isInteger(dailyLimit)||dailyLimit<1||dailyLimit>10000)throw Error('Choose a daily limit from 1 to 10,000.');
+  const library=Array.from(document.querySelectorAll('#mhEntries details'),row=>({
+    title:row.querySelector('[data-title]').value.trim(),body:row.querySelector('textarea').value.trim(),enabled:row.querySelector('input[type=checkbox]').checked
+  }));
+  if(library.some(x=>!x.title||!x.body))throw Error('Each knowledge entry needs a title and text. Remove unused entries.');
+  return {dailyLimit,library};
+}
+
+async function readSource(file){
+  if(file.size>5242880)throw Error('Choose a PDF or text file under 5 MB.');
+  if(/\.(txt|md)$/i.test(file.name))return file.text();
+  if(!/\.pdf$/i.test(file.name))throw Error('Choose a PDF, TXT or Markdown file.');
+  const reader=await import('/vendor/pdf-reader/pdf.min.mjs');
+  reader.GlobalWorkerOptions.workerSrc='/vendor/pdf-reader/pdf.worker.min.mjs';
+  const task=reader.getDocument({data:await file.arrayBuffer(),useWorkerFetch:false,useSystemFonts:true,isEvalSupported:false});
+  task.onPassword=()=>task.destroy();
+  try{
+    const pdf=await task.promise;
+    let text='';
+    for(let i=1;i<=Math.min(pdf.numPages,15)&&text.length<=3000;i++){
+      const page=await pdf.getPage(i);
+      text+=(await page.getTextContent()).items.map(x=>x.str||'').join(' ')+'\n';
+      page.cleanup();
+    }
+    return text;
+  }finally{await task.destroy()}
+}
+
+function renderLibrary(editor,config){
+  const block=document.createElement('article');
+  block.className='mh-library';
+  block.innerHTML=`<style>
+  .mh-library{grid-column:1/-1;display:grid;gap:16px;min-width:0;overflow-wrap:anywhere}
+  .mh-library :is(details, .mh-meter){padding:16px;border:1px solid var(--line);border-radius:14px;background:#ffffff03;min-width:0}
+  .mh-library summary{cursor:pointer;font-weight:600;line-height:1.5}
+  .mh-library :is(label,p){display:block;margin:10px 0;font-size:14px;line-height:1.55}
+  .mh-library :is(textarea,input:not([type=checkbox])){box-sizing:border-box;margin:5px 0;width:100%;padding:12px;background:#080c0a;color:inherit;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:15px;line-height:1.5}
+  .mh-library input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:var(--lime)}
+  .mh-library .mh-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .mh-library .mh-counters{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+  .mh-library .mh-meter strong{display:block;font-size:26px;color:var(--lime)}
+  #mhEntries,.mh-turns{display:grid;gap:10px;min-width:0}
+  .mh-turns{max-height:440px;overflow:auto}
+  </style><div><span class="kicker">ASK MH / SOURCES</span><h3>Knowledge base</h3>
+  <p>Add up to 20 FAQ, CV or service entries. The four most relevant enabled entries can be shared with Gemini and visitors. Remove private details before saving.</p></div>
+  <div class="mh-tools"><button type="button" class="admin-btn" data-new>Add entry</button><label>Import PDF, TXT or MD locally<input type="file" accept=".pdf,.txt,.md" data-file></label></div>
+  <output aria-live="polite"></output><div id="mhEntries"></div>
+  <label>Daily questions across the site (UTC)<input type="number" id="mhDailyLimit" min="1" max="10000" value="${config.dailyLimit??100}"></label>
+  <div class="mh-tools"><h3>Usage & conversations</h3><button class="admin-btn" type="button" data-refresh>Refresh</button></div>
+  <div data-report></div>`;
+  editor.append(block);
+  const entries=block.querySelector('#mhEntries'),note=block.querySelector('output');
+  function add(item={},open=true){
+    if(entries.children.length>=20){note.textContent='Remove an entry before adding another.';return}
+    const row=document.createElement('details');
+    row.open=open;
+    row.innerHTML='<summary></summary><label>Topic or question<input data-title maxlength="120"></label><label>Public answer or extract<textarea rows="6" maxlength="3000"></textarea></label><label><input type="checkbox"> Use in answers</label><button type="button" class="admin-btn">Remove entry</button>';
+    const title=row.querySelector('[data-title]'),toggle=row.querySelector('input[type=checkbox]');
+    title.value=item.title||'';toggle.checked=item.enabled===true;
+    row.querySelector('textarea').value=item.body||'';
+    const rename=()=>row.querySelector('summary').textContent=(toggle.checked?'Active · ':'Off · ')+(title.value||'New entry');
+    title.oninput=toggle.onchange=rename;rename();
+    row.querySelector('button').onclick=()=>row.remove();
+    entries.append(row);if(open)title.focus();
+  }
+  (config.library||[]).forEach(item=>add(item,false));
+  block.querySelector('[data-new]').onclick=()=>add();
+  block.querySelector('[data-file]').onchange=async event=>{
+    const input=event.target,file=input.files[0];if(!file)return;
+    input.disabled=true;note.textContent='Reading locally…';
+    try{
+      const text=(await readSource(file)).trim();
+      if(!text)throw Error('No selectable text found. Paste a text version of the document.');
+      note.textContent='Review this extract before enabling. Limited to the first 15 PDF pages and 3,000 characters.';
+      add({title:file.name.slice(0,120),body:text.slice(0,3000)});
+    }catch(e){note.textContent='Import failed. '+e.message}
+    finally{input.value='';input.disabled=false}
+  };
+  const report=block.querySelector('[data-report]'),url='/api/admin/maintenance/assistant-insights';
+  async function refresh(){
+    report.textContent='Loading…';
+    try{
+      const data=await api(url);
+      const counters=[['Used today',data.used+' / '+(config.dailyLimit??100)],['Answered',data.results.ANSWERED||0],['Failed',data.results.FAILED||0],['Provider limited',data.results.LIMITED||0],['Quote leads',data.leads],['Needs review · 30d',data.unresolved]];
+      report.innerHTML=`<div class="mh-counters">${counters.map(([name,n])=>'<div class="mh-meter"><strong>'+esc(n)+'</strong>'+name+'</div>').join('')}</div><p>Site limit resets at midnight UTC. Provider quotas are separate. Key status shows the last observed response.</p>`+
+        data.keys.map((k,i)=>'<p>'+(i?'Secondary':'Primary')+' · '+(!k.configured?'Not configured':k.last?esc(k.last.status)+' · '+esc(new Date(k.last.checkedAt).toLocaleString()):'Configured · No requests yet')+'</p>').join('')+
+        '<p>Last 100 voluntarily shared turns from 30 days. Needs review includes errors and answers flagged by the model.</p><label><input type="checkbox"> Needs review only</label><div class="mh-turns"></div>';
+      const list=report.querySelector('.mh-turns'),filter=report.querySelector('input');
+      const display=()=>{
+        list.replaceChildren();
+        for(const turn of data.turns.filter(t=>!filter.checked||t.unresolved)){
+          const row=document.createElement('details');
+          row.innerHTML='<summary>'+esc((turn.unresolved?'Review · ':'')+turn.question)+'</summary><p>'+esc(turn.answer||'No answer')+'</p><p>'+esc(new Date(turn.createdAt).toLocaleString())+' · Conversation '+esc(turn.thread.slice(0,8))+'</p><div class="mh-tools"><button type="button" class="admin-btn">Draft FAQ</button><button type="button" class="admin-btn">Delete turn</button></div>';
+          const [draft,remove]=row.querySelectorAll('button');
+          draft.onclick=()=>add({title:turn.question.slice(0,120),body:turn.answer});
+          remove.onclick=async()=>{if(confirm('Delete this shared question and answer?'))try{await api(url+'/'+encodeURIComponent(turn.id),{method:'DELETE'});await refresh()}catch(e){note.textContent=e.message}};
+          list.append(row);
+        }
+        if(!list.children.length)list.textContent='No shared questions in this view.';
+      };
+      filter.onchange=display;display();
+    }catch{report.textContent='Usage data unavailable. Refresh to try again.'}
+  }
+  block.querySelector('[data-refresh]').onclick=refresh;refresh();
 }
 function cardAssistantSwitch(enabled){
   return `<article class="control-card"><div><strong>PUBLIC ASSISTANT</strong><p>Pause or resume public questions without removing provider credentials.</p></div><label class="control-switch"><input id="assistantEnabled" type="checkbox" role="switch" aria-label="Public assistant" ${enabled?'checked':''}><span></span></label></article>`;

@@ -1,0 +1,33 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {assertLoopbackDatabase,assertPassphrase,decryptFile,run,sha256File,verifyMediaManifest} from './offsite-backup-lib.mjs';
+
+const encrypted=path.resolve(process.argv[2]||'');
+if(!process.argv[2]||!(await fs.stat(encrypted).catch(()=>null))?.isFile())throw new Error('Pass the encrypted backup file as the first argument.');
+assertPassphrase(process.env.BACKUP_ENCRYPTION_PASSPHRASE);
+const rehearsal=assertLoopbackDatabase(process.env.OFFSITE_REHEARSAL_DATABASE_URL||'',process.env.DATABASE_URL||'');
+const work=await fs.mkdtemp(path.join(os.tmpdir(),'mahmud-restore-rehearsal-')),archive=path.join(work,'backup.tar.gz');
+try{
+  await decryptFile(encrypted,archive,process.env.BACKUP_ENCRYPTION_PASSPHRASE);
+  await run('tar',['-xzf',archive,'-C',work]);
+  const entries=(await fs.readdir(work,{withFileTypes:true})).filter(entry=>entry.isDirectory());
+  if(entries.length!==1)throw new Error('Backup archive must contain exactly one recovery directory.');
+  const root=path.join(work,entries[0].name),manifest=JSON.parse(await fs.readFile(path.join(root,'manifest.json'),'utf8'));
+  const dump=path.join(root,safeDatabaseFile(manifest.database?.file));
+  if((await fs.stat(dump)).size!==manifest.database?.size)throw new Error('Database size mismatch.');
+  if(await sha256File(dump)!==manifest.database?.sha256)throw new Error('Database checksum mismatch.');
+  const targetEnv={...process.env,PGDATABASE:rehearsal};
+  const before=await run(process.env.PSQL_BIN||'psql',['-Atqc',`SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')`],{env:targetEnv,capture:true});
+  if(Number(before.stdout.trim())!==0)throw new Error('The rehearsal database is not empty. Refusing to restore.');
+  await run(process.env.PG_RESTORE_BIN||'pg_restore',['--exit-on-error','--no-owner','--no-acl','--dbname',rehearsal,dump],{env:targetEnv});
+  const after=await run(process.env.PSQL_BIN||'psql',['-Atqc',`SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname='public'`],{env:targetEnv,capture:true});
+  const tables=Number(after.stdout.trim());if(!Number.isSafeInteger(tables)||tables<1)throw new Error('Restore completed without application tables.');
+  const media=await verifyMediaManifest(root,manifest);
+  console.log(JSON.stringify({verified:true,tables,...media,createdAt:manifest.createdAt}));
+}finally{await fs.rm(work,{recursive:true,force:true})}
+
+function safeDatabaseFile(value){
+  if(value!=='database.dump')throw new Error('Unexpected database dump path.');
+  return value;
+}

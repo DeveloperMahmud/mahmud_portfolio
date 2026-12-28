@@ -1,0 +1,75 @@
+name: Encrypted off-site recovery
+
+on:
+  schedule:
+    - cron: "45 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offsite-recovery
+  cancel-in-progress: false
+
+jobs:
+  backup-and-rehearse:
+    if: github.event_name == 'workflow_dispatch' || vars.OFFSITE_BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: rehearsal
+          POSTGRES_PASSWORD: rehearsal-only
+          POSTGRES_DB: rehearsal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rehearsal -d rehearsal"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      OFFSITE_REHEARSAL_DATABASE_URL: postgresql://rehearsal:rehearsal-only@127.0.0.1:5432/rehearsal
+      BACKUP_MAX_MEDIA_BYTES: "5368709120"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install matching PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl --fail --silent --show-error -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client-17
+      - run: npm ci --ignore-scripts
+      - name: Verify required recovery tools
+        run: |
+          pg_dump --version
+          pg_restore --version
+          tar --version
+      - id: backup
+        name: Create encrypted database and media backup
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.PRODUCTION_BLOB_READ_WRITE_TOKEN }}
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: node scripts/create-offsite-backup.mjs
+      - name: Restore into isolated PostgreSQL and verify media checksums
+        env:
+          BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: node scripts/verify-offsite-backup.mjs "${{ steps.backup.outputs.encrypted_file }}"
+      - name: Upload verified encrypted recovery package
+        uses: actions/upload-artifact@v4
+        with:
+          name: offsite-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.backup.outputs.encrypted_file }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

@@ -490,3 +490,8 @@ The Journal heading and carousel now share the site's 1320px content width cap o
 - Added private entry safeguards, login styling and one-time password recovery via Resend. Deploy Prisma migration 0032 with the server.
 - Added public knowledge and answer length controls for Ask MH, explicit child placement in Homepage Studio and protection against invalid tree moves.
 - Added recovery instructions and run history for daily backups and incident summaries. Full recovery also needs independent database and media copies.
+
+### Account protection and Ask MH
+- Migrations 0033 and 0034 add optional TOTP, one-use recovery codes, durable sessions, login lockouts, AI daily counters and opt-in history.
+- Added new-device notices, account session controls, independent encrypted backup workflow and isolated restore rehearsal. See docs/OFFSITE_BACKUP_RUNBOOK_BN.md before enabling.
+- Added local document import, curated FAQ entries, daily question caps, per-key observations, review queue and quote handoff. See docs/CMS_GUIDE_BN.md.

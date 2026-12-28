@@ -2287,3 +2287,17 @@ Deployment verified: commit `4b9f655` pushed to preview branch and Vercel report
 ### CMS release candidate — TESTED, live verification IN_PROGRESS
 - npm.cmd run release:check passed. Updated stale SEO asset version test after cache bust. node --test --test-concurrency=3 scripts/*.test.mjs 350/350. Playwright playwright.assistant-controls.config.mjs 5/5, Chrome login + forgot + fragment reset with intercepted APIs at http://127.0.0.1:8851/admin.html (390 and 1440, test-results/login-*.png). Preview stopped. No actual reset or restore tested.
 - CHANGELOG.md, docs/CMS_GUIDE_BN.md, .env.example updated. Next push main and verify Vercel deployment and live assets. Independent database/media snapshots remain operator-managed.
+
+### Production release a37fe96 — VERIFIED live delivery, operational follow-up pending
+- git push origin main succeeded. GitHub status API rate limited. Production HTTP 200 with new markers on admin.html, admin-auth.js, admin-system-controls.js, homepage-studio.html, admin-operations.js. Homepage 200 and assistant configured.
+- Authenticated in-app browser confirmed live Error monitoring HEALTHY, Ask MH HEALTHY (1 answer), email and assistant enabled, knowledge/word controls present, recovery guide available, Daily recovery and Incident digest CONFIGURED with no new run yet.
+- Next inspect scheduled outcomes after 20:15 UTC. No live password changes, private-path switch, recovery mail, restore or CMS writes tested. Verify separate provider snapshots and media retention before relying on disaster recovery. Local post-deployment notes only.
+
+### Phase 1 and 2 — IN_PROGRESS, main push and one recovery delivery check authorised
+- prisma/schema.prisma 0033/0034, src/lib/auth, admin-access-security, assistant-insights, public/maintenance/auth routes, scheduled-care, portfolio/admin*, ai-assistant and public navigation. Prisma generation and npm.cmd run build passed with loopback dummy DB. New GitHub workflow, offsite scripts, Bengali runbook, focused 5 tests passed. Offsite jobs opt in only, user has no S3. No new secrets configured.
+- Next finish auth review and test local Chrome at http://127.0.0.1:8851/admin.html and http://127.0.0.1:8832/ using fixture APIs, PDF import and quotes. Run combined suite before deployment. Do not change live credentials or enable MFA for user.
+
+### Phase 1 and 2 release validation — TESTED locally
+- Prisma 0033 and 0034 applied with entire history on isolated PostgreSQL 17.5 loopback port 55898 under ignored test-results/access-pg. Integration check.mjs passed TOTP enrollment, recovery code + double-use rejection, session revocation, five-attempt lock and concurrent 3/12 cap. PostgreSQL stopped via pg_ctl stop.
+- npm.cmd run release:check passed, node --test --test-concurrency=3 scripts/*.test.mjs passed 357/357 after adapting fixtures. Chrome tests assistant-controls 6/6 incl generated PDF, admin-access UI 2/2, public quote 3/3 at 390,820,1440. Local URLs http://127.0.0.1:8851/admin.html and http://127.0.0.1:8832/ (test servers stopped). Docs CMS_GUIDE_BN, OFFSITE_BACKUP_RUNBOOK_BN, CHANGELOG updated.
+- Next authorised push main then live CMS, AI and one password recovery email check. No production MFA enrollment or password change. Offsite schedule requires repository secrets + opt-in, actual offsite rehearsal NOT VERIFIED.

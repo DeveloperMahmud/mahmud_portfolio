@@ -121,3 +121,8 @@ body .desktop-nav button.services-expand{
 #serviceShortcuts a:not(:first-child,:last-child)::after{content:"›";color:#969f91}
 #serviceShortcuts a:last-child{margin-top:4px;background:#c6ff4c0d;color:var(--nav-lime,#c6ff4c);font-weight:700}
 #serviceShortcuts a:is(:hover,:focus-visible){background:#c6ff4c18;color:var(--nav-lime,#c6ff4c)}
+
+.ai-assistant-panel {grid-template-rows:auto minmax(116px,1fr) auto auto auto auto;overflow-y:auto;overscroll-behavior:contain}
+.ai-assistant-panel .ai-share-consent {display:flex;gap:8px;align-items:flex-start;font:12px/1.4 "DM Sans",sans-serif;padding:6px 18px 16px;color:#b9c4bb}
+.ai-share-consent input {accent-color:var(--lime);width:16px;height:16px;flex:none;margin:1px 0}
+.ai-assistant-handoff {flex-wrap:wrap}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import {readSession,sessionMatchesAccount,setSession} from '../dist/src/lib/auth.js';
 import {sanitizeIncidentMessage,redact} from '../dist/src/lib/monitoring.js';
-import {applicationDatabaseUrl} from '../dist/src/lib/db.js';
+import {db,applicationDatabaseUrl} from '../dist/src/lib/db.js';
 
 test('runtime limits pool bursts without overriding operator limits or TLS settings',()=>{
   const url='postgresql://localhost/demo?sslmode=require&application_name=QA%20one';
@@ -14,15 +14,18 @@ test('runtime limits pool bursts without overriding operator limits or TLS setti
   assert.equal(applicationDatabaseUrl(undefined),undefined);
 });
 
-test('new CMS sessions use a strict high-priority cookie and carry an account version',()=>{
+test('new CMS sessions use a strict high-priority cookie and carry an account version',async t=>{
+  const original=db.adminSession.create;
+  db.adminSession.create=async()=>({id:'session-fixture'});
+  t.after(()=>{db.adminSession.create=original});
   process.env.JWT_SECRET='phase-two-test-secret-with-sufficient-entropy';
   const calls=[];const updatedAt=new Date('2026-12-18T12:30:00.123Z');
-  setSession({cookie:(...args)=>calls.push(args)},'owner','ADMIN',updatedAt);
+  await setSession({get:()=>null,ip:"127.0.0.1"},{cookie:(...args)=>calls.push(args)},'owner','ADMIN',updatedAt);
   const [name,token,options]=calls[0];
   assert.equal(name,'mh_admin_session');
   assert.equal(options.httpOnly,true);assert.equal(options.sameSite,'strict');assert.equal(options.priority,'high');
   const payload=jwt.verify(token,process.env.JWT_SECRET,{algorithms:['HS256']});
-  assert.equal(payload.ver,updatedAt.getTime());assert.equal(payload.role,'ADMIN');
+  assert.equal(payload.sid,'session-fixture');assert.equal(payload.ver,updatedAt.getTime());assert.equal(payload.role,'ADMIN');
   assert.equal(readSession({cookies:{mh_admin_session:token}}).sub,'owner');
 });
 

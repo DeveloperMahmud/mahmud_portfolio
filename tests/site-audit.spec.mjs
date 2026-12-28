@@ -183,7 +183,7 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
     await expect(page.locator('#aiAssistantPanel')).toBeHidden();
     await expect(page.locator('.ai-assistant-launcher')).toBeFocused();
     await page.locator('.ai-assistant-launcher').click();
-    await page.getByText('BUILD BRIEF ↗').click();
+    await page.getByText('REQUEST QUOTE ↗').click();
     await page.fill('.mh-brief textarea','A sample project');
     await page.fill('.mh-brief [name=amount]','Example budget');
     await page.locator('.mh-brief').screenshot({path:info.outputPath('brief.png')});

@@ -8,6 +8,7 @@ test('Menu drafts, assignments, published snapshots and history stay separate',a
   t.after(register());
   const records=[],revisions=[],pages=[];
   const db={
+    adminSession:{create:async()=>({id:'fixture'}),findFirst:async()=>({lastSeenAt:new Date()})},
     user:{findUnique:async()=>({active:true,role,updatedAt:new Date(0)})},
     siteSettings:{findFirst:async()=>({pageStudioConfig:{cmsEnabled:true}})},
     navigationPreset:{
@@ -38,9 +39,9 @@ test('Menu drafts, assignments, published snapshots and history stay separate',a
   const {setSession}=await import('../src/lib/auth.ts');
   const app=express();
   let role='ADMIN';
-  app.use(express.json(),(req,res,next)=>{
+  app.use(express.json(),async(req,res,next)=>{
     req.cookies={};
-    if(role)setSession({cookie:(name,token)=>{req.cookies[name]=token}},'test-user',role);
+    if(role)await setSession(req,{cookie:(name,token)=>{req.cookies[name]=token}},'test-user',role);
     next();
   },router);
   const server=app.listen(0,'127.0.0.1');

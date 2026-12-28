@@ -7,12 +7,13 @@ import {register} from 'tsx/esm/api';
 test('Ask MH provider fallback, pause and settings remain isolated from public responses',async t=>{
   t.after(register());
   const config={enabled:true,model:'gemini-fixture',instructions:'Private tone fixture',maxOutputTokens:212};
-  const records=[];
+  const records=[],keyEvents=[];
   globalThis.portfolioPrisma={
+    $executeRaw:async()=>1,
     siteSettings:{findFirst:async()=>({siteName:'Demo',aboutConfig:{servicesLanding:{heroTitle:'Services',estimator:{packages:[{unitPrice:200}]}}},securityConfig:{assistant:config}})},
     navigationPreset:{findMany:async()=>[]},
     project:{findMany:async()=>[]},
-    systemCheck:{create:async({data})=>records.push(data)}
+    systemCheck:{create:async({data})=>data.service==='Assistant request'?records.push(data):keyEvents.push(data)}
   };
   const {default:router}=await import('../src/routes/public.ts');
   const app=express();
@@ -61,6 +62,7 @@ test('Ask MH provider fallback, pause and settings remain isolated from public r
   config.enabled=false;
   assert.equal((await (await ask()).json()).code,'AI_DISABLED');
   assert.equal(attempts.length,2);
+  assert.equal(keyEvents.length,9);assert.doesNotMatch(JSON.stringify(keyEvents),/Private|fixture|Test answer/);
   assert.deepEqual(records.map(r=>r.status),['FAILED','ANSWERED','ANSWERED','ANSWERED','ANSWERED','LIMITED']);
   assert.deepEqual(records.map(r=>r.metadata.fallback),[false,true,true,true,true,true]);
   assert.doesNotMatch(JSON.stringify(records),/Private|fixture|Test answer/);

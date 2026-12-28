@@ -99,6 +99,9 @@ async function sendDigest(failed:boolean){
 export async function runDailyCare(req:Request,res:Response){
   res.set('Cache-Control','private, no-store');
   if(req.method!=='GET'||process.env.VERCEL_ENV!=='production'||!validCron(req.get('authorization'),process.env.CRON_SECRET))return res.sendStatus(401);
+  await db.adminSession.deleteMany({where:{expiresAt:{lt:new Date(Date.now()-30*86400000)}}}).catch(()=>console.warn('Session cleanup failed'));
+  await db.passwordResetToken.deleteMany({where:{expiresAt:{lt:new Date()}}}).catch(()=>console.warn('Recovery cleanup failed'));
+  await db.assistantTurn.deleteMany({where:{createdAt:{lt:new Date(Date.now()-30*86400000)}}}).catch(()=>console.warn('Assistant history cleanup failed'));
   const {portableSnapshot}=await import('../routes/operations.js');
   let result;
   try{result=await storeRecovery(portableSnapshot,true)}

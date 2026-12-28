@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../lib/db.js';
-import { clearSession, hashPassword, setSession, verifyPassword, requireAuth } from '../lib/auth.js';
+import { clearSession, createMfaChallenge, createMfaSetup, hashPassword, readMfaChallenge, readMfaSetup, readSession, setSession, verifyPassword, requireAuth } from '../lib/auth.js';
 import { Prisma } from '@prisma/client';
 import { updateAdminSecurityCache } from '../lib/admin-security.js';
 import { newResetToken, resetTokenHash, sendPasswordResetEmail } from '../lib/password-reset.js';
+import {authenticatorUri, decryptSecret, encryptSecret, randomRecoveryCodes, randomSecret, recoveryHash, sendNewDeviceEmail, verifyTotp, deviceLabel, ipHash} from '../lib/admin-access-security.js';
 
 const router = Router();
 const workspaceSchema=z.object({
@@ -15,20 +16,27 @@ function workspaceIdentity(value:unknown){
   const result=workspaceSchema.safeParse((value as {workspace?:unknown}|null)?.workspace);
   return result.success?result.data:{name:'MAHMUDUL',subtitle:'CREATIVE CMS'};
 }
-const loginSchema = z.object({ email: z.string().email().max(254), password: z.string().min(8).max(128) }).strict();
+const loginSchema = z.object({ email: z.string().email().max(254).optional(), password: z.string().min(8).max(128).optional(), challenge:z.string().max(1500).optional(),code:z.string().trim().min(6).max(32).optional() }).strict();
 const newPasswordSchema=z.string().min(12).max(128);
 const invalidPasswordHash='$2b$12$AoAR1PRWGAPRx7VcDYVuTOC9/eZLgsb6cTP7yo9DfMOhnltwUnkBW';
 
 router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next()});
 
+const publicUser=(user:{id:string;email:string;role:string})=>({id:user.id,email:user.email,role:user.role});
+async function failedLogin(user:{id:string}){await db.$executeRaw`UPDATE "User" SET "failedLoginCount"=CASE WHEN "lockUntil" IS NOT NULL AND "lockUntil"<=NOW() THEN 1 ELSE "failedLoginCount"+1 END, "lockUntil"=CASE WHEN (CASE WHEN "lockUntil" IS NOT NULL AND "lockUntil"<=NOW() THEN 1 ELSE "failedLoginCount"+1 END)>=5 THEN NOW()+INTERVAL '15 minutes' ELSE NULL END WHERE id=${user.id}`}
 router.post('/login', async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Invalid credentials format' });
-  const user = await db.user.findUnique({ where: { email: parsed.data.email.toLowerCase() } });
-  const passwordValid=await verifyPassword(parsed.data.password,user?.passwordHash||invalidPasswordHash);
-  if (!user || !user.active || !passwordValid) return res.status(401).json({ error: 'Invalid email or password' });
-  setSession(res, user.id, user.role,user.updatedAt);
-  res.json({ user: { id: user.id, email: user.email, role: user.role } });
+  let user;
+  if(parsed.data.challenge){const challenge=readMfaChallenge(parsed.data.challenge);if(!challenge)return res.status(401).json({error:'The verification request expired. Sign in again.'});user=await db.user.findUnique({where:{id:challenge.sub}});if(!user||user.updatedAt.getTime()!==challenge.ver)return res.status(401).json({error:'The verification request expired. Sign in again.'})}
+  else{if(!parsed.data.email||!parsed.data.password)return res.status(400).json({error:'Email and password are required.'});user=await db.user.findUnique({where:{email:parsed.data.email.toLowerCase()}});const passwordValid=await verifyPassword(parsed.data.password,user?.passwordHash||invalidPasswordHash);if(user?.lockUntil&&user.lockUntil.getTime()>Date.now())return res.status(423).json({error:'This account is temporarily locked. Try again later or reset the password.'});if(!user||!user.active||!passwordValid){if(user?.active)await failedLogin(user);return res.status(401).json({error:'Invalid email or password'})}}
+  if(user.lockUntil&&user.lockUntil.getTime()>Date.now())return res.status(423).json({error:'This account is temporarily locked. Try again later or reset the password.'});
+  if(user.twoFactorEnabledAt&&user.twoFactorSecret){if(!parsed.data.code)return res.status(202).json({twoFactorRequired:true,challenge:createMfaChallenge(user.id,user.updatedAt)});let valid=false,recoveryCodeHash='';try{valid=verifyTotp(decryptSecret(user.twoFactorSecret),parsed.data.code)}catch{}if(!valid){recoveryCodeHash=recoveryHash(parsed.data.code);valid=user.recoveryCodeHashes.includes(recoveryCodeHash)}if(!valid){await failedLogin(user);return res.status(401).json({error:'Invalid authenticator or recovery code.'})}if(recoveryCodeHash){const consumed=await db.$executeRaw`UPDATE "User" SET "recoveryCodeHashes"=array_remove("recoveryCodeHashes",${recoveryCodeHash}) WHERE id=${user.id} AND ${recoveryCodeHash}=ANY("recoveryCodeHashes")`;if(consumed!==1)return res.status(409).json({error:'That recovery code has already been used.'})}}
+  const agent=String(req.get('user-agent')||'').slice(0,500),address=ipHash(req.ip||req.socket.remoteAddress||'unknown'),known=await db.adminSession.findFirst({where:{userId:user.id,userAgent:agent,ipHash:address}});
+  await db.$executeRaw`UPDATE "User" SET "failedLoginCount"=0, "lockUntil"=NULL WHERE id=${user.id}`;
+  await setSession(req,res,user.id,user.role,user.updatedAt);
+  if(!known)await sendNewDeviceEmail({email:user.email,device:deviceLabel(agent),occurredAt:new Date()}).catch(()=>false);
+  res.json({ user: publicUser(user) });
 });
 
 router.post('/forgot-password',async(req,res)=>{
@@ -66,21 +74,30 @@ router.post('/reset-password',async(req,res)=>{
     await db.$transaction(async tx=>{
       const claimed=await tx.passwordResetToken.updateMany({where:{id:reset.id,userId:reset.userId,usedAt:null,expiresAt:{gt:now}},data:{usedAt:now}});
       if(claimed.count!==1)throw new Error('RESET_ALREADY_USED');
-      await tx.user.update({where:{id:reset.userId},data:{passwordHash}});
+      await tx.user.update({where:{id:reset.userId},data:{passwordHash,failedLoginCount:0,lockUntil:null}});
       await tx.passwordResetToken.updateMany({where:{userId:reset.userId,usedAt:null},data:{usedAt:now}});
+      await tx.adminSession.updateMany({where:{userId:reset.userId,revokedAt:null},data:{revokedAt:now}});
       await tx.activityLog.create({data:{action:'PASSWORD_RESET_COMPLETED',entity:'USER',entityId:reset.userId,label:'Password reset through one-time recovery link'}});
     });
   }catch(error){if(error instanceof Error&&error.message==='RESET_ALREADY_USED')return res.status(409).json({error:'This reset link has already been used.'});throw error;}
   clearSession(res);
   res.json({message:'Password updated. Sign in with your new password.'});
 });
-router.post('/logout', (_req, res) => { clearSession(res); res.status(204).end(); });
+router.post('/logout', async (req, res) => {const session=readSession(req);if(session?.sid)await db.adminSession.updateMany({where:{id:session.sid,userId:session.sub},data:{revokedAt:new Date()}});clearSession(res);res.status(204).end(); });
 router.get('/me', requireAuth, async (_req, res) => {
-  const user = await db.user.findUnique({ where: { id: res.locals.user.sub }, select: { id: true, email: true, role: true, active:true, createdAt: true, updatedAt: true } });
+  const user = await db.user.findUnique({ where: { id: res.locals.user.sub }, select: { id: true, email: true, role: true, active:true, twoFactorEnabledAt:true, createdAt: true, updatedAt: true } });
   if (!user?.active) return res.status(401).json({ error: 'Session user is unavailable' });
   const settings=await db.siteSettings.findFirst({select:{securityConfig:true}});
   res.set('Cache-Control','no-store').json({user,workspace:workspaceIdentity(settings?.securityConfig)});
 });
+
+router.get('/security',requireAuth,async(req,res)=>{const user=await db.user.findUnique({where:{id:res.locals.user.sub},select:{twoFactorEnabledAt:true,recoveryCodeHashes:true}}),current=readSession(req),now=new Date();const sessions=await db.adminSession.findMany({where:{userId:res.locals.user.sub,revokedAt:null,expiresAt:{gt:now}},orderBy:{lastSeenAt:'desc'},select:{id:true,deviceLabel:true,createdAt:true,lastSeenAt:true,expiresAt:true}});res.json({twoFactorEnabled:Boolean(user?.twoFactorEnabledAt),recoveryCodesRemaining:user?.recoveryCodeHashes.length||0,currentSessionId:current?.sid||null,sessions})});
+router.post('/two-factor/begin',requireAuth,async(req,res)=>{const parsed=z.object({password:z.string().min(8).max(128)}).strict().safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Current password is required.'});const user=await db.user.findUnique({where:{id:res.locals.user.sub}});if(!user||!await verifyPassword(parsed.data.password,user.passwordHash))return res.status(401).json({error:'Current password is incorrect.'});if(user.twoFactorEnabledAt)return res.status(409).json({error:'Two-factor authentication is already enabled.'});const secret=randomSecret(),issuer='Mahmud Portfolio CMS';res.json({secret,uri:authenticatorUri(secret,user.email,issuer),setupToken:createMfaSetup(user.id,user.updatedAt,secret),expiresInMinutes:10})});
+router.post('/two-factor/confirm',requireAuth,async(req,res)=>{const parsed=z.object({setupToken:z.string().max(2000),code:z.string().regex(/^\d{6}$/)}).strict().safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Use the six-digit code from your authenticator app.'});const setup=readMfaSetup(parsed.data.setupToken);if(!setup||setup.sub!==res.locals.user.sub)return res.status(400).json({error:'The setup session expired. Start again.'});const user=await db.user.findUnique({where:{id:setup.sub}});if(!user||user.updatedAt.getTime()!==setup.ver||!verifyTotp(setup.setupSecret,parsed.data.code))return res.status(400).json({error:'The authenticator code is invalid or expired.'});const codes=randomRecoveryCodes(),[updated]=await db.$transaction([db.user.update({where:{id:user.id},data:{twoFactorSecret:encryptSecret(setup.setupSecret),twoFactorEnabledAt:new Date(),recoveryCodeHashes:codes.map(recoveryHash)}}),db.activityLog.create({data:{action:'TWO_FACTOR_ENABLED',entity:'USER',entityId:user.id,actorId:user.id,label:'Authenticator two-factor authentication enabled'}})]);const current=readSession(req);await db.adminSession.updateMany({where:{revokedAt:null,userId:user.id},data:{revokedAt:new Date()}});await setSession(req,res,updated.id,updated.role,updated.updatedAt);res.json({enabled:true,recoveryCodes:codes})});
+router.post('/two-factor/disable',requireAuth,async(req,res)=>{const parsed=z.object({password:z.string().min(8).max(128),code:z.string().trim().min(6).max(32)}).strict().safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Password and authenticator or recovery code are required.'});const user=await db.user.findUnique({where:{id:res.locals.user.sub}});if(!user||!await verifyPassword(parsed.data.password,user.passwordHash))return res.status(401).json({error:'Current password is incorrect.'});let valid=false,recoveryIndex=-1;if(user.twoFactorSecret)try{valid=verifyTotp(decryptSecret(user.twoFactorSecret),parsed.data.code)}catch{}if(!valid){recoveryIndex=user.recoveryCodeHashes.indexOf(recoveryHash(parsed.data.code));valid=recoveryIndex>=0}if(!valid)return res.status(401).json({error:'Authenticator or recovery code is incorrect.'});const [updated]=await db.$transaction([db.user.update({where:{id:user.id},data:{twoFactorSecret:null,twoFactorEnabledAt:null,recoveryCodeHashes:[]}}),db.activityLog.create({data:{action:'TWO_FACTOR_DISABLED',entity:'USER',entityId:user.id,actorId:user.id,label:'Two-factor authentication disabled'}})]);const current=readSession(req);if(current?.sid)await db.adminSession.updateMany({where:{id:current.sid,userId:user.id},data:{revokedAt:new Date()}});await setSession(req,res,updated.id,updated.role,updated.updatedAt);res.json({enabled:false})});
+router.post('/two-factor/recovery-codes',requireAuth,async(req,res)=>{const parsed=z.object({password:z.string().min(8).max(128),code:z.string().regex(/^\d{6}$/)}).strict().safeParse(req.body);if(!parsed.success)return res.status(400).json({error:'Password and current authenticator code are required.'});const user=await db.user.findUnique({where:{id:res.locals.user.sub}});let valid=false;if(user?.twoFactorSecret)try{valid=verifyTotp(decryptSecret(user.twoFactorSecret),parsed.data.code)}catch{}if(!user||!await verifyPassword(parsed.data.password,user.passwordHash)||!valid)return res.status(401).json({error:'Password or authenticator code is incorrect.'});const codes=randomRecoveryCodes(),updated=await db.user.update({where:{id:user.id},data:{recoveryCodeHashes:codes.map(recoveryHash)}});const current=readSession(req);if(current?.sid)await db.adminSession.updateMany({where:{id:current.sid,userId:user.id},data:{revokedAt:new Date()}});await setSession(req,res,updated.id,updated.role,updated.updatedAt);res.json({recoveryCodes:codes})});
+router.delete('/sessions/:id',requireAuth,async(req,res)=>{const id=String(req.params.id),current=readSession(req);const changed=await db.adminSession.updateMany({where:{id,userId:res.locals.user.sub,revokedAt:null},data:{revokedAt:new Date()}});if(!changed.count)return res.status(404).json({error:'Session not found.'});if(current?.sid===id)clearSession(res);res.status(204).end()});
+router.delete('/sessions',requireAuth,async(req,res)=>{const current=readSession(req),now=new Date();await db.adminSession.updateMany({where:{userId:res.locals.user.sub,revokedAt:null},data:{revokedAt:now}});const updated=await db.user.update({where:{id:res.locals.user.sub},data:{updatedAt:now}});await setSession(req,res,updated.id,updated.role,updated.updatedAt);res.status(204).end()});
 
 router.post('/password', requireAuth, async (req, res) => {
   const parsed = z.object({ currentPassword: z.string().min(8).max(128), newPassword: newPasswordSchema }).strict().safeParse(req.body);
@@ -90,10 +107,11 @@ router.post('/password', requireAuth, async (req, res) => {
   if (!user || !(await verifyPassword(parsed.data.currentPassword, user.passwordHash))) return res.status(401).json({ error: 'Current password is incorrect.' });
   const passwordHash = await hashPassword(parsed.data.newPassword);
   const [updated] = await db.$transaction([
-    db.user.update({ where: { id: user.id }, data: { passwordHash } }),
-    db.passwordResetToken.deleteMany({where:{userId:user.id}})
+    db.user.update({ where: { id: user.id }, data: { passwordHash,failedLoginCount:0,lockUntil:null } }),
+    db.passwordResetToken.deleteMany({where:{userId:user.id}}),
+    db.adminSession.updateMany({where:{userId:user.id,revokedAt:null},data:{revokedAt:new Date()}})
   ]);
-  setSession(res, updated.id, updated.role,updated.updatedAt);
+  await setSession(req,res, updated.id, updated.role,updated.updatedAt);
   res.json({ user: { id: updated.id, email: updated.email, role: updated.role } });
 });
 
