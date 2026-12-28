@@ -1,5 +1,13 @@
 # Repository Agent Instructions
 
+## Shared entry for all development tools
+
+Start with the [documentation hub](docs/INDEX.md), [current handoff](.codex/SESSION_HANDOFF.md#current-handoff), [system map](docs/SYSTEM_MAP.md) and [development procedure](docs/DEVELOPMENT.md). The project rules below apply across tools. Where named Codex roles are unavailable, perform their checks directly or use equivalent supported roles. Never require another tool's private chat history.
+
+- Maintain the current sections at the top of all four tracking records, keeping the stable anchors and prior evidence. Distinguish original V2 IDs from newer improvement plans.
+- Include the reviewed tracking updates in each authorized Git delivery. Leave them local when delivery is unauthorized. Document post-deploy results at the next authorized sync. Do not add private credentials or operational data to Git.
+- When adding or moving models, routers or guides, update the linked maps and run `node --test scripts/documentation-map.test.mjs`. Keep this file authoritative and use tool-specific files as short entry points.
+
 ## Source of truth and resume procedure
 
 - The project-local V2 master specification is `docs/MAHMUD_CODEX_MASTER_IMPLEMENTATION_INSTRUCTIONS_V2.md` (recorded SHA-256 is maintained in `.codex/PROJECT_PROGRESS.md`). This repository copy is the recovery source of truth; do not depend on the external Downloads copy.

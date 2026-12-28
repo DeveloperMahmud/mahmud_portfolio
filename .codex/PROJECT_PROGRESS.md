@@ -1,5 +1,16 @@
 # Project Progress
 
+<a id="current-progress"></a>
+## Current progress
+
+Documentation handover VERIFIED locally against application baseline 6520c3b. README, AGENTS.md, CLAUDE.md, docs/INDEX.md, docs/DEVELOPMENT.md and docs/SYSTEM_MAP.md connect the four canonical records. No runtime, schema, credentials or production content changes. Run `node --test scripts/documentation-map.test.mjs` after cloning. Git history and the remote branch identify the delivery commit.
+
+[Resume instructions](SESSION_HANDOFF.md#current-handoff) · [Database and feature map](../docs/SYSTEM_MAP.md)
+
+Master specification SHA-256 over Git bytes (LF, verified against the repository blob at 6520c3b) `ed6fc65028117d870374cb43520fdd2ead23be27f41fd823de60e6c5292f525b`. A Windows CRLF checkout can have a different raw file hash. Older hashes below refer to earlier checkpoints. Keep the specification version and latest six-part improvement plan distinct. Phase 4 application delivery is on main. External search and off-site services require separate setup.
+
+---
+
 ## Page Studio new-page dialog — VERIFIED locally
 
 Fixed the Close and Cancel buttons submitting the required-field form. Creation still validates and generates the slug. Focused Chrome tests passed at desktop, tablet and mobile with fixture API responses. Main f7e317c reached Vercel success; live HTML/JS returned 200 and contained the fix. No live records changed. Authenticated browser interaction remains unverified.
@@ -1751,3 +1762,5 @@ Phase 4 Monitoring & Analytics IN_PROGRESS — recovered latest chat plan (activ
 Phase 4 local acceptance — TESTED. npm.cmd run release:check passed with loopback dummy PostgreSQL URL. Updated stale assistant cache-version assertion and added reply event check. node --test --test-concurrency=3 scripts/*.test.mjs 367 passed including mocked monitoring handler and link audit. Playwright -c playwright.monitor.config.mjs 3/3 passed for 390, 820, 1440 at http://127.0.0.1:8865/admin.html (fixture APIs, server auto-stopped). Desktop/mobile screenshots reviewed test-results/monitor/**/monitor.png. Weekly CSV, missing images and unconfigured Search Console tested. Updated CHANGELOG and CMS_GUIDE_BN. Next push approved main and verify live UI, status and audit. No Google OAuth setup or billing integration.
 
 Phase 4 follow-up IN_PROGRESS — main 22127cd live, assets HTTP 200, anonymous monitor 401, signed-in side browser confirmed active visitor refresh, database timing, 47 media assets, weekly report and unconfigured Google Search Console. Live scan found four missing initial src attributes on /services. Added theme fallback before CMS hydration in portfolio/services.html, clarified scanner statuses and bumped admin.html script. node --test --test-concurrency=3 scripts/*.test.mjs 368 passed. playwright.monitor.config.mjs 6 passed at 390/820/1440 on loopback http://127.0.0.1:8865/services.html and /admin.html, auto-stopped. Reviewed test-results/fix4/**/services.png desktop/mobile. Next push this Phase 4 audit correction and rescan.
+
+Phase 4 delivery VERIFIED for internal monitoring and audit. main 6520c3b matched remote, /services HTTP 200 all 4 initial fallback sources. Live signed-in Analytics audit rerun after deploy: 8 pages and 2 distinct local image URLs, zero issues within static scan scope. No live content edits. Search Console explicitly unconfigured (deferred), transfer samples zero at check, no provider billing data or scheduled email. Next phase per chat: Phase 5 frontend premium experience when requested.

@@ -1,5 +1,25 @@
 # V2 Implementation Checklist
 
+<a id="current-checklist"></a>
+## Current checklist
+
+Documentation handover VERIFIED locally. Central hub, cross-agent onboarding, recovery protocol and stack, database and API ownership maps implemented. 4/4 documentation tests passed. Keep this table aligned with the current handoff during future work.
+
+[Current handoff](SESSION_HANDOFF.md#current-handoff) · [Delivery protocol](../docs/DEVELOPMENT.md#delivery)
+
+| Recent improvement plan | State | Evidence or next acceptance check |
+|---|---|---|
+| 1 Account security and backup tooling | COMPLETED | 7ddb00a, bea5be1. Verify private off-site activation separately after storage is provided. |
+| 2 Ask MH controls and insights | COMPLETED | 7ddb00a. Recheck provider health at time of use. |
+| 3 Page Studio | COMPLETED | 64ce568. Live preview and defaults verified, saved-revision comparison tested locally. |
+| 4 Monitoring and Analytics | COMPLETED | 22127cd, 6520c3b. Monitor and bounded audit verified. Search Console account connection deferred. |
+| 5 Frontend Premium Experience | NOT_STARTED | New pass on hero and floating links, transitions, project presentation, filtering, mobile motion, guided contact and client portal. Check existing implementations before changing them. |
+| 6 Final production audit | NOT_STARTED | Regress public and private flows, all widgets, dependencies, SEO, accessibility, performance and isolated recovery. Refresh CMS guide and changelog. |
+
+These numbers refer to the latest six-part improvement plan. Retain the earlier V2 P-prefixed IDs for their original work only.
+
+---
+
 ## Page Studio new-page dialog — VERIFIED locally
 
 - Close and Cancel bypass form validation. Create Page retains required title and slug validation.
@@ -1324,3 +1344,5 @@ Phase 4 Monitoring & Analytics IN_PROGRESS — recovered latest chat plan (activ
 Phase 4 local acceptance — TESTED. npm.cmd run release:check passed with loopback dummy PostgreSQL URL. Updated stale assistant cache-version assertion and added reply event check. node --test --test-concurrency=3 scripts/*.test.mjs 367 passed including mocked monitoring handler and link audit. Playwright -c playwright.monitor.config.mjs 3/3 passed for 390, 820, 1440 at http://127.0.0.1:8865/admin.html (fixture APIs, server auto-stopped). Desktop/mobile screenshots reviewed test-results/monitor/**/monitor.png. Weekly CSV, missing images and unconfigured Search Console tested. Updated CHANGELOG and CMS_GUIDE_BN. Next push approved main and verify live UI, status and audit. No Google OAuth setup or billing integration.
 
 Phase 4 follow-up IN_PROGRESS — main 22127cd live, assets HTTP 200, anonymous monitor 401, signed-in side browser confirmed active visitor refresh, database timing, 47 media assets, weekly report and unconfigured Google Search Console. Live scan found four missing initial src attributes on /services. Added theme fallback before CMS hydration in portfolio/services.html, clarified scanner statuses and bumped admin.html script. node --test --test-concurrency=3 scripts/*.test.mjs 368 passed. playwright.monitor.config.mjs 6 passed at 390/820/1440 on loopback http://127.0.0.1:8865/services.html and /admin.html, auto-stopped. Reviewed test-results/fix4/**/services.png desktop/mobile. Next push this Phase 4 audit correction and rescan.
+
+Phase 4 delivery VERIFIED for internal monitoring and audit. main 6520c3b matched remote, /services HTTP 200 all 4 initial fallback sources. Live signed-in Analytics audit rerun after deploy: 8 pages and 2 distinct local image URLs, zero issues within static scan scope. No live content edits. Search Console explicitly unconfigured (deferred), transfer samples zero at check, no provider billing data or scheduled email. Next phase per chat: Phase 5 frontend premium experience when requested.

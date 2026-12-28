@@ -1,5 +1,18 @@
 # Session Handoff
 
+<a id="current-handoff"></a>
+## Current handoff
+
+[Documentation hub](../docs/INDEX.md) · [Agent guide](../docs/DEVELOPMENT.md) · [System map](../docs/SYSTEM_MAP.md)
+
+Documentation handover VERIFIED locally against application baseline 6520c3b. README, AGENTS.md, CLAUDE.md, docs/INDEX.md, docs/DEVELOPMENT.md and docs/SYSTEM_MAP.md connect the four canonical records. No runtime, schema, credentials or production content changes. Run `node --test scripts/documentation-map.test.mjs` after cloning. Git history and the remote branch identify the delivery commit.
+
+**Last application release** — main 6520c3b, following 22127cd. Phase 4 Monitoring and Analytics delivered. Live admin refresh and weekly report checked. Services fallback correction verified on 8 public pages and 2 distinct static images within the scanner scope. 368 Node checks and 6 browser cases passed on that release. Search Console is unconfigured. Independent backup activation and restore evidence remain separate owner tasks.
+
+**Next product task if requested** — recent improvement plan, Phase 5 Frontend Premium Experience. First inventory the existing hero, floating project links and motion settings in portfolio/index.html, app.js and admin-homepage-theme-manager.js. Record desktop/mobile behavior, link destinations and reduced-motion baseline before changing them. Follow the [current checklist](IMPLEMENTATION_CHECKLIST.md#current-checklist). The original V2 phases below use a different numbering scheme. Earlier dated or undated notes are historical evidence, not standing deployment authorization.
+
+---
+
 ## Page Studio new-page dialog — VERIFIED locally
 
 Changed portfolio/page-studio.html and .js, tests/studio-widget-audit.spec.mjs and CHANGELOG.md. The Close and Cancel controls are non-submit buttons and close directly. Three Chrome fixture tests passed at 1440/820/390px, covering empty and invalid fields, Escape and successful draft creation. Node syntax and git diff checks passed. Desktop and mobile screenshots are under test-results/new-page-dialog. Loopback http://127.0.0.1:8821/page-studio.html stopped automatically. Main f7e317c was pushed, Vercel reported success, and live HTML/JS returned 200 with the fix. In-app browser access was unavailable, so authenticated live clicking and persistence remain unverified. Next optional check is to click Close in the signed-in live editor.
@@ -1972,3 +1985,5 @@ Phase 4 Monitoring & Analytics IN_PROGRESS — recovered latest chat plan (activ
 Phase 4 local acceptance — TESTED. npm.cmd run release:check passed with loopback dummy PostgreSQL URL. Updated stale assistant cache-version assertion and added reply event check. node --test --test-concurrency=3 scripts/*.test.mjs 367 passed including mocked monitoring handler and link audit. Playwright -c playwright.monitor.config.mjs 3/3 passed for 390, 820, 1440 at http://127.0.0.1:8865/admin.html (fixture APIs, server auto-stopped). Desktop/mobile screenshots reviewed test-results/monitor/**/monitor.png. Weekly CSV, missing images and unconfigured Search Console tested. Updated CHANGELOG and CMS_GUIDE_BN. Next push approved main and verify live UI, status and audit. No Google OAuth setup or billing integration.
 
 Phase 4 follow-up IN_PROGRESS — main 22127cd live, assets HTTP 200, anonymous monitor 401, signed-in side browser confirmed active visitor refresh, database timing, 47 media assets, weekly report and unconfigured Google Search Console. Live scan found four missing initial src attributes on /services. Added theme fallback before CMS hydration in portfolio/services.html, clarified scanner statuses and bumped admin.html script. node --test --test-concurrency=3 scripts/*.test.mjs 368 passed. playwright.monitor.config.mjs 6 passed at 390/820/1440 on loopback http://127.0.0.1:8865/services.html and /admin.html, auto-stopped. Reviewed test-results/fix4/**/services.png desktop/mobile. Next push this Phase 4 audit correction and rescan.
+
+Phase 4 delivery VERIFIED for internal monitoring and audit. main 6520c3b matched remote, /services HTTP 200 all 4 initial fallback sources. Live signed-in Analytics audit rerun after deploy: 8 pages and 2 distinct local image URLs, zero issues within static scan scope. No live content edits. Search Console explicitly unconfigured (deferred), transfer samples zero at check, no provider billing data or scheduled email. Next phase per chat: Phase 5 frontend premium experience when requested.

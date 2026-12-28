@@ -1,6 +1,17 @@
 # Mahmudul Hassan Portfolio V2
 
-**বাংলা নির্দেশিকা** · [সাম্প্রতিক পরিবর্তন](CHANGELOG.md#release-2026-12-21) · [CMS ব্যবহার ও সেটআপ](docs/CMS_GUIDE_BN.md) · [লাইভ সেটআপের অবস্থা](docs/CMS_GUIDE_BN.md#live-status) · [সমস্যা সমাধান](docs/CMS_GUIDE_BN.md#help)
+## [প্রধান সূচি · Documentation hub](docs/INDEX.md)
+
+| কোথা থেকে শুরু করবেন | সরাসরি খুলুন |
+|---|---|
+| সাইট পরিচালনা | [বাংলা CMS গাইড](docs/CMS_GUIDE_BN.md) · [চেঞ্জলগ](CHANGELOG.md) · [ব্যাকআপ ও রিকভারি](docs/OFFSITE_BACKUP_RUNBOOK_BN.md) |
+| প্রযুক্তি ও ডেটাবেস | [সিস্টেম ম্যাপ](docs/SYSTEM_MAP.md) · [সকল ডেটাবেস মডেল](docs/SYSTEM_MAP.md#database) · [API](docs/SYSTEM_MAP.md#api) |
+| ডেভেলপমেন্ট | [নতুন এজেন্টকে দেওয়ার নির্দেশনা](docs/DEVELOPMENT.md#handover) · [লোকাল সেটআপ](docs/DEVELOPMENT.md#setup) · [টেস্ট](docs/DEVELOPMENT.md#testing) |
+| কাজের ট্র্যাক | [সর্বশেষ হ্যান্ডঅফ](.codex/SESSION_HANDOFF.md#current-handoff) · [চেকলিস্ট](.codex/IMPLEMENTATION_CHECKLIST.md#current-checklist) · [অগ্রগতি](.codex/PROJECT_PROGRESS.md#current-progress) · [লগ](.codex/IMPLEMENTATION_LOG.md#current-log) |
+
+**For AI agents and maintainers** — Read [AGENTS.md](AGENTS.md) and [the handover guide](docs/DEVELOPMENT.md) first. The four tracked Markdown records under [.codex/](.codex/) are shared across tools. Use the current handoff to interpret older release notes below.
+
+**বাংলা নির্দেশিকা** · [সাম্প্রতিক পরিবর্তন](CHANGELOG.md) · [CMS ব্যবহার ও সেটআপ](docs/CMS_GUIDE_BN.md) · [লাইভ সেটআপের অবস্থা](docs/CMS_GUIDE_BN.md#live-status) · [সমস্যা সমাধান](docs/CMS_GUIDE_BN.md#help)
 
 A dark editorial portfolio and production CMS for Mahmudul Hassan, positioned as a Visual Designer, E-commerce Designer, and Art Director. The existing vanilla frontend, Express 5 API, Prisma, and PostgreSQL architecture is preserved.
 
@@ -18,13 +29,13 @@ Before release, apply additive migration `0020_editorial_featured_slider`, then 
 
 For the complete GitHub → Vercel production procedure, environment-variable inventory, Blob/PostgreSQL provisioning, rollback, and troubleshooting, see [DEPLOYMENT.md](DEPLOYMENT.md) and [PRODUCTION_CHECKLIST.md](PRODUCTION_CHECKLIST.md).
 
-1. Install Node.js 20 or newer and PostgreSQL.
+1. Use Node.js 22 (matching CI) and isolated PostgreSQL. See [safe local setup](docs/DEVELOPMENT.md#setup) before connecting.
 2. Copy `.env.example` to `.env` and provide a local `DATABASE_URL` and long random `JWT_SECRET`.
-3. Run `npm install`.
+3. Run `npm ci` for locked dependencies.
 4. Run `npx prisma generate`.
-5. Apply migrations with `npm run prisma:migrate` for local development.
+5. Apply the existing migrations with `npm run prisma:deploy` on the disposable development database.
 6. Create the first administrator with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then run `npm run db:seed`.
-7. Start the app with `npm run dev` and open `http://localhost:8787`.
+7. For a local-only preview use the [loopback command](docs/DEVELOPMENT.md#setup). The normal `npm run dev` entry does not restrict its listen host.
 
 Before releasing, run:
 
