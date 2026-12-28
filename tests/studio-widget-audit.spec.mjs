@@ -440,8 +440,21 @@ test('Homepage Studio keeps parents when dragged onto their own child',async({pa
   await expect(child).toHaveCount(1);
   await child.locator('.hs-card-copy').click();
   await expect(child).toHaveClass(/is-selected/);
-  await tree.locator('[data-depth="0"] > .hs-card-head').dragTo(child);
-  await expect(tree.locator('[data-block]')).toHaveCount(2);
+  const hero=tree.locator('[data-block="home-hero"]');
+  await hero.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  const grip=hero.locator(':scope > .hs-card-head .hs-card-grip');
+  await expect(grip).toBeInViewport();
+  await expect(child).toBeInViewport();
+  await page.evaluate(()=>{
+    window.dragEvents=[];
+    for(const name of ['dragstart','drop'])document.addEventListener(name,e=>{
+      window.dragEvents.push([name,e.target.closest('[data-block]')?.dataset.block]);
+    },true);
+  });
+  const childId=await child.getAttribute('data-block');
+  await grip.dragTo(child.locator('.hs-card-copy'));
+  expect(await page.evaluate(()=>window.dragEvents)).toEqual([['dragstart','home-hero'],['drop',childId]]);
+  await expect(hero.locator('[data-depth="1"]')).toHaveAttribute('data-block',childId);
   await page.locator('#homeInsertTarget').selectOption('root');
   await page.locator('#blockLibrary [data-add="HOME_GROUP"]').click();
   await expect(tree.locator('[data-depth="0"]')).toHaveCount(2);

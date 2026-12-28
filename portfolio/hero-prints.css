@@ -110,3 +110,20 @@
 @media(max-width:800px){
  .hero.hero-cinematic-preview .hero-prints[data-mobile="false"] { display:none!important }
 }
+/* Give long project titles a second line without changing the card hit area. */
+.hero .hero-prints a > span {
+  position:relative;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+  white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:0 19px 0 0;
+  margin:9px 5px 4px;min-height:2.6em;
+}
+.hero .hero-prints a > span::before {position:absolute;right:0;top:0}
+.hero .hero-prints a::after {bottom:60px}
+@media(max-width:800px){
+  .hero .hero-prints a+a {margin-left:0}
+  .hero .hero-prints a > span {margin-inline:3px;font-size:12px;padding-right:14px}
+  .hero .hero-prints a {flex-shrink:1;min-width:0}
+}
+html[data-motion=off] .hero .hero-prints a {transition:none}
+@media(prefers-reduced-motion:reduce){
+  .hero.hero-cinematic-preview .hero-prints,.hero .hero-prints a {animation:none;transition:none}
+}

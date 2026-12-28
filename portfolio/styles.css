@@ -844,3 +844,24 @@ html[data-theme-tokens=ready] :is(.card,.panel,.project-card,.testimonial-card){
 .work-library-tools .filters{margin-block:0}
 .work-library-tools>a{font-weight:600;color:var(--lime);padding-block:10px;white-space:nowrap}
 .work-result-count{margin:14px 0 20px;color:var(--muted);font-size:14px}
+
+/* Work archive — Phase 5 filtering and card presentation. */
+.archive-page{max-width:var(--content-max-width,1600px);margin-inline:auto}
+.archive-controls{position:sticky;top:72px;z-index:20;margin-inline:-12px;padding:18px 12px;background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--line);backdrop-filter:blur(18px)}
+.archive-controls :is(input,select,.button){min-height:46px;border-radius:var(--radius-sm,8px)}
+.archive-controls :is(input,select):focus-visible{outline:2px solid var(--lime);outline-offset:2px;border-color:var(--lime)}
+.archive-controls .folio-switch{min-height:46px;align-self:end}
+.archive-page>.collection-summary{position:relative;z-index:1;min-height:48px;padding-inline:2px}
+.archive-results .archive-card{border-radius:var(--radius-md,12px);transition:transform calc(.22s * var(--motion-scale,1)) ease}
+.archive-results:not(.compact) .archive-card img{border-radius:var(--radius-md,12px);border:1px solid var(--line);transition:filter calc(.22s * var(--motion-scale,1)) ease,transform calc(.22s * var(--motion-scale,1)) ease}
+.archive-results:not(.compact) .archive-entry:is(:hover,:focus-within) .archive-card{transform:translateY(-4px)}
+.archive-results:not(.compact) .archive-entry:is(:hover,:focus-within) .archive-card img{filter:brightness(1.06)}
+.archive-card:focus-visible{outline:2px solid var(--lime);outline-offset:5px}
+.archive-card h2{overflow-wrap:anywhere}
+.archive-card p{line-height:1.5}
+.archive-results.compact .archive-entry{min-height:92px}
+.archive-results.compact .archive-card{min-width:0}
+.archive-results.compact .archive-card img{border-radius:7px}
+.archive-results.compact .collection-save{margin-right:4px}
+@media(max-width:800px){.archive-controls{position:relative;top:auto;margin-inline:0;padding:18px 0;background:transparent;backdrop-filter:none}.archive-page>.collection-summary{position:sticky;top:67px;z-index:19;margin-inline:-5vw;padding-inline:5vw;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(14px)}.archive-results:not(.compact) .archive-entry:is(:hover,:focus-within) .archive-card{transform:none}}
+@media(prefers-reduced-motion:reduce){.archive-results .archive-card,.archive-results .archive-card img{transition:none!important}.archive-results:not(.compact) .archive-entry:is(:hover,:focus-within) .archive-card{transform:none}}

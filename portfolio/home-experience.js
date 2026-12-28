@@ -2,6 +2,50 @@
   'use strict';
   const form = document.querySelector('#inquiryForm');
   const services = document.querySelector('#services .services-list');
+  if (form?.elements.intent && form.elements.message) {
+    const {intent, message, projectType} = form.elements;
+    const choices = document.createElement('fieldset');
+    choices.className = 'inquiry-purpose';
+    choices.innerHTML = '<legend>What brings you here?</legend>';
+    const prompts = {
+      GENERAL: ['A question', message.placeholder],
+      CLIENT: ['A project', 'What are you making, who is it for, and when do you need it?'],
+      RECRUITER: ['Hiring', 'Share the role, team and how you’d like to connect.']
+    };
+    const recruiterDefault = projectType?.value === 'Recruiter / career conversation';
+    function syncPurpose() {
+      for (const button of choices.querySelectorAll('button')) {
+        button.setAttribute('aria-pressed', String(button.value === intent.value));
+      }
+      message.placeholder = prompts[intent.value]?.[1] || prompts.GENERAL[1];
+      if (recruiterDefault && intent.value !== 'RECRUITER' && projectType.value === 'Recruiter / career conversation') {
+        projectType.value = '';
+      }
+    }
+    for (const [value, [label]] of Object.entries(prompts)) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = value;
+      button.textContent = label;
+      button.addEventListener('click', () => {
+        intent.value = value;
+        syncPurpose();
+      });
+      choices.append(button);
+    }
+    form.prepend(choices);
+    // The assistant sets intent before dispatching input on the message field.
+    message.addEventListener('input', () => {
+      if (choices.querySelector('[aria-pressed=true]')?.value !== intent.value) syncPurpose();
+    });
+    form.elements.service?.addEventListener('change', syncPurpose);
+    const initialIntent = intent.value;
+    form.addEventListener('reset', () => queueMicrotask(() => {
+      intent.value = initialIntent;
+      syncPurpose();
+    }));
+    syncPurpose();
+  }
   if (form && services) {
     const select = form.elements.service;
     function addActions() {

@@ -328,7 +328,11 @@ addEventListener('popstate',()=>{if(location.pathname.startsWith('/work/'))openR
 function closeModal(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.style.overflow='';if(!location.pathname.startsWith('/work/'))resetHomeMeta()}
 $('#close').onclick=closeModal;modal.onclick=e=>{if(e.target===modal)closeModal()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 $('#modalFullscreen')?.addEventListener('click',async()=>{const target=modalContent.querySelector('.modal-panel')||modalContent;try{if(document.fullscreenElement)await document.exitFullscreen();else await target.requestFullscreen?.()}catch{}});
-$$('[data-filter]').forEach(b=>b.onclick=()=>{render(b.dataset.filter);document.querySelector('#work').scrollIntoView({behavior:'smooth'})});
+$$('[data-filter]').forEach(b=>b.onclick=()=>{
+  render(b.dataset.filter);
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.dataset.motion==='off';
+  document.querySelector('#work').scrollIntoView({behavior:still?'instant':'smooth'});
+});
 $('#year').textContent=new Date().getFullYear();
 const cursor=$('.cursor');
 if(cursor&&matchMedia('(pointer:fine)').matches){
@@ -361,7 +365,7 @@ if(matchMedia('(pointer:fine)').matches){
     document.addEventListener('portfolio:theme-applied',reset);
     hero.addEventListener('pointerleave',reset);
     hero.addEventListener('pointermove',event=>{
-      if(event.pointerType!=='mouse'||pending||reduced.matches)return;
+      if(event.pointerType!=='mouse'||pending||reduced.matches||document.documentElement.dataset.motion==='off')return;
       pending=requestAnimationFrame(()=>{
         pending=0;
         const scale=Number.parseFloat(getComputedStyle(hero).getPropertyValue('--motion-scale')||'1');

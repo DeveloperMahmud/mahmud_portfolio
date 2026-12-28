@@ -1,5 +1,15 @@
 # Portfolio release history
 
+## Phase 5 and Phase 6 · Frontend and production audit
+
+- Homepage project cards allow two caption lines. Motion preferences apply when moving from a service to selected work.
+- Contact visitors can switch between a question, a project and a hiring inquiry while keeping their message. Existing service and assistant shortcuts still populate the form.
+- Work archive links remember the query, category, order, compact view and saved-only filter. Bookmarks themselves stay in the current browser.
+- Client review adds keyboard version switching, clearer feedback permissions and progress, and fallback states for unavailable previews.
+- Fixed keyboard focus after activating the public skip link. Tested on Home, Work, Services and Journal.
+- Updated the Services editor test to wait for CMS initialization. Homepage Studio drag checks now verify the actual source and drop target. Added archive history and keyboard navigation coverage.
+- Local verification included isolated PostgreSQL restore and rollback. No schema migration or new credentials required. See the [owner guide](docs/CMS_GUIDE_BN.md).
+
 ## Phase 4 · Monitoring and analytics
 
 - Admin Analytics now reports five-minute active visitors, recent paths, request and database timings, completed media storage and sampled browser transfer.

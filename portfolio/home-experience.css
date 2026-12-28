@@ -44,3 +44,27 @@ dialog.work-compare {
   .hero .hero-availability,#featuredSlider .compare-open {transition:background-color .2s,color .2s,border-color .2s}
   @keyframes compare-in {from {opacity:0;transform:translateY(10px)}}
 }
+.inquiry-form .inquiry-purpose {
+  min-inline-size:0;margin:0;padding:0;border:0;
+  display:flex;flex-wrap:wrap;gap:8px;
+}
+.inquiry-purpose legend {
+  padding:0;margin-bottom:10px;font:inherit;color:var(--text);
+  font-size:15px;letter-spacing:normal;text-transform:none;
+}
+.inquiry-form .inquiry-purpose button {
+  width:auto;flex:1 0 auto;
+  border:1px solid var(--line);border-radius:999px;background:transparent;
+  padding:10px clamp(6px,1.6vw,20px);min-height:44px;cursor:pointer;
+  color:var(--text);font:inherit;font-size:14px;letter-spacing:normal;
+}
+.inquiry-purpose button:is(:hover,:focus-visible) {border-color:var(--lime)}
+.inquiry-purpose button:focus-visible {outline:2px solid var(--lime);outline-offset:3px}
+.inquiry-purpose button[aria-pressed=true] {background:var(--lime);color:#10140f;border-color:transparent}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion=off]) .inquiry-purpose button {transition:color .18s,background-color .18s,border-color .18s}
+}
+#inquiryForm :is(input,textarea,select) {
+  font-family:var(--font-body,"DM Sans",Arial,sans-serif);
+  font-size:16px;line-height:1.5;letter-spacing:normal;
+}

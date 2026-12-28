@@ -43,6 +43,12 @@
     skip.className = 'skip-link';
     skip.href = `#${main.id}`;
     skip.textContent = 'Skip to main content';
+    // The site's anchor handler scrolls manually, so also move the keyboard cursor.
+    skip.addEventListener('click', event => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (!main.hasAttribute('tabindex')) main.tabIndex = -1;
+      main.focus({preventScroll:true});
+    });
     document.body.prepend(skip);
   }
 

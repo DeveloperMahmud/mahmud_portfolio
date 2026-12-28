@@ -6,12 +6,29 @@ const portalConfig={phase:'CLIENT_REVIEW',progress:72,summary:'Reviewing the fin
 ]};
 const workspace={id:'workspace-1',title:'Private project',status:'OPEN',updatedAt:'2026-12-15T06:00:00.000Z',portalConfig,versions:[{id:'version-1',version:1,label:'Homepage',publicUrl:'/images/placeholder.webp',note:'First review',createdAt:'2026-12-15T06:00:00.000Z'}],comments:[],decisions:[],tokens:[]};
 
-test('client portal renders progress without horizontal overflow',async({page})=>{
+test('client portal presents a clear responsive review journey',async({page},info)=>{
   await page.route('**/api/public/reviews/session',route=>route.fulfill({json:{workspace,permissions:{canComment:true,canDecide:false},expiresAt:new Date(Date.now()+86400000).toISOString()}}));
   await page.goto('/creative-review.html#1234567890123456789012345678901234567890');
   await expect(page.getByRole('heading',{name:'Private project'})).toBeVisible();
   await expect(page.getByText('72% complete')).toBeVisible();
   await expect(page.getByText('Brief approved')).toBeVisible();
+  await expect(page.getByText('You can comment on this version. Decisions are view-only.')).toBeVisible();
+  await expect(page.getByText('No feedback has been added for this version yet.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Open version 1: Homepage'})).toHaveAttribute('aria-current','true');
+  await expect(page.locator('[data-history-count]')).toHaveText('0 entries');
+  await page.screenshot({path:info.outputPath('public-journey.png'),fullPage:true});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
+});
+
+test('client portal keeps a progress-only workspace useful',async({page})=>{
+  const progressOnly={...workspace,versions:[],comments:[],decisions:[]};
+  await page.route('**/api/public/reviews/workspace',route=>route.fulfill({json:{workspace:progressOnly,permissions:{canComment:true,canDecide:true},expiresAt:new Date(Date.now()+86400000).toISOString()}}));
+  await page.goto('/creative-review.html');
+  await expect(page.getByRole('heading',{name:'No review version published yet'})).toBeVisible();
+  await expect(page.getByText('Review tools will appear when a version is ready.')).toBeVisible();
+  await expect(page.locator('[data-asset-frame]')).toHaveClass(/is-unavailable/);
+  await expect(page.locator('[data-comment]')).toBeHidden();
+  await expect(page.locator('[data-decision]')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth)).toBe(true);
 });
 
@@ -91,11 +108,12 @@ test('review drafts stay on their version and expire with access',async({page},i
   await page.goto('/creative-review.html');
   await page.fill('[name=body]','Version two draft');
   await page.selectOption('[name=decision]','APPROVED');
-  await page.getByRole('button',{name:/V1 ·/}).click();
+  await page.getByRole('button',{name:'Open version 1: Homepage'}).click();
   await expect(page.locator('[name=body]')).toHaveValue('');
   await expect(page.locator('[name=decision]')).toHaveValue('CHANGES_REQUESTED');
   await expect(page.locator('[data-history]')).toContainText('Adjust the heading');
-  await page.getByRole('button',{name:/V2 ·/}).click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('button',{name:'Open version 2: Updated layout'})).toHaveAttribute('aria-current','true');
   await expect(page.locator('[name=body]')).toHaveValue('Version two draft');
   await expect(page.locator('[name=decision]')).toHaveValue('APPROVED');
   await page.fill('[name=actorName]','Reviewer');

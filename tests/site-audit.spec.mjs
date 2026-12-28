@@ -259,12 +259,15 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
 
 test('services editor round trips a package without changing sibling settings',async({page})=>{
   let settings={aboutConfig:{sibling:'preserved'}};
-  await page.route('**/api/**',async route=>{
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/api/admin/maintenance/settings',route=>route.fulfill({json:{settings}}));
+  await page.route('**/api/admin/maintenance/site-config',async route=>{
     if(route.request().method()==='PATCH')settings=route.request().postDataJSON();
     await route.fulfill({json:{settings}});
   });
-  await page.route('**/fixture',route=>route.fulfill({contentType:'text/html',body:'<div id="studioProfileWorkspace"></div><script src="/admin-services-landing.js"></script>'}));
-  await page.goto('/fixture');
+  await page.route('**/fixture',route=>route.fulfill({contentType:'text/html',body:'<body class="cms-workspace-active"><div id="studioProfileWorkspace"></div><script src="/cms-workspace-ready.js"></script><script src="/admin-services-landing.js"></script>'}));
+  await Promise.all([page.waitForResponse('**/api/admin/maintenance/settings'),page.goto('/fixture')]);
   await page.getByText('PRIVATE PACKAGE NOTES',{exact:true}).click();
   await expect(page.locator('#servicesEstimatorEnabled')).toBeDisabled();
   await page.selectOption('#servicesEstimatorCurrency','BDT');
@@ -272,12 +275,14 @@ test('services editor round trips a package without changing sibling settings',a
   for(const [key,value] of Object.entries({name:'Test package',description:'Example',unitPrice:'240',days:'7'}))
     await page.locator('[data-estimator-field="'+key+'"]').fill(value);
   await page.click('#saveServicesLanding');
+  await expect(page.locator('#servicesLandingMessage')).toContainText('Services presentation saved');
   await expect.poll(()=>settings.aboutConfig.servicesLanding?.estimator?.packages[0]?.unitPrice).toBe(240);
   expect(settings.aboutConfig.servicesLanding.estimator.enabled).toBe(false);
   expect(settings.aboutConfig.sibling).toBe('preserved');
   await page.reload();
   await expect(page.locator('#servicesEstimatorCurrency')).toHaveValue('BDT');
   await expect(page.locator('[data-estimator-field="days"]')).toHaveValue('7');
+  expect(errors).toEqual([]);
 });
 
 test.describe('Selected work links',()=>{
@@ -833,4 +838,62 @@ test('case chapters and results respect project settings',async({page,baseURL},i
   await expect(results).toHaveCount(0);
   await expect(nav.getByText('Results ↓')).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test('guided inquiry keeps drafts and exposes the selected purpose',async({page,baseURL},info)=>{
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{
+      settings:{},projects:rows.map(row=>({...row,title:row.title+' — Design collection'})),content:[],brands:[],testimonials:[]
+    }});
+    return route.continue();
+  });
+  await page.goto('/?intent=RECRUITER');
+  const prints=page.locator('.hero-prints');
+  await expect(prints.locator('a')).toHaveCount(2);
+  await expect(prints).toHaveCSS('animation-name','none');
+  await prints.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('prints.png')});
+  const form=page.locator('#inquiryForm');
+  const purpose=form.locator('.inquiry-purpose');
+  await expect(purpose.getByText('Hiring')).toHaveAttribute('aria-pressed','true');
+  await form.locator('textarea').fill('Please keep this message.');
+  await purpose.getByText('A project').click();
+  await expect(form.locator('textarea')).toHaveValue('Please keep this message.');
+  await expect(form.locator('[name=projectType]')).toHaveValue('');
+  expect(await form.evaluate(el=>new FormData(el).getAll('intent'))).toEqual(['CLIENT']);
+  await purpose.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('purpose.png')});
+  await form.evaluate(el=>el.reset());
+  await expect(purpose.getByText('Hiring')).toHaveAttribute('aria-pressed','true');
+  await expect(form.locator('textarea')).toHaveValue('');
+  expect(await purpose.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('keyboard skip link bypasses site navigation on primary routes',async({page,baseURL},info)=>{
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{
+      settings:{},projects:rows,content:rows,brands:[],testimonials:[]
+    }});
+    return route.continue();
+  });
+  for(const path of ['/','/work.html','/services.html','/blog.html']){
+    await page.goto(path);
+    const skip=page.getByRole('link',{name:'Skip to main content',exact:true});
+    await expect(skip,path).toBeAttached();
+    await page.keyboard.press('Tab');
+    await expect(skip,path).toBeFocused();
+    await expect(skip,path).toBeInViewport();
+    if(path==='/')await page.screenshot({path:info.outputPath('skip-link.png'),clip:{x:0,y:0,width:page.viewportSize().width,height:120}});
+    await page.keyboard.press('Enter');
+    await expect(page.locator('main'),path).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect.poll(()=>page.evaluate(()=>!!document.activeElement?.closest('main')),{message:path,timeout:2500}).toBe(true);
+  }
 });
