@@ -18,5 +18,14 @@
   const cards=[...document.querySelectorAll('[data-tool-card]')];if(cards.length&&'IntersectionObserver'in window){const seen=new Set(),observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting&&entry.intersectionRatio>=.5&&!seen.has(entry.target)){seen.add(entry.target);send('tool_card_view',{ctaId:entry.target.dataset.toolCard?.slice(0,80),sourceContext:'creative_lab',targetType:'tool'});observer.unobserve(entry.target)}}),{threshold:[.5]});cards.forEach(card=>observer.observe(card))}
   if(location.pathname.startsWith('/creative-lab/')&&!location.pathname.endsWith('/demo'))send('tool_detail_open',{sourceContext:'tool',targetType:'tool'});if(location.pathname.endsWith('/demo'))send('tool_demo_open',{sourceContext:'tool',targetType:'demo'});
   let formStarted=false;document.addEventListener('input',event=>{if(!formStarted&&event.target.closest('#inquiryForm')){formStarted=true;send('form_start',{sourceContext:'contact'})}},{passive:true});
-  addEventListener('pagehide',()=>send('engagement',{engagementMs:Math.min(1800000,Date.now()-started),keepalive:true}));
+  // Report only a total. Resource names, URLs and individual timings stay in the browser.
+  function transferSample(){
+    try{
+      const navigation=performance.getEntriesByType('navigation')[0];
+      if(!Number.isFinite(navigation?.transferSize))return {};
+      const bytes=performance.getEntriesByType('resource').reduce((sum,item)=>sum+(item.transferSize||0),navigation.transferSize);
+      return Number.isSafeInteger(bytes)&&bytes>=0&&bytes<=1e9?{transferBytes:bytes}:{};
+    }catch{return {}}
+  }
+  addEventListener('pagehide',()=>send('engagement',{...transferSample(),engagementMs:Math.min(1800000,Date.now()-started),keepalive:true}));
 })();

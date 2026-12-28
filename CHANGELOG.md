@@ -1,5 +1,12 @@
 # Portfolio release history
 
+## Phase 4 · Monitoring and analytics
+
+- Admin Analytics now reports five-minute active visitors, recent paths, request and database timings, completed media storage and sampled browser transfer.
+- Compare the latest rolling week with the prior week, download CSV and review Ask MH outcomes and attributed inquiries.
+- Check the existing Search Console connection and run a bounded public HTML and image audit. Scan requests omit credentials and stop at redirects.
+- Uses existing data models. No new credentials, scheduled email, migration or publishing changes. See docs/CMS_GUIDE_BN.md.
+
 ## Page Studio · Phase 3
 
 - Browse widget thumbnails and open a rendered example before insertion. Edit matching plain text in the canvas.

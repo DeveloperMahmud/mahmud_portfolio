@@ -6,12 +6,13 @@ import ExcelJS from 'exceljs';
 import { db } from '../lib/db.js';
 import { requireAuth } from '../lib/auth.js';
 import { featureEnabled } from '../lib/feature-flags.js';
+import { compareWindows, distinct, storageAvailability, type WindowCounts } from '../lib/monitor-metrics.js';
 
 const publicAnalytics = Router();
 const adminAnalytics = Router();
 adminAnalytics.use(requireAuth);
 
-const eventTypes = ['page_view','project_view','cta_click','contact_view','form_start','inquiry_submit_success','external_project_click','slider_project_open','featured_slider_view','featured_slider_change','featured_slider_project_open','project_next_click','social_link_click','download_cv','presentation_open','presentation_step_advance','tool_card_view','tool_detail_open','tool_demo_open','tool_live_open','recruiter_cta','engagement'] as const;
+const eventTypes = ['ask_mh_reply','page_view','project_view','cta_click','contact_view','form_start','inquiry_submit_success','external_project_click','slider_project_open','featured_slider_view','featured_slider_change','featured_slider_project_open','project_next_click','social_link_click','download_cv','presentation_open','presentation_step_advance','tool_card_view','tool_detail_open','tool_demo_open','tool_live_open','recruiter_cta','engagement'] as const;
 const eventSchema = z.object({
   eventType: z.enum(eventTypes),
   path: z.string().min(1).max(500),
@@ -25,7 +26,8 @@ const eventSchema = z.object({
   targetType: z.enum(['contact','project','external','social','download','navigation','tool','demo']).optional(),
   sourceContext: z.enum(['hero','slider','project','archive','journal','contact','navigation','footer','hire','studio','service','creative_lab','tool']).optional(),
   presentationStep:z.number().int().min(1).max(8).optional(),
-  projectCount:z.number().int().min(0).max(6).optional()
+  projectCount:z.number().int().min(0).max(6).optional(),
+  transferBytes:z.number().int().min(0).max(1_000_000_000).optional()
 }).strict();
 
 async function enabled() { return (process.env.ANALYTICS_SALT?.trim().length || 0) >= 16 && await featureEnabled('analytics'); }
@@ -55,7 +57,7 @@ publicAnalytics.post('/events', async (req,res) => {
   const ref=(parsed.data.entryHost??referrer(req))?.toLowerCase().replace(/^www\./,'');
   const host=ref && ref!==req.hostname.toLowerCase().replace(/^www\./,'') ? ref.slice(0,180):null;
   const country=(req.get('x-vercel-ip-country')||req.get('cf-ipcountry')||'').toUpperCase();
-  const metadata={...(parsed.data.ctaId?{ctaId:parsed.data.ctaId}:{}),...(parsed.data.targetType?{targetType:parsed.data.targetType}:{}),...(parsed.data.sourceContext?{sourceContext:parsed.data.sourceContext}:{}),...(parsed.data.presentationStep?{presentationStep:parsed.data.presentationStep}:{}),...(parsed.data.projectCount!==undefined?{projectCount:parsed.data.projectCount}:{})};
+  const metadata={...(parsed.data.eventType==='engagement'&&parsed.data.transferBytes!==undefined?{transferBytes:parsed.data.transferBytes}:{}),...(parsed.data.ctaId?{ctaId:parsed.data.ctaId}:{}),...(parsed.data.targetType?{targetType:parsed.data.targetType}:{}),...(parsed.data.sourceContext?{sourceContext:parsed.data.sourceContext}:{}),...(parsed.data.presentationStep?{presentationStep:parsed.data.presentationStep}:{}),...(parsed.data.projectCount!==undefined?{projectCount:parsed.data.projectCount}:{})};
   await db.analyticsEvent.create({data:{eventType:parsed.data.eventType,path,normalizedPath:path,pageTitle:parsed.data.pageTitle||null,projectId,visitorHash:hash(parsed.data.visitorId),sessionHash:hash(parsed.data.sessionId),referrerHost:host,source:classifySource(host),deviceType:device(ua),countryCode:/^[A-Z]{2}$/.test(country)?country:null,engagementMs:parsed.data.engagementMs||0,metadata:metadata as Prisma.InputJsonValue}});
   res.status(202).json({ok:true,tracked:true});
 });
@@ -88,6 +90,35 @@ async function report(query:unknown){
 }
 
 adminAnalytics.get('/report',async(req,res)=>{if(!await enabled())return res.json({enabled:false,reason:'Enable Analytics in Control Center and configure a 16+ character ANALYTICS_SALT.'});try{res.json(await report(req.query))}catch(e){res.status(400).json({error:e instanceof Error?e.message:'Invalid analytics request'})}});
+adminAnalytics.get('/monitoring',async(req,res)=>{
+  if(res.locals.currentUser?.role!=='ADMIN')return res.sendStatus(403);
+  res.setHeader('Cache-Control','private, no-store');
+  const now=new Date(),activeFrom=new Date(now.getTime()-5*60_000),databaseStarted=performance.now();
+  const serverMs=()=>Math.round(performance.now()-databaseStarted);
+  const limit=25000;
+  try{
+    await db.$queryRaw`SELECT 1`;
+    const database={online:true,responseMs:Math.max(0,Math.round((performance.now()-databaseStarted)*10)/10)};
+    const active=await db.analyticsEvent.findMany({where:{occurredAt:{gte:activeFrom}},select:{visitorHash:true,sessionHash:true,normalizedPath:true,occurredAt:true},orderBy:{occurredAt:'desc'},take:5000});
+    const recentPaths=[...active.reduce((map,item)=>{const path=item.normalizedPath||'/';const prior=map.get(path);map.set(path,{path,events:(prior?.events||0)+1,lastSeenAt:prior?.lastSeenAt||item.occurredAt.toISOString()});return map},new Map<string,{path:string;events:number;lastSeenAt:string}>()).values()].slice(0,10);
+    const activeSummary={windowMinutes:5,visitors:distinct(active.map(item=>item.visitorHash)),sessions:distinct(active.map(item=>item.sessionHash)),recentPaths,partial:active.length===5000};
+    if(req.query.live==='1')return res.json({generatedAt:now.toISOString(),active:activeSummary,database,serverMs:serverMs(),liveOnly:true});
+    const currentFrom=new Date(now.getTime()-7*86400_000),previousFrom=new Date(now.getTime()-14*86400_000);
+    const [events,inquiries,media,aiChecks]=await Promise.all([
+      db.analyticsEvent.findMany({where:{occurredAt:{gte:previousFrom,lt:now}},orderBy:{occurredAt:'desc'},select:{visitorHash:true,sessionHash:true,eventType:true,occurredAt:true,metadata:true},take:limit}),
+      db.inquiry.findMany({where:{createdAt:{gte:previousFrom,lt:now}},orderBy:{createdAt:'desc'},take:limit,select:{createdAt:true,tags:true}}),
+      db.media.aggregate({where:{deletedAt:null,status:'COMPLETE'},_count:{_all:true},_sum:{size:true}}),
+      db.systemCheck.findMany({where:{service:'Assistant request',checkedAt:{gte:previousFrom,lt:now}},orderBy:{checkedAt:'desc'},select:{status:true,checkedAt:true},take:limit})
+    ]);
+    const countWindow=(from:Date,to:Date):WindowCounts=>{
+      const list=events.filter(item=>item.occurredAt>=from&&item.occurredAt<to),ai=aiChecks.filter(item=>item.checkedAt>=from&&item.checkedAt<to),iq=inquiries.filter(item=>item.createdAt>=from&&item.createdAt<to);
+      const transfer=list.flatMap(item=>{if(item.eventType!=='engagement'||!item.metadata||Array.isArray(item.metadata)||typeof item.metadata!=='object')return[];const value=Number((item.metadata as Record<string,unknown>).transferBytes);return Number.isSafeInteger(value)&&value>=0?[value]:[]});
+      return{visitors:distinct(list.map(item=>item.visitorHash)),sessions:distinct(list.map(item=>item.sessionHash)),pageViews:list.filter(item=>item.eventType==='page_view').length,conversions:iq.length,aiSessions:distinct(list.filter(item=>item.eventType==='ask_mh_reply').map(item=>item.sessionHash)),aiConversions:iq.filter(item=>item.tags.includes('source:/ask-mh')).length,transferBytes:transfer.reduce((sum,value)=>sum+value,0),transferSamples:transfer.length,aiAnswered:ai.filter(item=>item.status==='ANSWERED').length,aiLimited:ai.filter(item=>item.status==='LIMITED').length,aiFailed:ai.filter(item=>item.status==='FAILED').length};
+    };
+    const current=countWindow(currentFrom,now),previous=countWindow(previousFrom,currentFrom),storage=storageAvailability(process.env);
+    res.json({generatedAt:now.toISOString(),active:activeSummary,database,serverMs:serverMs(),media:{assets:media._count._all,bytes:Number(media._sum.size||0),provider:storage.provider,externalStorageConfigured:storage.configured,bandwidth:{available:current.transferSamples>0,bytes:current.transferSamples?current.transferBytes:null,samples:current.transferSamples,scope:'browser resource transfer estimates'}},weekly:{windowDays:7,current,previous,comparison:compareWindows(current,previous),partial:events.length===limit||aiChecks.length===limit||inquiries.length===limit},limitations:['Active visitors are inferred from privacy-preserving analytics events in the last five minutes.','Transfer estimates cover browsers that supplied Resource Timing totals, not provider billing or CDN egress.','AI usage counts assistant outcomes, not provider tokens or billing.','Conversions are stored inquiries.']});
+  }catch{res.status(503).json({generatedAt:now.toISOString(),error:'Monitoring data is temporarily unavailable.'})}
+});
 adminAnalytics.get('/export.xlsx',async(req,res)=>{if(!await enabled())return res.status(409).json({error:'Analytics is disabled'});try{const data=await report(req.query),workbook=new ExcelJS.Workbook();const add=(name:string,rows:Record<string,unknown>[])=>{const sheet=workbook.addWorksheet(name);const keys=Object.keys(rows[0]||{});sheet.columns=keys.map(key=>({header:key,key,width:Math.min(54,Math.max(14,key.length+3))}));sheet.addRows(rows);if(keys.length){sheet.views=[{state:'frozen',ySplit:1}];sheet.autoFilter={from:'A1',to:`${sheet.getColumn(sheet.columnCount).letter}1`};sheet.getRow(1).font={bold:true,color:{argb:'FF111111'}};sheet.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFC6FF4C'}};sheet.eachRow(row=>{row.alignment={vertical:'top',wrapText:true}})}return sheet};add('Overview',[{from:data.range.from,to:data.range.to,partial:data.partial,...data.overview}]);add('Daily traffic',data.timeseries);add('Projects',data.projects);add('Pages',data.pages);add('Event taxonomy',data.events);add('Referrers',data.referrers);add('Sources',data.sources);add('Devices',data.devices);add('Countries',data.countries);add('Inquiry intent',data.inquiryIntents);add('Funnel',[data.funnel]);const out=Buffer.from(await workbook.xlsx.writeBuffer()),stamp=new Date().toISOString().slice(0,10);res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');res.setHeader('Content-Disposition',`attachment; filename="analytics-${stamp}.xlsx"`);res.send(out)}catch(e){res.status(400).json({error:e instanceof Error?e.message:'Analytics export failed'})}});
 for(const section of ['overview','timeseries','projects','pages','events','referrers','devices','countries','funnel'] as const){adminAnalytics.get(`/${section}`,async(req,res)=>{if(!await enabled())return res.json({enabled:false});try{const data=await report(req.query);res.json({enabled:true,range:data.range,partial:data.partial,[section]:data[section]})}catch(e){res.status(400).json({error:e instanceof Error?e.message:'Invalid analytics request'})}})}
 adminAnalytics.post('/aggregate',async(req,res)=>{if(!await enabled())return res.status(409).json({error:'Analytics is disabled'});try{const data=await report(req.body||{});const dateRows=data.timeseries.map(x=>({date:new Date(`${x.date}T00:00:00.000Z`),dimensionType:'OVERALL',dimensionValue:'ALL',uniqueVisitors:BigInt(x.visitors),sessions:BigInt(x.sessions),pageViews:BigInt(x.pageViews),projectViews:BigInt(x.projectViews),inquiries:BigInt(x.inquiries)}));for(const row of dateRows)await db.analyticsDaily.upsert({where:{date_dimensionType_dimensionValue:{date:row.date,dimensionType:row.dimensionType,dimensionValue:row.dimensionValue}},create:row,update:row});res.json({ok:true,days:dateRows.length,partial:data.partial})}catch(e){res.status(400).json({error:e instanceof Error?e.message:'Aggregation failed'})}});

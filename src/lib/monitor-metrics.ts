@@ -1,0 +1,5 @@
+export type WindowCounts={visitors:number;sessions:number;pageViews:number;conversions:number;aiSessions:number;aiConversions:number;transferBytes:number;transferSamples:number;aiAnswered:number;aiLimited:number;aiFailed:number};
+export function percentChange(current:number,previous:number){return previous===0?{current,previous,change:current===0?0:null,state:current===0?'comparable':'new'}:{current,previous,change:Math.round((current-previous)/previous*1000)/10,state:'comparable'}}
+export function compareWindows(current:WindowCounts,previous:WindowCounts){return Object.fromEntries((Object.keys(current) as (keyof WindowCounts)[]).map(key=>[key,percentChange(current[key],previous[key])]))}
+export function distinct(values:(string|null)[]){return new Set(values.filter((value):value is string=>Boolean(value))).size}
+export function storageAvailability(env:NodeJS.ProcessEnv){if(env.BLOB_READ_WRITE_TOKEN)return{provider:'vercel-blob',configured:true};if(env.S3_BUCKET)return{provider:'s3-compatible',configured:true};if(env.GITHUB_TOKEN)return{provider:'github',configured:true};return{provider:'local',configured:false}}
