@@ -25,3 +25,9 @@ test('CMS exposes accessible login verification and Account security controls',a
   assert.match(center,/SAVE OFFLINE/);
   assert.match(style,/@media\(max-width:620px\)/);
 });
+
+test('Account password requirements match the recovery policy',async()=>{
+  const [markup,ui]=await Promise.all([read('portfolio/admin.html'),read('portfolio/admin.js')]);
+  assert.match(markup,/Use 12–128 characters/);
+  assert.match(ui,/newPass.length<12/);
+});
