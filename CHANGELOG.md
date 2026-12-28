@@ -1,5 +1,10 @@
 # Portfolio release history
 
+## Phase 8 · Studio editing
+
+- Homepage Studio can copy a module with its children into another destination in the same tab. Each copy has independent IDs. Fixed overlapping library filters at desktop widths.
+- Both Studios now support keyboard duplication, save and history controls. Editor shortcuts leave native text editing intact. Regression coverage includes nested-to-root paste, undo, redo and draft save.
+
 ## Phase 7 · Homepage delivery
 
 - Coalesce repeated public settings, project and testimonial reads on the homepage. Preload the configured hero and request responsive AVIF/WebP on Vercel with an original-image fallback.

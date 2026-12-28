@@ -120,9 +120,17 @@ function showQuickTools(){
   tools.querySelector('small').textContent=copiedWidget?'Copied · '+copiedWidget.type.replaceAll('_',' ')+' · Paste a detached copy in this tab.':'Select a widget, then click its heading or paragraph again to edit in place.';
 }
 function editingShortcut(event){
-  if(!canEditContent()||!current||event.defaultPrevented||event.altKey||event.shiftKey||!(event.ctrlKey||event.metaKey))return;
+  if(!canEditContent()||!current||event.defaultPrevented||event.altKey||!(event.ctrlKey||event.metaKey))return;
+  if(event.key.toLowerCase()==='s'&&!event.shiftKey&&!document.querySelector('dialog[open]')){
+    event.preventDefault();$('#studioSave').click();return;
+  }
   if(event.target.closest?.('input,textarea,select,[contenteditable],dialog')||document.querySelector('dialog[open]')||event.view?.getSelection()?.toString())return;
   const key=event.key.toLowerCase();
+  if(key==='z'||(key==='y'&&!event.shiftKey)){
+    event.preventDefault();$(event.shiftKey||key==='y'?'#studioRedo':'#studioUndo').click();return;
+  }
+  if(event.shiftKey)return;
+  if(key==='d'&&selectedId){event.preventDefault();duplicateBlock(selectedId);return}
   if(key==='c'&&selectedId){event.preventDefault();copyWidget()}
   if(key==='v'&&copiedWidget){event.preventDefault();pasteWidget()}
 }
@@ -760,7 +768,7 @@ $('#studioCheck').onclick=()=>reviewPage(false);
 $('#closePreflight').onclick=$('#dismissPreflight').onclick=()=>$('#preflightDialog').close();
 $('#publishReviewed').onclick=publishReviewedPage;
 $('#mediaPickerSearch').addEventListener('input',renderMediaPicker);{const footer=$('#mediaPickerDialog footer'),cancel=$('#cancelMediaPicker');if(footer&&cancel&&!$('#refreshMediaPicker')){const refresh=document.createElement('button');refresh.type='button';refresh.id='refreshMediaPicker';refresh.textContent='REFRESH MEDIA';footer.insertBefore(refresh,cancel)}$('#refreshMediaPicker').onclick=refreshMediaPicker}$('#closeMediaPicker').onclick=$('#cancelMediaPicker').onclick=()=>{mediaTarget=null;$('#mediaPickerDialog').close()};
-$('#studioUndo').onclick=()=>{if(!history.length||!current)return;future.push(clone(current));current={...history.pop(),updatedAt:current.updatedAt,status:current.status,publishedPath:current.publishedPath};selectedId=null;changed(false);renderAll();updateHistoryButtons()};$('#studioRedo').onclick=()=>{if(!future.length||!current)return;history.push(clone(current));current={...future.pop(),updatedAt:current.updatedAt,status:current.status,publishedPath:current.publishedPath};selectedId=null;changed(false);renderAll();updateHistoryButtons()};window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();savePage(false)}if(event.target.closest?.('input,textarea,select,[contenteditable],dialog'))return;if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?$('#studioRedo').click():$('#studioUndo').click()}if(event.key==='Escape'&&selectedId){selectedId=null;renderInspector();renderCanvas()}});init();
+$('#studioUndo').onclick=()=>{if(!history.length||!current)return;future.push(clone(current));current={...history.pop(),updatedAt:current.updatedAt,status:current.status,publishedPath:current.publishedPath};selectedId=null;changed(false);renderAll();updateHistoryButtons()};$('#studioRedo').onclick=()=>{if(!future.length||!current)return;history.push(clone(current));current={...future.pop(),updatedAt:current.updatedAt,status:current.status,publishedPath:current.publishedPath};selectedId=null;changed(false);renderAll();updateHistoryButtons()};window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=''}});document.addEventListener('keydown',event=>{if(event.defaultPrevented||event.target.closest?.('input,textarea,select,[contenteditable],dialog'))return;if(event.key==='Escape'&&selectedId){selectedId=null;renderInspector();renderCanvas()}});init();
 $('#studioPreview').onclick=async()=>{if(!current)return;flushInspectorDraft();const saved=await savePage(false);if(!saved||dirty)return toast('Preview stopped because the latest draft could not be saved.',true);window.open('/page-studio-preview.html?id='+encodeURIComponent(current.id),'_blank','noopener')};
 const savePageWithStableBlocks=savePage;
 savePage=async function(automatic=false){const preservedBlocks=current?.blocks;const result=await savePageWithStableBlocks(automatic);if(current&&preservedBlocks){current.blocks=preservedBlocks;const cached=boot?.pages?.find(page=>page.id===current.id);if(cached)cached.blocks=clone(preservedBlocks)}return result};

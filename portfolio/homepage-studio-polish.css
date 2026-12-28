@@ -16,3 +16,13 @@
 @media(max-width:980px){.hs-library-tools{grid-template-columns:minmax(0,1fr) minmax(140px,.45fr)}.hs-library-status{grid-column:1/-1}.hs-library{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.hs-library-tools{grid-template-columns:1fr;margin-top:16px;padding:10px}.hs-library-status{grid-column:auto}.hs-library{grid-template-columns:1fr}.hs-library button{min-height:104px}.hs-library button:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.hs-library button{transition:none}.hs-library button:hover{transform:none}}
+
+/* Keep both filters usable even in the narrow four-column editor. */
+.hs-library-tools{grid-template-columns:minmax(0,1fr)}
+.hs-library-tools :is(input,select){min-width:0;padding-inline:7px}
+.hs-library-category:has(#homeInsertTarget){font-size:10px;letter-spacing:.07em;font-weight:700;color:#acb4a9}
+#homeInsertTarget,#homeClipboard button{border:1px solid #394136;background:#0b100c;color:#ebefe7;min-height:42px;line-height:1.3;padding:7px;font-family:inherit;font-size:11px}
+#homeClipboard button{flex:1 1 auto;font-weight:700}
+#homeClipboard button:disabled{opacity:.5}
+#homeClipboard button:enabled:is(:hover,:focus-visible),#homeInsertTarget:focus-visible{color:#ceff43;border-color:currentColor}
+#homeClipboard small{color:#acb4a9;font-size:11px;line-height:1.5}

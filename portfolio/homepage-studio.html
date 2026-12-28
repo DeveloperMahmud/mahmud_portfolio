@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/homepage-studio.css?v=20261217-toolbar-fit&flow=20261216">
-  <link rel="stylesheet" href="/homepage-studio-polish.css?v=20261218-library-discovery&placement=1">
+  <link rel="stylesheet" href="/homepage-studio.css?v=20261217-toolbar-fit&flow=20261216&clipboard=1">
+  <link rel="stylesheet" href="/homepage-studio-polish.css?v=20261218-library-discovery&placement=2">
 </head>
 <body>
   <header class="hs-topbar">
@@ -27,7 +27,13 @@
         <label class="hs-library-category" for="moduleCategory"><span>SHOW</span><select id="moduleCategory" aria-controls="blockLibrary"><option value="ALL">ALL MODULES</option><option value="STRUCTURE">STRUCTURE</option><option value="CONVERSION">CONVERSION</option><option value="WORK">WORK &amp; STORY</option><option value="TRUST">TRUST</option><option value="CONNECTION">CONNECTION</option><option value="ADVANCED">ADVANCED</option></select></label>
         <p id="moduleLibraryStatus" class="hs-library-status" role="status" aria-live="polite">Loading modules…</p>
       </section>
-      <label class="hs-library-category" style="display:grid;gap:6px;margin:12px 0"><span>INSERT NEW MODULE</span><select id="homeInsertTarget" style="width:100%;min-width:0"><option value="">Auto · follow selection</option></select></label><div id="blockLibrary" class="hs-library"></div>
+      <label class="hs-library-category" style="display:grid;gap:6px;margin:12px 0"><span>INSERT NEW MODULE</span><select id="homeInsertTarget" style="width:100%;min-width:0"><option value="">Auto · follow selection</option></select></label><div id="homeClipboard" hidden>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <button type="button" id="homeCopy" title="Copy module (Ctrl/Cmd+C)">Copy module</button>
+          <button type="button" id="homePaste" title="Paste at insert target (Ctrl/Cmd+V)">Paste</button>
+        </div>
+        <small role="status" style="display:block;overflow-wrap:anywhere;margin-bottom:12px"></small>
+      </div><div id="blockLibrary" class="hs-library"></div>
       <div class="hs-safety"><strong>DEMO KIT IS DRAFT-ONLY</strong><p>Sample proof, testimonial and FAQ copy can be edited here. Review and replace placeholders before publishing.</p><a href="/page-studio.html">MANAGE TRUSTED EMBEDS ↗</a></div>
     </aside>
     <section class="hs-workspace">
@@ -47,6 +53,6 @@
   <aside id="homepageNavigator" class="hs-navigator" hidden aria-label="Homepage layers"><header><div><span>LAYERS</span><strong>Homepage navigator</strong></div><button id="closeHomepageNavigator" type="button" aria-label="Close navigator">&times;</button></header><div id="homepageNavigatorList"></div><p>Click a layer to select it and move the live preview to that section.</p></aside>
   <dialog id="homepageRevisionDialog" class="hs-dialog"><header><div><span>RECOVERY</span><strong>Homepage revisions</strong></div><button id="closeHomepageRevisions" type="button" aria-label="Close revision history">&times;</button></header><p>Publishing creates a protected snapshot. Restoring loads that snapshot into the draft so it can be reviewed before publishing.</p><div id="homepageRevisionList" class="hs-revision-list"></div></dialog>
   <div id="toast" class="hs-toast" role="status"></div>
-  <script src="/homepage-studio.js?draft=6&menus=1&v=20261218-library-discovery&flow=20261216" defer></script>
+  <script src="/homepage-studio.js?draft=6&menus=1&v=20261218-library-discovery&flow=20261216&clipboard=1" defer></script>
 </body>
 </html>

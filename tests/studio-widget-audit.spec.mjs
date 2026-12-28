@@ -927,3 +927,76 @@ test('global widget presets apply only on insertion',async({page})=>{
   await expect(headings.last()).toHaveClass(/ps-color-paper/);
   await expect(headings.last()).toHaveClass(/ps-type-editorial/);
 });
+
+for(const [device,size] of Object.entries(sizes)){
+  test('Homepage Studio module clipboard and history '+device,async({page},info)=>{
+    await page.setViewportSize(size);
+    const failures=captureRuntimeFailures(page),data=homepageStudioBootstrap();
+    await page.route('**/api/**',route=>route.fulfill({json:data}));
+    await page.goto('/homepage-studio.html',{waitUntil:'domcontentloaded'});
+    const tree=page.locator('#structureTree');
+    await page.locator('#homeInsertTarget').selectOption('in:home-hero');
+    await page.locator('#blockLibrary [data-add="FAQ"]').click();
+    await page.locator('#homeCopy').click();
+    await page.locator('#homeInsertTarget').selectOption('root');
+    await page.locator('#homePaste').click();
+    const cards=tree.locator('[data-block]');
+    await expect(cards).toHaveCount(3);
+    expect(new Set(await cards.evaluateAll(items=>items.map(item=>item.dataset.block))).size).toBe(3);
+    await page.locator('#homePaste').scrollIntoViewIfNeeded();
+    await page.screenshot({path:info.outputPath('clipboard.png')});
+    await page.keyboard.press('Control+z');
+    await expect(cards).toHaveCount(2);
+    await page.keyboard.press('Control+Shift+z');
+    await expect(cards).toHaveCount(3);
+    expect(failures).toEqual([]);
+  });
+}
+test('Page Studio keyboard history and duplication',async({page},info)=>{
+  const data=pageStudioBootstrap();
+  await page.setViewportSize(sizes.desktop);
+  await page.route('**/api/admin/page-studio/**',route=>route.fulfill({json:route.request().method()==='PATCH'?{page:route.request().postDataJSON()}:data}));
+  await page.goto('/page-studio.html');
+  await page.locator('#widgetLibrary [data-widget-type=HEADING]').first().click();
+  const headings=page.frameLocator('#studioCanvas').locator('[data-widget=HEADING]');
+  await expect(headings).toHaveCount(1);
+  await page.keyboard.press('Control+d');
+  await expect(headings).toHaveCount(2);
+  await page.keyboard.press('Control+z');
+  await expect(headings).toHaveCount(1);
+  await page.keyboard.press('Control+y');
+  await expect(headings).toHaveCount(2);
+  await page.keyboard.press('Control+s');
+  await expect(page.locator('#studioSaveState')).toHaveText('SAVED');
+  await page.screenshot({path:info.outputPath('page.png')});
+});
+
+test('Homepage Studio copies groups with detached child IDs and saves the draft only',async({page})=>{
+  const data=homepageStudioBootstrap(),writes=[];
+  await page.route('**/api/**',route=>{
+    const req=route.request();
+    if(req.method()!=='GET'){
+      writes.push([req.method(),new URL(req.url()).pathname]);
+      data.state.draft=req.postDataJSON().layout;
+    }
+    return route.fulfill({json:data});
+  });
+  await page.goto('/homepage-studio.html',{waitUntil:'domcontentloaded'});
+  const target=page.locator('#homeInsertTarget');
+  await target.selectOption('root');
+  await page.locator('#blockLibrary [data-add=HOME_GROUP]').click();
+  const group=page.locator('#structureTree [data-depth="0"]').nth(1);
+  await target.selectOption('in:'+await group.getAttribute('data-block'));
+  await page.locator('#blockLibrary [data-add=FAQ]').click();
+  await group.locator(':scope > .hs-card-head .hs-card-copy').click();
+  await page.keyboard.press('Control+c');
+  await target.selectOption('root');
+  await page.locator('#homePaste').click();
+  await page.keyboard.press('Control+s');
+  await expect(page.locator('#saveState')).toHaveText('DRAFT SAVED');
+  expect(writes).toEqual([['PATCH','/api/admin/page-studio/homepage-studio']]);
+  const [,first,copy]=data.state.draft.blocks;
+  expect(copy.id).not.toBe(first.id);
+  expect(copy.children[0].id).not.toBe(first.children[0].id);
+  expect(copy.children[0].data).toEqual(first.children[0].data);
+});
