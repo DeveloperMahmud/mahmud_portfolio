@@ -22,3 +22,10 @@ test('audit reports missing images, sample bytes and accessible UI',()=>{
   assert.match(source,/@media\(max-width:700px\)/);
   assert.match(source,/window\.mountLinkAudit=mountLinkAudit/);
 });
+
+test('Services renders all four mockups with a local fallback before CMS hydration',async()=>{
+  const html=await readFile(new URL('../portfolio/services.html',import.meta.url),'utf8');
+  const images=html.match(/<img id="services(?:Secondary|Device|Tertiary|Trust)Image"[^>]*>/g);
+  assert.equal(images.length,4);
+  for(const image of images)assert.ok(image.includes('src="/assets/media-placeholder.svg"'));
+});

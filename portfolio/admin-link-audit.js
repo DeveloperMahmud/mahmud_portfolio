@@ -49,7 +49,7 @@
       media.forEach(image=>{
         const source=image.currentSrc||image.getAttribute('src'),asset=imageUrl(source,url.href);
         if(asset&&images.size<LIMITS.assets)images.set(asset.href,url.pathname);
-        if(!source)issues.push({kind:'IMAGE',url:'Missing src',status:0,source:url.pathname});
+        if(!source)issues.push({kind:'IMAGE',url:'Missing src',status:'No source',source:url.pathname});
       });
       pages.push({url:url.pathname,status:result.status,links:links.length,images:media.length});onProgress({pages:pages.length});
     }
@@ -82,7 +82,7 @@
         const list=node('div',undefined,'link-audit__list');
         if(!report.issues.length)list.append(node('div','No broken same-site page links or images were found in this bounded scan.','link-audit__empty'));
         report.issues.forEach(issue=>{const row=node('div',undefined,'link-audit__issue');row.append(node('b',issue.kind),node('code',issue.url+(issue.source?' · on '+issue.source:'')),node('span',typeof issue.status==='string'?issue.status:issue.status?`HTTP ${issue.status}`:'REQUEST FAILED'));list.append(row)});
-        results.append(summary,list);status.textContent=`Audit complete. ${report.pages.length} pages and ${report.assets} images checked. HTML sample is scan response size, not CDN bandwidth.`;
+        results.append(summary,list);status.textContent=`Audit complete. ${report.pages.length} page${report.pages.length===1?'':'s'} and ${report.assets} image${report.assets===1?'':'s'} checked. HTML sample is scan response size, not CDN bandwidth.`;
       }catch(error){status.textContent=error?.name==='AbortError'?'Audit cancelled.':'Audit could not finish. Check the connection and try again.'}
       finally{controller=null;run.textContent='RUN AUDIT';size.disabled=false}
     });

@@ -47,3 +47,15 @@ test('admin monitor, weekly CSV, search status and bounded audit',async({page},i
   expect(bad).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('services images resolve before CMS code runs',async({browser,baseURL},info)=>{
+  const context=await browser.newContext({javaScriptEnabled:false,viewport:info.project.use.viewport});
+  try{
+    const page=await context.newPage();
+    const response=page.waitForResponse(r=>r.url().endsWith('/assets/media-placeholder.svg'));
+    await page.goto(baseURL+'/services.html');
+    expect((await response).ok()).toBeTruthy();
+    await expect(page.locator('img[id^="services"][src="/assets/media-placeholder.svg"]')).toHaveCount(4);
+    await page.screenshot({path:info.outputPath('services.png')});
+  }finally{await context.close()}
+});
