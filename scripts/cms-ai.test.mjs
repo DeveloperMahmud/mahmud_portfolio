@@ -45,3 +45,26 @@ test('CMS AI route is role-scoped, rate-limited and records no prompt content',a
   assert.doesNotMatch(source,/metadata:\{[^}]*sourceText/);
   assert.doesNotMatch(source,/activityLog\.create/);
 });
+
+import {aiUsage,summarizeAi} from '../dist/src/lib/ai-usage.js';
+import {leadClassification} from '../dist/src/lib/cms-ai.js';
+test('AI suggestion tasks have strict boundaries, disclose only the image and count tokens',async()=>{
+ const photo={task:'IMAGE_ALT',confirmedDisclosure:true,image:Buffer.from([255,216,255,224,255,217]).toString('base64')};
+ assert.equal(cmsAiRequestSchema.safeParse({...photo,image:'not-jpeg'}).success,false);
+ const input=cmsAiRequestSchema.parse({...photo,sourceText:'omitted'});
+ let parts;
+ const response=await requestCmsAiSuggestion(input,{model:'sample',keys:['fixture'],fetchImpl:async(_,opt)=>{
+   parts=JSON.parse(opt.body).contents[0].parts;
+   return Response.json({usageMetadata:{promptTokenCount:210,candidatesTokenCount:9,thoughtsTokenCount:2},candidates:[{content:{parts:[{thought:true,text:'internal'},{text:'Green design card'}]}}]});
+ }});
+ assert.equal(response.suggestion,'Green design card');
+ assert.equal(parts[1].inlineData.data,photo.image);
+ assert.doesNotMatch(JSON.stringify(parts),/omitted/);
+ assert.deepEqual(response.usage,{model:'sample',inputTokens:210,outputTokens:11});
+ const summary=summarizeAi([{service:'CMS AI assistance',metadata:response.usage},{service:'Assistant request',metadata:aiUsage('sample',null)}]);
+ assert.equal(summary.models[0].cms,1);
+ assert.equal(summary.unmetered,1);
+ assert.equal(leadClassification.safeParse({topic:'WEB',priority:'URGENT',status:'WON'}).success,false);
+ assert.equal(cmsAiRequestSchema.safeParse({...request,task:'PROJECT_DESCRIPTION',resourceType:'JOURNAL'}).success,false);
+ assert.match(cmsAiPrompt({...request,task:'PROJECT_DESCRIPTION'}),/project description/);
+});

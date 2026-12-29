@@ -1,3 +1,4 @@
+import {summarizeAi} from './ai-usage.js';
 import {db} from './db.js';
 import {assistantKeys} from './assistant-keys.js';
 import {z} from 'zod';
@@ -31,7 +32,8 @@ export function safeExcerpt(value:string){
 export async function insights(){
   const {primary,secondary}=assistantKeys();
   const day=dayKey(),since=new Date(day+'T00:00:00Z');
-  const [usage,turns,results,leads,unresolved,checks]=await Promise.all([
+  const [meter,usage,turns,results,leads,unresolved,checks]=await Promise.all([
+    db.systemCheck.findMany({where:{checkedAt:{gte:since},service:{in:['CMS AI assistance','Assistant request']}},orderBy:{checkedAt:'desc'},take:5000,select:{service:true,metadata:true}}),
     db.assistantDay.findUnique({where:{day}}),
     db.assistantTurn.findMany({where:{createdAt:{gte:historyCutoff()}},orderBy:{createdAt:'desc'},take:100}),
     db.systemCheck.groupBy({by:['status'],where:{service:'Assistant request',checkedAt:{gte:since}},_count:true}),
@@ -39,6 +41,6 @@ export async function insights(){
     db.assistantTurn.count({where:{createdAt:{gte:historyCutoff()},unresolved:true}}),
     Promise.all(['primary','secondary'].map(key=>db.systemCheck.findFirst({where:{service:'Assistant key '+key},orderBy:{checkedAt:'desc'},select:{status:true,checkedAt:true}})))
   ]);
-  return {day,used:usage?.requests||0,turns,leads,unresolved,results:Object.fromEntries(results.map(r=>[r.status,r._count])),
+  return {meter:summarizeAi(meter),day,used:usage?.requests||0,turns,leads,unresolved,results:Object.fromEntries(results.map(r=>[r.status,r._count])),
     keys:[Boolean(primary),Boolean(secondary&&secondary!==primary)].map((configured,i)=>({configured,last:configured?checks[i]:null}))};
 }

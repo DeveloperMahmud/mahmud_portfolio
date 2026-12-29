@@ -42,7 +42,8 @@ try{
     const key=options.headers['x-goog-api-key'];
     attempts.push(key);
     if(key==='qa-main')return Response.json({},{status:429,headers:{'retry-after':'600'}});
-    return Response.json({candidates:[{content:{parts:[{text:'Fixture response'}]}}]});
+    const classify=JSON.parse(options.body).generationConfig?.responseMimeType==='application/json';
+    return Response.json({usageMetadata:{promptTokenCount:30,candidatesTokenCount:10,thoughtsTokenCount:3},candidates:[{content:{parts:[{text:classify?'{"topic":"WEB","priority":"NORMAL"}':'Fixture response'}]}}]});
   };
   const ask=()=>request('public/assistant',{message:'Private inquiry fixture'});
   assert.equal((await ask()).answer,'Fixture response');
@@ -53,11 +54,19 @@ try{
   assert.match(check.message,/2 answered \(2 via fallback\)/);
   const stored=await db.systemCheck.findMany({where:{service:'Assistant request'}});
   assert.equal(stored.length,2);
+  const classify={task:'CLASSIFY',sourceText:'Help with a design project',confirmedDisclosure:true};
+  await request('admin/ai-content/suggest',{...classify,sourceText:'contact me at test@example.test'},400);
+  const suggestion=await request('admin/ai-content/suggest',classify);
+  assert.deepEqual(suggestion.classification,{topic:'WEB',priority:'NORMAL'});
+  const report=await request('admin/maintenance/assistant-insights',undefined,200,'GET');
+  assert.equal(report.meter.models.reduce((sum,m)=>sum+m.input,0),90);
+  assert.equal(report.meter.models.reduce((sum,m)=>sum+m.output,0),39);
   assert.doesNotMatch(JSON.stringify([stored,check]),/qa-main|qa-backup|Private inquiry|Fixture response/);
+  const beforeLimit=attempts.length;
   for(let i=0;i<18;i++)await request('public/assistant',{message:''},400);
   const limited=await localFetch(base+'/api/public/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'test limit'})});
   assert.equal(limited.status,429);
-  assert.equal(attempts.length,3);
+  assert.equal(attempts.length,beforeLimit);
   console.log('PASS simulated failover, cooldown, health totals, redaction and 20-request local limit');
 }finally{
   globalThis.fetch=localFetch;

@@ -518,7 +518,20 @@ Work কার্ডের Save ও Journal-এর Bookmark দর্শকে�
 ## ৭. Gemini দিয়ে লেখা সম্পাদনা ও Ask MH
 
 <a id="phase-10"></a>
-### Phase ১০ — Ask MH পরীক্ষা
+### Phase ১০ — AI ও অটোমেশন
+
+| কোথায় | কীভাবে ব্যবহার করবেন |
+|---|---|
+| Control Center → Ask MH → Knowledge base | Search topics and answers দিয়ে প্রশ্ন বা উত্তর খুঁজুন। সম্পাদনার পর Save করুন। কেবল প্রকাশযোগ্য তথ্য রাখুন। |
+| Projects → AI editorial assist | Challenge, Approach বা অন্য একটি ফিল্ডে অন্তত ২০ অক্ষরের তথ্য লিখে সেটি Source field হিসেবে বাছুন। Write project description from notes → Generate suggestion → যাচাই করে Apply to field। লেখাটি Description-এ যাবে। |
+| Projects বা Journal → Write SEO description | যে ফিল্ডের তথ্য থেকে সারাংশ চান সেটি বাছুন। Apply করলে SEO description বদলাবে। মূল লেখা থাকবে। |
+| Media Library → ছবি → Suggest alt text | Admin বা Editor হিসেবে PNG, JPEG বা WebP বাছুন। অনুমোদনের পর ছবির সর্বোচ্চ ৭৬৮ পিক্সেলের JPEG কপি Gemini-তে যায়। লেখা দেখে সংশোধন করে Apply to draft ও Save করুন। বাইরের সার্ভারের ছবি পড়া না গেলে নিজে লিখুন। |
+| Lead Center → Suggest topic & priority | শুধু Admin। ইমেইল, ফোন ও লিংকের সাধারণ প্যাটার্ন স্বয়ংক্রিয়ভাবে সরানো হয়। নাম, ঠিকানা ও ব্যক্তিগত তথ্য নিজে যাচাই করে বাদ দিন। অনুমোদনের পর Gemini শুধু ওই অংশ পায়। Apply করলে একটি topic ট্যাগ ও priority বসবে। Save করার আগে মিলিয়ে নিন। |
+| Ask MH → Usage & conversations | Refresh করে চলতি UTC দিনের মডেলভিত্তিক টোকেন দেখুন। প্রতি ১০ লাখ ইনপুট ও আউটপুট টোকেনের USD রেট দিন। রেট এই ব্রাউজারে থাকে। সর্বশেষ ৫,০০০ রেকর্ড পর্যন্ত হিসাব হয়। খরচে ফ্রি কোটা, ক্যাশের ছাড় এবং টোকেনবিহীন রিকোয়েস্ট ধরা হয় না। আসল বিল প্রোভাইডারের কাছে যাচাই করুন। |
+
+কোনো প্রস্তাব স্বয়ংক্রিয়ভাবে প্রকাশ হয় না। ভুল ফিল্ডে কাজ এড়াতে মাঝপথে লেখা পরিবর্তন করলে নতুন করে Generate করুন।
+
+#### Ask MH পরীক্ষা
 
 - Vercel-এ `GEMINI_API_KEY_PRIMARY` এবং ঐচ্ছিক `GEMINI_API_KEY_SECONDARY` আলাদা Secret হিসেবে রাখুন। পরিবর্তনের পর সংশ্লিষ্ট পরিবেশে আবার deploy করুন। একই key দুইবার দিলে একবারই ব্যবহৃত হবে।
 - `/api/public/assistant/status` খুলে configured, secondaryConfigured ও model দেখুন। এগুলো সেটিংসের অবস্থা জানায়। উত্তর আসছে কি না জানতে Ask MH-তে একটি প্রশ্ন করুন।

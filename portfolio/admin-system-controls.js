@@ -107,9 +107,14 @@ function renderLibrary(editor,config){
     const rename=()=>row.querySelector('summary').textContent=(toggle.checked?'Active · ':'Off · ')+(title.value||'New entry');
     title.oninput=toggle.onchange=rename;rename();
     row.querySelector('button').onclick=()=>row.remove();
-    entries.append(row);if(open)title.focus();
+    entries.append(row);if(open){const input=block.querySelector('input[type=search]');if(input){input.value='';input.dispatchEvent(new Event('input'))}title.focus()}
   }
   (config.library||[]).forEach(item=>add(item,false));
+  const search=document.createElement('input');
+  search.type='search';search.placeholder='Search topics and answers';search.setAttribute('aria-label',search.placeholder);
+  entries.before(search);
+  const filterEntries=()=>{for(const row of entries.children)row.hidden=![...row.querySelectorAll('[data-title],textarea')].some(el=>el.value.toLowerCase().includes(search.value.trim().toLowerCase()))};
+  search.oninput=filterEntries;
   block.querySelector('[data-new]').onclick=()=>add();
   block.querySelector('[data-file]').onchange=async event=>{
     const input=event.target,file=input.files[0];if(!file)return;
@@ -132,6 +137,7 @@ function renderLibrary(editor,config){
         data.keys.map((k,i)=>'<p>'+(i?'Secondary':'Primary')+' · '+(!k.configured?'Not configured':k.last?esc(k.last.status)+' · '+esc(new Date(k.last.checkedAt).toLocaleString()):'Configured · No requests yet')+'</p>').join('')+
         '<p>Last 100 voluntarily shared turns from 30 days. Needs review includes errors and answers flagged by the model.</p><label><input type="checkbox"> Needs review only</label><div class="mh-turns"></div>';
       const list=report.querySelector('.mh-turns'),filter=report.querySelector('input');
+      window.renderAiMeter?.(report,data.meter);
       const display=()=>{
         list.replaceChildren();
         for(const turn of data.turns.filter(t=>!filter.checked||t.unresolved)){

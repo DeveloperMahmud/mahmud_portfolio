@@ -1,5 +1,12 @@
 # Portfolio release history
 
+## Improvement plan 10 · AI and automation
+
+- Generate a project description from a selected field. SEO drafts now target the SEO description instead of overwriting their source. Stale suggestions cannot overwrite edits to the destination.
+- Review a downsized JPEG for alt text, or edit a redacted inquiry excerpt before requesting topic and priority. Nothing is sent to Gemini without confirmation. Applying a suggestion leaves the actual save to the editor.
+- Search the Ask MH library. View metered Ask MH and CMS activity by model for the current UTC day. Browser-local rates yield an estimate only. No database migration required.
+
+
 ## Performance, Studio and client documents · improvement plan 7–9
 
 - Responsive public Blob variants for cards, selected covers, slider and CMS thumbnails. Load preview-only CSS on demand and collect LCP, CLS and INP samples when analytics is enabled.

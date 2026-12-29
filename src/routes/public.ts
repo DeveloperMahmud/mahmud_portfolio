@@ -1,3 +1,4 @@
+import {aiUsage} from '../lib/ai-usage.js';
 import { assistantKeys, createAssistantBackoff } from '../lib/assistant-keys.js';
 import {publicMenuSet} from '../lib/navigation-presets.js';
 import { Router } from 'express';
@@ -124,8 +125,8 @@ router.get('/assistant/status', async (_req,res) => {
 });
 
 // Provider outcome only. Never persist prompts, responses, identity or credentials.
-async function assistantOutcome(status:'ANSWERED'|'LIMITED'|'FAILED',fallback=false){
-  await db.systemCheck.create({data:{service:'Assistant request',status,metadata:{fallback}}})
+async function assistantOutcome(status:'ANSWERED'|'LIMITED'|'FAILED',fallback=false,usage:ReturnType<typeof aiUsage>|null=null){
+  await db.systemCheck.create({data:{service:'Assistant request',status,metadata:{fallback,...usage}}})
     .catch(()=>console.warn('Assistant usage metric unavailable'));
 }
 router.post('/assistant', async (req,res)=>{
@@ -182,7 +183,7 @@ router.post('/assistant', async (req,res)=>{
     const answer=output?.replaceAll('[NEEDS_OWNER]','').trim();
     await saveTurn(answer||'',unresolved||!answer);
     if(!answer){await assistantOutcome('FAILED',fallback);return res.status(502).json({error:'The assistant returned an empty answer.'})}
-    await assistantOutcome('ANSWERED',fallback);
+    await assistantOutcome('ANSWERED',fallback,aiUsage(model,payload?.usageMetadata));
     res.set('Cache-Control','no-store');res.json({answer,model});
   }catch{await saveTurn('',true);await assistantOutcome('FAILED',fallback);console.warn('Gemini assistant unavailable');res.status(502).json({error:'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.'});}
 });
