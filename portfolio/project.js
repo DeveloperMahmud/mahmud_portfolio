@@ -49,7 +49,7 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
 
   function image(url, alt, className = '') {
     url=projectAsset(url);
-    return `<img class="${className}" src="${esc(url||'/assets/media-placeholder.svg')}" alt="${esc(alt || '')}" ${className==='project-detail-hero'?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async">`;
+    return `<img class="${className}" src="${esc(url||'/assets/media-placeholder.svg')}" ${window.mhVariants?.(url||'/assets/media-placeholder.svg','wide')||''} alt="${esc(alt || '')}" ${className==='project-detail-hero'?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async">`;
   }
 
   function classifyProjectMedia(scope) {

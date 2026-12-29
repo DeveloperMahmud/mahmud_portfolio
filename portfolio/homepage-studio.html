@@ -8,8 +8,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/homepage-studio.css?v=20261217-toolbar-fit&flow=20261216&clipboard=1">
-  <link rel="stylesheet" href="/homepage-studio-polish.css?v=20261218-library-discovery&placement=2">
+  <link rel="stylesheet" href="/homepage-studio.css?v=20261217-toolbar-fit&flow=20261216&clipboard=2">
+  <link rel="stylesheet" href="/homepage-studio-polish.css?v=20261218-library-discovery&placement=3">
 </head>
 <body>
   <header class="hs-topbar">
@@ -21,6 +21,11 @@
   <main class="hs-shell">
     <aside class="hs-sidebar">
       <div class="hs-panel-head"><span>ADD MODULE</span><h2>Building blocks.</h2><p>Add a module, then use EDIT CONTENT to open its fields in the right-hand Inspector.</p></div>
+      <div class="hs-mode-tools">
+        <label><input id="hsAutosave" type="checkbox" disabled> Autosave draft</label>
+        <label><input id="hsPick" type="checkbox"> Select in preview</label>
+        <small>Autosave writes to the server after 4 seconds. Nothing publishes automatically.</small>
+      </div>
       <section class="hs-library-tools" aria-labelledby="moduleLibraryToolsTitle">
         <h3 id="moduleLibraryToolsTitle" class="hs-visually-hidden">Find a homepage module</h3>
         <label class="hs-library-search" for="moduleSearch"><span>FIND A MODULE</span><input id="moduleSearch" type="search" placeholder="Search modules or outcomes" autocomplete="off" aria-controls="blockLibrary" aria-describedby="moduleLibraryStatus"></label>
@@ -53,6 +58,6 @@
   <aside id="homepageNavigator" class="hs-navigator" hidden aria-label="Homepage layers"><header><div><span>LAYERS</span><strong>Homepage navigator</strong></div><button id="closeHomepageNavigator" type="button" aria-label="Close navigator">&times;</button></header><div id="homepageNavigatorList"></div><p>Click a layer to select it and move the live preview to that section.</p></aside>
   <dialog id="homepageRevisionDialog" class="hs-dialog"><header><div><span>RECOVERY</span><strong>Homepage revisions</strong></div><button id="closeHomepageRevisions" type="button" aria-label="Close revision history">&times;</button></header><p>Publishing creates a protected snapshot. Restoring loads that snapshot into the draft so it can be reviewed before publishing.</p><div id="homepageRevisionList" class="hs-revision-list"></div></dialog>
   <div id="toast" class="hs-toast" role="status"></div>
-  <script src="/homepage-studio.js?draft=6&menus=1&v=20261218-library-discovery&flow=20261216&clipboard=1" defer></script>
+  <script src="/homepage-studio.js?draft=6&menus=1&v=20261218-library-discovery&flow=20261216&clipboard=2" defer></script>
 </body>
 </html>

@@ -26,3 +26,8 @@
 #homeClipboard button:disabled{opacity:.5}
 #homeClipboard button:enabled:is(:hover,:focus-visible),#homeInsertTarget:focus-visible{color:#ceff43;border-color:currentColor}
 #homeClipboard small{color:#acb4a9;font-size:11px;line-height:1.5}
+
+.hs-mode-tools{display:grid;gap:8px;padding:12px 0;border-block:1px solid #394136;margin-top:14px}
+.hs-mode-tools label{display:flex;align-items:center;gap:7px;font-size:12px;cursor:pointer}
+.hs-mode-tools input{accent-color:#cbff42;width:16px;height:16px;margin:0;flex-shrink:0}
+.hs-mode-tools small{font-size:11px;color:#acb4a9;line-height:1.5}

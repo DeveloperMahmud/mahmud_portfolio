@@ -98,7 +98,7 @@ All models below use the PostgreSQL datasource in [schema.prisma](../prisma/sche
 | Classification and embedding | `TaxonomyTerm`, `PageTaxonomyAssignment`, `TrustedEmbedSource` | Terms, page assignments and allowed embed sources |
 | Creative Lab | `CreativeTool` | Tool catalog and publication state |
 | Media | `Media` | Asset metadata, provider, size and references |
-| Leads | `Inquiry`, `InquiryActivity` | Form submissions, routing tags and follow-up activity |
+| Leads | `Inquiry`, `InquiryActivity`, `BusinessDocument` | Form submissions, routing tags, follow-up activity and admin-only quotes, proposals and invoices in [operations](../src/routes/operations.ts) |
 | Sharing and reviews | `PreviewToken`, `ProjectReview`, `ReviewWorkspace`, `ReviewVersion`, `ReviewAccessToken`, `ReviewComment`, `ReviewDecision` | Preview access, legacy reviews and versioned review workflows |
 | Search | `SeoSettings`, `EntityProfile`, `RedirectRule`, `SeoAuditIssue`, `IndexNowSubmission` | SEO policy, entity data, redirects, audit and submissions |
 | Traffic | `AnalyticsEvent`, `AnalyticsDaily` | Event history and daily aggregates |

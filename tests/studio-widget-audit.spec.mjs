@@ -1000,3 +1000,31 @@ test('Homepage Studio copies groups with detached child IDs and saves the draft 
   expect(copy.children[0].id).not.toBe(first.children[0].id);
   expect(copy.children[0].data).toEqual(first.children[0].data);
 });
+
+for(const device of ['desktop','mobile'])test('preview selection and opt-in server autosave '+device,async({page},info)=>{
+  const data=homepageStudioBootstrap(),writes=[];
+  await page.setViewportSize(sizes[device]);
+  await page.route('**/api/**',route=>{
+    if(route.request().method()==='PATCH'){
+      writes.push(route.request().url());
+      data.state.draft=route.request().postDataJSON().layout;
+    }
+    return route.fulfill({json:data});
+  });
+  await page.goto('/homepage-studio.html');
+  await expect(page.locator('#hsAutosave')).not.toBeChecked();
+  await page.locator('#homeInsertTarget').selectOption('root');
+  await page.locator('#blockLibrary [data-add=FAQ]').click();
+  const id=await page.locator('#structureTree .is-selected').getAttribute('data-block');
+  await page.locator('#blockLibrary [data-add=ANNOUNCEMENT]').click();
+  await page.locator('#hsPick').check();
+  const node=page.frameLocator('#homepagePreview').locator('[data-home-studio-block="'+id+'"]');
+  await node.click({position:{x:15,y:15}});
+  await expect(page.locator('#structureTree .is-selected')).toHaveAttribute('data-block',id);
+  expect(writes).toHaveLength(0);
+  await page.locator('#hsAutosave').check();
+  await page.screenshot({path:info.outputPath('modes.png')});
+  await expect(page.locator('#saveState')).toHaveText('DRAFT SAVED');
+  expect(writes).toHaveLength(1);
+  expect(data.state.draft.blocks).toHaveLength(3);
+});

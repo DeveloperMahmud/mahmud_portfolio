@@ -81,13 +81,14 @@ async function sendDigest(failed:boolean){
     return 'disabled';
   }
   const incidents=await db.errorIncident.count({where:{resolved:false,createdAt:{gte:new Date(Date.now()-86400000)}}}).catch(()=>null);
-  if(!failed&&incidents===0){
+  const due=process.env.LEAD_REMINDERS_ENABLED==='true'?await db.inquiry.count({where:{anonymizedAt:null,followUpAt:{lte:new Date()},status:{notIn:['WON','LOST','CLOSED','SPAM']}}}).catch(()=>0):0;
+  if(!failed&&incidents===0&&!due){
     await recordCareCheck('Incident digest','HEALTHY','No unresolved incidents in the last 24 hours; no email was needed.');
     return 'quiet';
   }
   const response=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(6000),
     headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'portfolio-care-'+new Date().toISOString().slice(0,10)+(failed?'-backup':'')},
-    body:JSON.stringify({from,to:[to],subject:'Portfolio CMS needs attention',text:'Daily backup failure: '+failed+'. Unresolved incidents in 24 hours: '+(incidents??'unavailable')+'. Check System Health & Recovery.'})});
+    body:JSON.stringify({from,to:[to],subject:'Portfolio CMS needs attention',text:'Daily backup failure: '+failed+'. Unresolved incidents in 24 hours: '+(incidents??'unavailable')+'. Check System Health & Recovery.'+(due?' Lead follow-ups due: '+due+'. Open Lead Center.':'')})});
   if(!response.ok){
     await recordCareCheck('Incident digest','DEGRADED',`Provider rejected the digest (${response.status}).`);
     throw new Error('Incident digest delivery failed');

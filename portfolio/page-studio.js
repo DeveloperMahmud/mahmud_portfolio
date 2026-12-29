@@ -137,6 +137,20 @@ function editingShortcut(event){
 function enableCanvasEditing(doc){
   if(!doc||doc.documentElement.hasAttribute('data-quick-edit'))return;
   doc.documentElement.dataset.quickEdit='true';
+  doc.addEventListener('pointerover',event=>{
+    const el=event.target.closest('h1,h2,h3,h4,h5,h6,p,blockquote,figcaption,.ps-kicker');
+    if(!el||!selectedId||el.closest('[data-block-id]')?.dataset.blockId!==selectedId||el.closest('a,button,form')||el.querySelector(':not(br)')||!canEditContent())return;
+    const block=findBlock(selectedId);
+    if(!block||block.globalBlockId||block.style?.locked||el.isContentEditable||el.hasAttribute('title'))return;
+    const fields=[...$('#inspectorForm').querySelectorAll('input[data-block-data],textarea[data-block-data]')];
+    if(fields.filter(input=>quickText(input,el)).length!==1)return;
+    const cursor=el.style.cursor;
+    el.title='Click to edit text · Escape to cancel';el.style.cursor='text';
+    el.addEventListener('pointerleave',()=>{el.removeAttribute('title');el.style.cursor=cursor},{once:true});
+  });
+  function quickText(input,el){
+    return ['heading','title','text','description','eyebrow','quote','caption','subtitle','body','intro','summary','label','subheading'].includes(input.dataset.blockData)&&input.value&&input.value.trim()===el.innerText.trim();
+  }
   doc.addEventListener('keydown',editingShortcut);
   doc.addEventListener('click',event=>{
     if(!current||!canEditContent())return;
@@ -146,7 +160,7 @@ function enableCanvasEditing(doc){
     const block=findBlock(selectedId);
     if(!block||block.globalBlockId||block.style?.locked)return;
     const fields=Array.from($('#inspectorForm').querySelectorAll('input[data-block-data],textarea[data-block-data]'));
-    const matches=fields.filter(input=>['heading','title','text','description','eyebrow','quote','caption','subtitle','body','intro'].includes(input.dataset.blockData)&&input.value&&input.value.trim()===el.innerText.trim());
+    const matches=fields.filter(input=>quickText(input,el));
     if(matches.length!==1)return;
     const field=matches[0];
     event.preventDefault();event.stopImmediatePropagation();

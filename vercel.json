@@ -4,7 +4,7 @@
   "installCommand": "npm ci",
   "outputDirectory": "public",
   "images": {
-    "sizes": [640, 1080, 1600],
+    "sizes": [320, 640, 1080, 1600],
     "qualities": [80],
     "formats": ["image/avif", "image/webp"],
     "remotePatterns": [

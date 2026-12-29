@@ -38,6 +38,8 @@
       metric('Database',database.online?num(database.responseMs)+' ms':'Unavailable','Single connection check'),
       metric('Media library',bytes(media.bytes),num(media.assets)+' assets · '+media.provider),
       metric('Transfer · 7d',w.current.transferSamples?bytes(w.current.transferBytes):'—',num(w.current.transferSamples)+ (w.current.transferSamples===1?' browser sample':' browser samples')));
+    const strip=find('.sm-strip');
+    for(const v of report.vitals||[])strip.append(metric(v.name+' · 7d p75',v.count?String(v.p75)+(v.name==='CLS'?'':' ms'):'—',v.count?num(v.count)+' browser samples':'Waiting for visits'));
     const recent=find('[data-recent]');
     recent.replaceChildren(...(a.recentPaths||[]).map(item=>node('p',item.path+' · '+num(item.events)+' events · '+new Date(item.lastSeenAt).toLocaleTimeString())));
     if(!recent.children.length)recent.append(node('p','No recent page activity recorded.'));

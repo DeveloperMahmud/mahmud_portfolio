@@ -32,6 +32,26 @@ try{
   await request('auth/login',{email,password});
 
   const admin=cookie,api='admin/review-workspaces',pub='public/reviews';
+  const lead=await db.inquiry.create({data:{name:'Test',email:'client@example.test',message:'Test'}});
+  const business='admin/operations/business/'+lead.id;
+  const quote={kind:'QUOTE',status:'DRAFT',number:'TEST-1',details:{
+    client:'Test',issuer:'Example',title:'Test brief',currency:'BDT',issued:'2026-12-28',due:null,
+    lines:[{label:'Design',qty:3,cents:1999}],scope:'',terms:''
+  }};
+  await request(business,{...quote,status:'PAID'},400);
+  const saved=await request(business,quote);
+  assert.equal(saved.totalCents,5997);
+  await request(business,quote,409);
+  const revision={...quote,status:'ACCEPTED',expectedUpdatedAt:saved.document.updatedAt};
+  await request(business+'/'+saved.document.id,revision);
+  await request(business+'/'+saved.document.id,{...revision,expectedUpdatedAt:'2000-01-01T00:00:00.000Z'},409);
+  const invoice=await request(business,{...quote,kind:'INVOICE',status:'PAID',number:'TEST-2'});
+  assert.equal(invoice.document.status,'PAID');
+  assert.equal((await request(business,undefined,200,'GET')).documents.length,2);
+  await request('admin/operations/inquiries/'+lead.id+'/anonymize',{confirmation:'ANONYMIZE INQUIRY'},409);
+  await request('admin/operations/inquiries/'+lead.id+'/anonymize',{confirmation:'ANONYMIZE INQUIRY',includeDocuments:true});
+  assert.equal(await db.businessDocument.count({where:{inquiryId:lead.id}}),0);
+  await request(business,quote,409);
   const {workspace}=await request(api,{title:'Review rehearsal'},201);
   const path=api+'/'+workspace.id;
   const config={phase:'CLIENT_REVIEW',progress:70,expectedUpdatedAt:workspace.updatedAt};

@@ -59,6 +59,7 @@ export function backupManifestErrors(body:any){
     if(counts[section]!==rows.length)errors.push(`Manifest count mismatch for ${section}.`);
   }
   const privateData=manifest.includesPrivateData===true;
+  if(!privateData&&Object.hasOwn(data,'businessDocuments'))errors.push('Business documents must be private.');
   if(privateData&&!Array.isArray(data.inquiries))errors.push('Private-data backup is missing inquiries.');
   if(!privateData&&Object.prototype.hasOwnProperty.call(data,'inquiries'))errors.push('Private inquiries are present but not declared.');
   if(manifest.mediaManifestIncluded!==true||manifest.mediaFilesIncluded!==false||!Array.isArray(body.mediaManifest))errors.push('Media manifest declaration is invalid.');

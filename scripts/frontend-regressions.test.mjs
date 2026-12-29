@@ -18,8 +18,9 @@ test('homepage adds honest trust and CMS-backed journal modules',async()=>{
   ]);
   assert.match(html,/id="trust"/);
   assert.match(html,/id="journal-preview"/);
-  assert.match(app,/api\/public\/content/);
-  assert.match(app,/item\.status==='PUBLISHED'/);
+  assert.doesNotMatch(app,/loadHomepageJournal/);
+  assert.match(carousel,/api\/public\/content/);
+  assert.match(carousel,/item\.status==='PUBLISHED'/);
   assert.match(styles,/\.trust-grid/);
   assert.match(styles,/\.journal-preview-grid/);
   assert.match(html,/homepage-journal-carousel\.js/);
@@ -93,7 +94,7 @@ test('public motion respects data-saving visitors and admin previews stay live',
   assert.match(adminMotion,/runtime\.refresh\(config,card\)/);
   assert.match(adminMotion,/motion-icons\.js\?v=20261126-live-preview-1/);
   assert.match(adminSeo,/admin-motion\.js\?v=20261126-live-preview-1/);
-  assert.match(adminHtml,/admin-seo\.js\?v=4/);
+  assert.match(adminHtml,/admin-seo\.js\?v=5/);
 });
 
 test('admin background remains branded without running the public particle render loop',async()=>{

@@ -1,5 +1,12 @@
 # Portfolio release history
 
+## Performance, Studio and client documents · improvement plan 7–9
+
+- Responsive public Blob variants for cards, selected covers, slider and CMS thumbnails. Load preview-only CSS on demand and collect LCP, CLS and INP samples when analytics is enabled.
+- Homepage Studio preview selection and optional four-second server draft autosave. Page Studio marks eligible text for in-place editing.
+- Lead Center admin documents with line items, PDF printing, invoice conversion and manual payment status. Additive migration 0035. Private exports include documents. Anonymizing a lead erases linked documents. Calendar reminders plus optional count-only daily alerts.
+
+
 ## Phase 8 · Studio editing
 
 - Homepage Studio can copy a module with its children into another destination in the same tab. Each copy has independent IDs. Fixed overlapping library filters at desktop widths.
