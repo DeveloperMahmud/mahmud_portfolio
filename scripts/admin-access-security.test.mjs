@@ -18,7 +18,7 @@ test('admin access security has durable lock, MFA, recovery and revocable sessio
 
 test('CMS exposes accessible login verification and Account security controls',async()=>{
   const [html,login,center,style]=await Promise.all([read('portfolio/admin.html'),read('portfolio/admin-auth.js'),read('portfolio/admin-security-center.js'),read('portfolio/admin-security-center.css')]);
-  assert.match(html,/admin-security-center\.js\?v=20261228-1/);
+  assert.match(html,/admin-security-center\.js\?v=phase11/);
   assert.match(login,/autocomplete="one-time-code"/);
   assert.match(center,/SET UP 2FA/);
   assert.match(center,/REVOKE OTHERS/);

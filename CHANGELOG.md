@@ -1,5 +1,10 @@
 # Portfolio release history
 
+## Improvement plan 11 · Account security and maintenance
+
+- Account shows personal sign-in and lockout events, including warnings over a rolling 24 hours. No new database columns.
+- Weekly Quality runs include dependency checks and disposable PostgreSQL recovery. Dependabot proposes npm and workflow updates via PR.
+
 ## Improvement plan 10 · AI and automation
 
 - Generate a project description from a selected field. SEO drafts now target the SEO description instead of overwriting their source. Stale suggestions cannot overwrite edits to the destination.

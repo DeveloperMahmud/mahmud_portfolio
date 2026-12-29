@@ -30,10 +30,16 @@ try{
   async function request(path,body,status=200,method='POST'){
     const res=await fetch(base+'/api/'+path,{method,headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual'});
     assert.equal(res.status,status,path+' returned '+res.status);
-    if(path==='auth/login')cookie=res.headers.get('set-cookie').split(';')[0];
+    if(path==='auth/login'&&res.ok)cookie=res.headers.get('set-cookie').split(';')[0];
     return res.json();
   }
+  await request('auth/login',{email,password:randomBytes(24).toString('hex')},401);
   await request('auth/login',{email,password});
+  await db.activityLog.create({data:{entity:'ACCOUNT_ACCESS',entityId:'other-account',action:'LOGIN_FAILED'}});
+  const {activity}=await request('auth/security',undefined,200,'GET');
+  assert.deepEqual(activity.counts,{LOGIN_FAILED:1,LOGIN_NEW_DEVICE:1});
+  assert.equal(activity.recent.length,2);
+  assert.ok(activity.recent.every(event=>Object.keys(event).sort().join(',')==='action,createdAt'));
   await request('admin/maintenance/control-center',{flags:{backupExport:true}},200,'PATCH');
   const backupCall=(name,body,status)=>request('admin/operations/backups/'+name,body,status);
   const staging=await mkdtemp(join(tmpdir(),'portfolio-rehearsal-'));
