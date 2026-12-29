@@ -3,6 +3,11 @@
   color:var(--text,#edf1e8);line-height:1
 }
 #brandList .sample-brand-mark{flex-direction:column;gap:5px}
+#brandList .project-item .sample-brand-mark > small {
+  display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;width:54px;padding:3px 2px;white-space:nowrap;
+  font-size:11px!important;line-height:1.25;letter-spacing:.04em;
+}
 .sample-brand-mark small,#brandList .sample-brand-mark small{
   font:700 10px/1.25 'DM Sans',sans-serif;letter-spacing:.09em;color:var(--lime,#c7ff3d);
   border:1px solid currentColor;border-radius:12px;padding:3px 7px;margin:0

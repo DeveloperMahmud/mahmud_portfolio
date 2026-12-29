@@ -22,7 +22,7 @@ async function dashboard(page,role='ADMIN'){
     if(path.endsWith('/me'))data={user:{id:'fixture',role,email:'test@example.invalid'}};
     if(path.endsWith('/projects'))data={projects:['Brand identity','Design system','Product visuals'].map((title,i)=>({id:String(i),title,updatedAt:now,status:i?'PUBLISHED':'DRAFT'}))};
     if(path.endsWith('/content'))data={content:[{type:'BLOG',publishedAt:now,status:'PUBLISHED'}]};
-    if(path.endsWith('/brands'))data={brands:[{id:'sample',name:'Example brand',active:true,sortOrder:1}]};
+    if(path.endsWith('/brands'))data={brands:[{id:'sample',name:'Example brand',active:true,sortOrder:1,logoAsset:'/uploads/portfolio/1790966134276-drop.png'}]};
     if(path.endsWith('/activity'))data={activity:[{action:'EDIT',label:'Example edit',createdAt:now}]};
     const capacity={publicApi:{count:40,limit:500,windowMinutes:15,p50Ms:25,p95Ms:182,serverErrors:1},media:{records:12,images:10,bytes:1048576,quotaBytes:4194304,quotaPercent:25,providers:[{name:'Local',records:12}]},galleries:{projects:1,content:0,imageReferences:3,uniqueReferences:2,entries:[{title:'Example gallery',kind:'Project',count:3}]},delivery:{mode:'Local application storage',note:'No external storage configured.'},runtime:{label:'Application process',rssBytes:104857600,heapUsedBytes:52428800,uptimeSeconds:120,dashboardQueryMs:24,note:'Host CPU and CDN cache hits unavailable.'}};
     if(path.endsWith('/dashboard'))data={database:true,inquiries:12,previousInquiries:8,newInquiries:2,leads:[{status:'NEW',createdAt:now}],admin:role==='ADMIN'?{capacity,email:true,storage:'Local storage',whatsapp:false,backup:{completedAt:now},metrics:{projects:{trackedPublications30d:1}},diagnostics,checks}:null};
@@ -432,6 +432,12 @@ for(const width of [390,1440])test('settings panels and shortcuts '+width,async(
   await open('[data-tab="brands"]');
   await expect(page.locator('.sample-gallery img')).toHaveCount(7);
   await capture('.sample-brands','brands');
+  const badge=page.locator('#brandList .sample-brand-mark small').first();
+  await expect(badge).toHaveText('DEMO');
+  await expect(badge).toHaveCSS('white-space','nowrap');
+  await expect(badge).toHaveCSS('width','54px');
+  expect(await badge.evaluate(el=>el.scrollWidth<=el.clientWidth && el.offsetHeight<28)).toBe(true);
+  await capture('#brandList .project-item','badge');
   await page.route('**/maintenance/activity',r=>r.fulfill({json:{activity:Array.from({length:50},(_,i)=>({action:'PROJECT_EDIT',label:'Entry '+i,createdAt:new Date().toISOString()}))}}));
   await open('[data-tab="maintenance"]');
   const tab=page.locator('[data-maintenance-tab="activity"]');
