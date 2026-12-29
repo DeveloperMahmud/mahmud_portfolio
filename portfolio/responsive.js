@@ -6,7 +6,7 @@
     if (!document.querySelector('link[data-public-capsule-nav]')) {
       const navStyle = document.createElement('link');
       navStyle.rel = 'stylesheet';
-      navStyle.href = '/public-capsule-nav.css?v=20261217-hover';
+      navStyle.href = '/public-capsule-nav.css?v=20261229-layout';
       navStyle.dataset.publicCapsuleNav = 'true';
       document.head.appendChild(navStyle);
     }

@@ -22,6 +22,12 @@ try{
   server=app.listen(0,'127.0.0.1');
   await once(server,'listening');
   const base='http://127.0.0.1:'+server.address().port;
+  for(const [alias,archive] of [['/work','/work.html'],['/journal','/blog.html']]){
+    const query='?category=Brand%20Identity&sort=latest';
+    const response=await fetch(base+alias+query,{redirect:'manual'});
+    assert.equal(response.status,301);
+    assert.equal(response.headers.get('location'),archive+query);
+  }
   let cookie='';
   async function request(path,body,status=200,method='POST'){
     const res=await fetch(base+'/api/'+path,{method,headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'manual'});

@@ -119,6 +119,7 @@ for(const width of [1800,1440,1280,640,390,320])test(`maintenance status words f
   await openSettings(page,width);
   const storage=page.locator('#systemStatus > div').nth(1);
   await expect(storage.locator('strong')).toHaveText('CONFIGURED');
+  await expect(storage.locator('strong')).toBeVisible();
   await page.evaluate(()=>document.fonts.ready);
   const fit=await storage.evaluate(tile=>{
     const range=document.createRange();

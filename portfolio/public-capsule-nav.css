@@ -19,10 +19,10 @@ body.nav-always-visible .mobile-menu{position:fixed;z-index:990;inset:0;display:
 body.nav-always-visible .mobile-menu-inner{width:min(420px,100%);height:100%;display:flex;flex-direction:column;padding:24px;border:1px solid rgba(198,255,76,.22);border-radius:28px;background:linear-gradient(150deg,rgba(198,255,76,.06),transparent 36%),#090c0a;box-shadow:0 28px 90px rgba(0,0,0,.56);transform:translateX(24px);transition:transform .3s ease}body.nav-always-visible .mobile-menu.open .mobile-menu-inner{transform:none}
 body.nav-always-visible .mobile-menu-label{color:#7c827d;font:600 9px/1.2 "Space Grotesk",sans-serif;letter-spacing:.18em}body.nav-always-visible .mobile-menu nav{display:grid;margin-top:22px}body.nav-always-visible .mobile-menu nav a{display:flex;align-items:center;justify-content:space-between;padding:16px 2px;border-bottom:1px solid rgba(255,255,255,.1);color:#f4f5f2;font:600 clamp(22px,7vw,32px)/1 "Space Grotesk",sans-serif;letter-spacing:-.03em;text-decoration:none}body.nav-always-visible .mobile-menu nav a:not(.nav-cv)::after{content:'↗';color:var(--nav-lime);font-size:15px}body.nav-always-visible .mobile-menu nav a:hover,body.nav-always-visible .mobile-menu nav a:focus-visible{color:var(--nav-lime);padding-left:8px}
 body.nav-always-visible .mobile-menu-foot{display:grid;gap:4px;margin-top:auto;padding-top:24px;color:#f4f5f2;font:700 11px "Space Grotesk",sans-serif;letter-spacing:.13em}body.nav-always-visible .mobile-menu-foot small{color:#737a74;font-size:8px}body.menu-open{overflow:hidden}
-@media(max-width:800px){body.nav-always-visible .header{top:10px;right:10px;left:10px;min-height:62px;padding-left:14px}body.nav-always-visible .desktop-nav{display:none!important}body.nav-always-visible .menu-toggle{display:block}body.nav-always-visible .header .brand-text small{display:none}body.nav-always-visible main{padding-top:0}body.nav-always-visible main:not(#top){padding-top:96px}}
+@media(max-width:1024px){body.nav-always-visible .header{top:10px;right:10px;left:10px;min-height:62px;padding-left:14px}body.nav-always-visible .desktop-nav{display:none!important}body.nav-always-visible .menu-toggle{display:block}body.nav-always-visible .header .brand-text small{display:none}body.nav-always-visible main{padding-top:0}body.nav-always-visible main:not(#top){padding-top:96px}}
 @media(max-width:420px){body.nav-always-visible .header .brand-text strong{font-size:10px;letter-spacing:.13em}body.nav-always-visible .header .brand-mark{width:42px;height:42px}body.nav-always-visible .menu-toggle{width:46px;height:46px;flex-basis:46px}}
-@media(max-width:800px){body.nav-always-visible .mobile-menu-inner{width:100%;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px;transform:none}body.nav-always-visible .mobile-menu nav{min-width:0;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:0;align-content:start;overflow-y:auto}body.nav-always-visible .mobile-menu nav a{min-width:0;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;min-height:42px;padding:9px 2px;font-size:clamp(22px,7vw,32px);overflow-wrap:anywhere}body.nav-always-visible .mobile-menu-footer{display:flex;flex-wrap:wrap;gap:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}body.nav-always-visible .mobile-menu-footer a{max-width:100%;overflow-wrap:anywhere}}
-@media(max-height:600px) and (orientation:landscape) and (max-width:800px){body.nav-always-visible .mobile-menu-inner{gap:8px;padding:14px;border-radius:24px}body.nav-always-visible .mobile-menu-label{padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1)}body.nav-always-visible .mobile-menu nav{margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}body.nav-always-visible .mobile-menu nav a{min-height:38px;padding:6px 2px;font-size:clamp(20px,5.5vw,28px)}body.nav-always-visible .mobile-menu-footer{display:none}}
+@media(max-width:1024px){body.nav-always-visible .mobile-menu-inner{width:100%;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;padding:16px;transform:none}body.nav-always-visible .mobile-menu nav{min-width:0;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px;row-gap:0;align-content:start;overflow-y:auto}body.nav-always-visible .mobile-menu nav a{min-width:0;display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;min-height:42px;padding:9px 2px;font-size:clamp(22px,7vw,32px);overflow-wrap:anywhere}body.nav-always-visible .mobile-menu-footer{display:flex;flex-wrap:wrap;gap:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}body.nav-always-visible .mobile-menu-footer a{max-width:100%;overflow-wrap:anywhere}}
+@media(max-height:600px) and (orientation:landscape) and (max-width:1024px){body.nav-always-visible .mobile-menu-inner{gap:8px;padding:14px;border-radius:24px}body.nav-always-visible .mobile-menu-label{padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1)}body.nav-always-visible .mobile-menu nav{margin-top:0;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:20px}body.nav-always-visible .mobile-menu nav a{min-height:38px;padding:6px 2px;font-size:clamp(20px,5.5vw,28px)}body.nav-always-visible .mobile-menu-footer{display:none}}
 
 /* Match Ask MH. CMS size scales the glyph inside the fixed circle. */
 .whatsapp-widget{position:fixed;z-index:1200;bottom:22px;display:inline-flex;align-items:center;gap:8px;box-sizing:border-box;min-width:44px;min-height:44px;justify-content:center;max-width:calc(100vw - 32px);padding:7px 14px 7px 8px;border:1px solid color-mix(in srgb,var(--whatsapp-color) 55%,transparent);border-radius:999px;background:rgba(9,12,10,.92);color:#eff5e8;text-decoration:none;box-shadow:0 12px 32px rgba(0,0,0,.32);font:700 9px/1 "DM Sans",sans-serif;letter-spacing:.1em;transition:transform .2s ease,box-shadow .2s ease}
@@ -63,7 +63,7 @@ body.feature-motion-off .nav-cv::after {
 }
 
 /* Reserve the header and let only the link list scroll. */
-@media(max-width:800px) {
+@media(max-width:1024px) {
   body.nav-always-visible .mobile-menu {
     box-sizing:border-box; height:100vh; height:100dvh;
     padding:calc(86px + env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
@@ -73,7 +73,7 @@ body.feature-motion-off .nav-cv::after {
   body.nav-always-visible .mobile-menu nav { overscroll-behavior:contain; scroll-padding-block:6px; scrollbar-width:thin }
   body:has(.mobile-menu.open) :is(.ai-assistant-launcher,.whatsapp-widget) { visibility:hidden; pointer-events:none }
 }
-@media(max-width:800px) and (max-height:650px) {
+@media(max-width:1024px) and (max-height:650px) {
   body.nav-always-visible .mobile-menu-inner { grid-template-rows:minmax(0,1fr); padding:10px 14px }
   body.nav-always-visible .mobile-menu :is(.mobile-menu-label,.mobile-menu-footer,.mobile-menu-foot) { display:none }
   body.nav-always-visible .mobile-menu nav { margin:0; grid-row:1 }
@@ -126,3 +126,66 @@ body .desktop-nav button.services-expand{
 .ai-assistant-panel .ai-share-consent {display:flex;gap:8px;align-items:flex-start;font:12px/1.4 "DM Sans",sans-serif;padding:6px 18px 16px;color:#b9c4bb}
 .ai-share-consent input {accent-color:var(--lime);width:16px;height:16px;flex:none;margin:1px 0}
 .ai-assistant-handoff {flex-wrap:wrap}
+
+/* Shared portfolio navigation and reading rhythm */
+@media (min-width:601px) and (max-width:1024px) {
+  body.nav-always-visible .mobile-menu nav a {font-size:clamp(20px,3vw,28px);min-height:48px}
+  body.nav-always-visible .mobile-menu nav {column-gap:clamp(18px,4vw,42px)}
+}
+body.nav-always-visible .mobile-menu nav a:focus-visible {
+  outline:2px solid var(--lime);outline-offset:-2px;border-radius:8px
+}
+body.nav-always-visible :is(.archive-card,.blog-card,.journal-preview-card,.hero-prints a):focus-visible {
+  outline:3px solid var(--lime);outline-offset:-3px
+}
+body.nav-always-visible :is(.services-main,.archive-page,.blog-page,.project-detail-page,.hero-copy) :is(h2,h3) {
+  text-wrap:balance;overflow-wrap:anywhere
+}
+body.nav-always-visible :is(.hero-bottom,.services-hero,.archive-hero,.blog-hero,.blog-card-copy) p {
+  text-wrap:pretty;line-height:1.55
+}
+.hero.hero-cinematic-preview .hero-audience-links a {
+  display:inline-flex;align-items:center;min-height:40px;color:var(--text,#f3f5f2);font-size:14px
+}
+.hero.hero-cinematic-preview .hero-audience-links a:is(:hover,:focus-visible) {
+  color:var(--lime);text-decoration:underline;text-underline-offset:5px
+}
+@media(max-width:600px) {
+  .hero.hero-cinematic-preview .hero-audience-links{flex-wrap:wrap;gap:0 16px}
+  .hero.hero-cinematic-preview .hero-audience-links a{min-height:44px;font-size:13px}
+  body.nav-always-visible .hero.hero-cinematic-preview .hero-prints{margin-block:34px 42px}
+}
+@media(min-width:801px) and (max-width:950px) and (max-height:700px){
+  body.nav-always-visible .hero.hero-cinematic-preview .hero-prints{position:absolute;right:5%;bottom:12%;margin:0}
+  body.nav-always-visible .hero.hero-cinematic-preview .hero-prints a{width:17vw;min-width:0}
+  body.nav-always-visible .hero.hero-cinematic-preview .hero-copy .hero-bottom{max-width:52vw}
+}
+body.nav-always-visible .archive-card:is(:hover,:focus-visible)>span {
+  color:#0b1009;background:var(--lime);border-color:var(--lime)
+}
+@media(prefers-reduced-motion:no-preference){
+  @view-transition { navigation:auto }
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:160ms}
+  html[data-motion="off"]::view-transition-group(*){animation:none}
+  html[data-motion="off"]::view-transition-old(root){display:none}
+  html[data-motion="off"]::view-transition-new(root){animation:none}
+  html:not([data-motion="off"]) .archive-card>span{transition:color .2s,background-color .2s,translate .2s}
+  html:not([data-motion="off"]) .archive-card:is(:hover,:focus-visible)>span{translate:-4px 0}
+  html:not([data-motion="off"]) .mobile-menu.open nav a{animation:menu-arrival .19s ease-out}
+  @keyframes menu-arrival{from{opacity:.35;translate:0 6px}}
+}
+@media(min-width:801px) and (max-width:1024px){
+  body.nav-always-visible .mobile-menu nav{counter-reset:mobile-nav}
+  body.nav-always-visible .mobile-menu nav>a{counter-increment:mobile-nav}
+  body.nav-always-visible .mobile-menu nav>a::before{
+    content:counter(mobile-nav,decimal-leading-zero);font:700 11px/1 "DM Sans",sans-serif;color:#a5aca2
+  }
+  body.nav-always-visible .mobile-menu-label,body.nav-always-visible .mobile-menu-footer{justify-content:space-between}
+}
+@media(min-width:801px) and (max-width:950px) and (max-height:700px){
+  body.nav-always-visible .hero.hero-cinematic-preview .hero-copy .hero-typewriter{font-size:4.5vw;min-height:1.15em}
+}
+/* Named CMS links have a wrapper and a separate submenu button, no number column. */
+body.nav-always-visible .mobile-menu nav .ms-entry>a.ms-link{
+  display:flex;align-items:center;justify-content:space-between;min-width:0;overflow-wrap:anywhere
+}

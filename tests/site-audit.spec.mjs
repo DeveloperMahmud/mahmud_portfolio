@@ -81,7 +81,7 @@ test('named menus resolve header, nested links, visibility and footer',async({pa
     return route.continue();
   });
   await page.goto('/');
-  const mobile=info.project.name==='390';
+  const mobile=page.viewportSize().width<=1024;
   await page.locator('.desktop-nav[data-managed]').waitFor({state:'attached'});
   if(mobile)await page.locator('.menu-toggle').click();
   const nav=page.locator(mobile?'.mobile-menu nav':'.desktop-nav');
@@ -366,6 +366,8 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
   }else{
     await page.locator('.menu-toggle').click();
     await expect(page.locator('.mobile-menu a[href="/services"]')).toBeVisible();
+    const link = page.locator('.mobile-menu nav a[href="/services"]').first();
+    expect(await link.evaluate(el=>el.scrollWidth<=el.clientWidth && el.offsetHeight<80)).toBeTruthy();
     await page.screenshot({path:'test-results/services-menu-'+info.project.name+'.png'});
     await page.locator('.menu-toggle').click();
   }

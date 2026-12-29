@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## Improvement plan 12 · Public layout and navigation
+
+- Use a two-column tablet menu through 1024px, keep named submenus readable and improve focus visibility and hero spacing.
+- Balance headings and archive interactions. Short cross-page fades respect reduced motion.
+- Redirect /work and /journal to the existing archives while keeping query parameters. The individual project and article URLs stay unchanged.
+
 ## Improvement plan 11 · Account security and maintenance
 
 - Account shows personal sign-in and lockout events, including warnings over a rolling 24 hours. No new database columns.

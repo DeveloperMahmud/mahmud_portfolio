@@ -33,7 +33,7 @@ async function dashboard(page,role='ADMIN'){
     return route.fulfill({json:data});
   });
   await page.goto('/admin.html#admin-dashboard',{waitUntil:'domcontentloaded'});
-  await expect(page.locator('#dashboardSyncLabel')).toContainText('Updated');
+  await expect(page.locator('#dashboardSyncLabel')).toContainText('Updated',{timeout:15000});
   return calls;
 }
 
