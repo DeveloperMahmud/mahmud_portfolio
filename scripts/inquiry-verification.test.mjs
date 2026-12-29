@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import express from 'express';
+import {once} from 'node:events';
+
+test('inquiry verification protects storage, keeps secrets private and handles downtime',async t=>{
+  process.env.DATABASE_URL='postgresql://test:test@127.0.0.1:1/no_database';
+  process.env.NODE_ENV='test';
+  delete process.env.TURNSTILE_SITE_KEY;
+  delete process.env.TURNSTILE_SECRET_KEY;
+  const {db}=await import('../dist/src/lib/db.js');
+  const {default:router}=await import('../dist/src/routes/public.js');
+  const stored=[];
+  db.siteSettings.findFirst=async()=>({featureFlags:{emailNotifications:false}});
+  db.inquiry.create=async({data})=>{stored.push(data);return {...data,id:'fixture'}};
+  db.activityLog.create=async()=>({});
+  const server=express().use(express.json(),router).listen(0,'127.0.0.1');
+  t.after(()=>server.close());
+  await once(server,'listening');
+  const url='http://127.0.0.1:'+server.address().port;
+  const request=globalThis.fetch;
+  let result={success:true,action:'other'};
+  t.mock.method(globalThis,'fetch',async(endpoint,options)=>{
+    assert.equal(endpoint,'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+    assert.equal(options.body.get('secret'),'private-fixture');
+    assert.equal(options.body.get('response'),'form-token');
+    if(!result)throw Error('offline');
+    return Response.json(result);
+  });
+  const config=()=>request(url+'/inquiry-verification');
+  const submit=turnstileToken=>request(url+'/inquiries',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Tester',email:'fixture@example.test',message:'Example request',turnstileToken})});
+  assert.deepEqual(await (await config()).json(),{siteKey:null});
+  assert.equal((await submit()).status,201);
+  process.env.TURNSTILE_SECRET_KEY='private-fixture';
+  assert.equal((await config()).status,503);
+  process.env.TURNSTILE_SITE_KEY='public-fixture';
+  assert.deepEqual(await (await config()).json(),{siteKey:'public-fixture'});
+  assert.equal((await submit()).status,400);
+  assert.equal((await submit('form-token')).status,400);
+  result=null;
+  assert.equal((await submit('form-token')).status,503);
+  assert.equal(stored.length,1);
+  result={success:true,action:'inquiry'};
+  assert.equal((await submit('form-token')).status,201);
+  assert.equal(stored.length,2);
+  assert.equal('turnstileToken' in stored[1],false);
+});

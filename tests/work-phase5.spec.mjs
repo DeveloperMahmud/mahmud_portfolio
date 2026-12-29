@@ -49,3 +49,30 @@ test('archive keyboard controls, empty state and mobile fit',async({page,baseURL
   expect(overflow).toBeLessThanOrEqual(1);
   await page.screenshot({path:testInfo.outputPath('work-archive.png'),fullPage:true,animations:'disabled'});
 });
+
+test('collection filters, select arrows and quote actions have room',async({page,baseURL},info)=>{
+  await fixture(page,baseURL);
+  await page.route('**/api/public/content',route=>route.fulfill({json:{
+    content:projects.map(p=>({...p,type:'BLOG',excerpt:'Test entry',createdAt:'2026-01-01T00:00:00Z'}))
+  }}));
+  for (const [path,selector] of [['work','.archive-controls'],['blog','.journal-tools']]){
+    await page.goto('/'+path+'.html');
+    const toolbar=page.locator(selector);
+    await expect(toolbar.locator('select').first()).toBeVisible();
+    await expect(toolbar.locator(':scope > button').first()).toBeVisible();
+    expect(await toolbar.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+    for (const field of await toolbar.locator('select').all()){
+      expect(await field.evaluate(el=>parseFloat(getComputedStyle(el).paddingRight))).toBeGreaterThanOrEqual(32);
+    }
+    await toolbar.screenshot({path:info.outputPath(path+'.png')});
+    if(path==='work'){
+      expect(await toolbar.evaluate(el=>parseFloat(getComputedStyle(el).paddingBottom))).toBeGreaterThanOrEqual(14);
+      const actions=page.locator('.collection-next-step>div');
+      await expect(actions.locator('a')).toHaveCount(2);
+      await actions.screenshot({path:info.outputPath('quote.png')});
+      for(const link of await actions.locator('a').all()){
+        expect(await link.evaluate(el=>getComputedStyle(el).alignItems==='center'&&el.offsetHeight>=46&&el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+      }
+    }
+  }
+});

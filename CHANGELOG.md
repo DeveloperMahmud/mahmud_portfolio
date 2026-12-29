@@ -1,5 +1,16 @@
 # Portfolio release history
 
+## CMS and public layout improvements
+
+- Journal entries now use the project reorder animation and can be dropped above or below a target. Project filters no longer hide Journal controls.
+- Menu Manager finds links by label or URL and keeps parent links in view. Batch Import groups each demo workbook with its instructions.
+- Aligned homepage visibility controls, Work and Journal filters, Activity search and SEO Health actions. Shared scrollbar styling covers the public site and Studio.
+
+## Production setup and contact verification
+
+- [Bangla production guide](docs/PRODUCTION_SETUP_BN.md) covers five integrations and launch checks.
+- Home and published Page Studio inquiries share on-demand Turnstile verification. Configure both keys together after deployment. The default remains off.
+
 ## Improvement plan 12 · Public layout and navigation
 
 - Use a two-column tablet menu through 1024px, keep named submenus readable and improve focus visibility and hero spacing.

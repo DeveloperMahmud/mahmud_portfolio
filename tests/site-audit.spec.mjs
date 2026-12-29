@@ -899,3 +899,85 @@ test('keyboard skip link bypasses site navigation on primary routes',async({page
     await expect.poll(()=>page.evaluate(()=>!!document.activeElement?.closest('main')),{message:path,timeout:2500}).toBe(true);
   }
 });
+
+test('contact verification stays optional, retries safely and never reuses tokens',async({page,baseURL})=>{
+  const sent=[];
+  let enabled=false, scripts=0;
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==='challenges.cloudflare.com'){
+      scripts++;
+      return route.fulfill({contentType:'application/javascript',body:`
+        let calls=0;
+        window.turnstile={render(slot,options){
+          if(options.action!=='inquiry'||options.sitekey!=='public-fixture')throw Error('wrong config');
+          const frame=document.createElement('div');frame.className='challenge';slot.append(frame);
+          calls++;
+          if(calls===1)options['error-callback']();
+          else options.callback('fixture-'+calls);
+          return 'widget';
+        },remove(){}};
+      `});
+    }
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname==='/fixture')return route.fulfill({contentType:'text/html',body:'<form><input value="Draft"><button type="submit">Send</button></form>'});
+    if(url.pathname==='/api/public/inquiry-verification')return route.fulfill({json:{siteKey:enabled?'public-fixture':null}});
+    if(url.pathname==='/api/public/inquiries'){sent.push(route.request().postDataJSON());return route.fulfill({json:{ok:true}})}
+    return route.continue();
+  });
+  await page.goto('/fixture');
+  const send=()=>page.evaluate(async()=>{
+    const {sendInquiry}=await import('/inquiry-submit.js?v=1');
+    try{return (await sendInquiry(document.querySelector('form'),{message:'Sample message'})).status}
+    catch(error){return error.message}
+  });
+  expect(await send()).toBe(200);
+  expect(scripts).toBe(0);
+  enabled=true;
+  expect(await send()).toContain('not completed');
+  expect(sent).toHaveLength(1);
+  await expect(page.locator('input')).toHaveValue('Draft');
+  expect(await send()).toBe(200);
+  expect(await send()).toBe(200);
+  expect(sent.map(entry=>entry.turnstileToken)).toEqual([undefined,'fixture-2','fixture-3']);
+  expect(scripts).toBe(1);
+  await expect(page.locator('.challenge')).toHaveCount(0);
+});
+
+test('home and published Studio contact forms submit verified inquiries',async({page,baseURL},info)=>{
+  const sent=[];
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==='challenges.cloudflare.com')return route.fulfill({contentType:'application/javascript',body:`
+      window.turnstile={render(slot,options){
+        const pass=document.createElement('button');
+        pass.type='button';pass.textContent='Verification fixture';
+        pass.onclick=()=>options.callback('verified-fixture');
+        slot.append(pass);return 'id';
+      },remove(){}};
+    `});
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname==='/contact-fixture')return route.fulfill({contentType:'text/html',body:'<main id="pageStudioRoot"></main><script src="/page-studio-renderer.js"></script>'});
+    if(url.pathname==='/api/public/inquiry-verification')return route.fulfill({json:{siteKey:'public-fixture'}});
+    if(url.pathname==='/api/public/inquiries'){sent.push(route.request().postDataJSON());return route.fulfill({status:201,json:{ok:true}})}
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{settings:{},projects:rows,brands:[],testimonials:[],content:[]}});
+    return route.continue();
+  });
+  for(const [i,path] of ['/', '/contact-fixture'].entries()){
+    await page.goto(path);
+    if(i)await page.evaluate(()=>window.PageStudioRenderer.render({page:{blocks:[{id:'sample',type:'CONTACT_FORM',enabled:true,data:{title:'Contact'},style:{},responsive:{},children:[]}]}}));
+    const form=page.locator(i?'[data-contact-form]':'#inquiryForm');
+    await form.locator('[name=name]').fill('Test User');
+    await form.locator('[name=email]').fill('fixture@example.test');
+    await form.locator('[name=message]').fill('This is a local test message.');
+    await form.locator('button[type=submit]').click();
+    const pass=form.getByText('Verification fixture');
+    await expect(pass).toBeVisible();
+    await form.screenshot({path:info.outputPath('contact-'+i+'.png'),animations:'disabled'});
+    expect(sent).toHaveLength(i);
+    await pass.click();
+    await expect(form.locator('[role=status]').last()).toContainText('Thanks');
+    expect(sent).toHaveLength(i+1);
+    expect(sent[i].turnstileToken).toBe('verified-fixture');
+  }
+});

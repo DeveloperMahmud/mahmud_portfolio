@@ -17,10 +17,10 @@
 #projectStatusFilter {
   padding-inline:14px 38px;
 }
-#projectList .project-item:has(> .project-drag-handle) {
+:is(#projectList,#contentList) .project-item:has(> .project-drag-handle) {
   grid-template-columns:34px 24px 72px minmax(180px,1fr) minmax(230px,auto);
 }
-#projectList .project-drag-handle {
+:is(#projectList,#contentList) .project-drag-handle {
   display:grid;
   place-items:center;
   justify-self:center;
@@ -36,38 +36,38 @@
   cursor:grab;
   line-height:1;
 }
-#projectList .project-drag-handle:hover,
-#projectList .project-drag-handle:focus-visible {
+:is(#projectList,#contentList) .project-drag-handle:hover,
+:is(#projectList,#contentList) .project-drag-handle:focus-visible {
   border-color:rgba(192,242,104,.55);
   background:rgba(192,242,104,.06);
   outline:none;
 }
-#projectList .project-drag-handle:active {
+:is(#projectList,#contentList) .project-drag-handle:active {
   cursor:grabbing;
 }
-#projectList .project-item {
+:is(#projectList,#contentList) .project-item {
   transform-origin:center;
 
 }
-#projectList .project-item.is-dragging {
+:is(#projectList,#contentList) .project-item.is-dragging {
   opacity:.58;
   transform:scale(.985);
 }
-#projectList .project-item.is-drag-target {
+:is(#projectList,#contentList) .project-item.is-drag-target {
   border-color:var(--lime);
   background:rgba(192,242,104,.045);
 }
-#projectList .project-item.is-reordered {
+:is(#projectList,#contentList) .project-item.is-reordered {
   animation:project-reorder-confirm .58s ease-out;
 }
 @keyframes project-reorder-confirm {
   0%,100% { border-color:var(--line) }
   45% { border-color:rgba(192,242,104,.85); box-shadow:0 0 0 2px rgba(192,242,104,.1) }
 }
-#projectList { container-type:inline-size }
+:is(#projectList,#contentList) { container-type:inline-size }
 @container(max-width:980px) {
-  #projectList .project-item:has(> .project-drag-handle) .item-actions { grid-column:1/-1; flex-wrap:wrap }
-  #projectList .project-item:has(> .project-drag-handle) {
+  :is(#projectList,#contentList) .project-item:has(> .project-drag-handle) .item-actions { grid-column:1/-1; flex-wrap:wrap }
+  :is(#projectList,#contentList) .project-item:has(> .project-drag-handle) {
     grid-template-columns:34px 24px 60px minmax(0,1fr);
   }
 }
@@ -75,13 +75,38 @@
   #projectsTab > .panel:last-child .searchbar {
     grid-template-columns:1fr;
   }
-  #projectList .project-item:has(> .project-drag-handle) {
+  :is(#projectList,#contentList) .project-item:has(> .project-drag-handle) {
     grid-template-columns:34px 22px 58px minmax(0,1fr)!important;
   }
 }
 @media(prefers-reduced-motion:reduce) {
-  #projectList .project-item {
+  :is(#projectList,#contentList) .project-item {
     animation:none!important;
     transition:none!important;
   }
 }
+
+/* Batch templates and the homepage section editor */
+#importsTab {container-type:inline-size}
+#importsTab>.admin-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+#importsTab .panel {min-width:0;padding:clamp(16px,3cqw,32px);overflow-wrap:anywhere}
+#importsTab .sheet-demo {display:grid;justify-items:start;gap:10px;padding:16px;margin:20px 0;border:1px solid var(--line);border-radius:12px;background:rgba(192,242,104,.045)}
+#importsTab .sheet-demo .notice {margin:0;font-size:14px;line-height:1.55}
+#importsTab .sheet-demo a {color:var(--lime);white-space:normal;text-align:center;height:auto;line-height:1.4;padding:12px}
+#importsTab .form-label {display:grid;gap:9px;margin:20px 0 0;line-height:1.45}
+#importsTab .form-label input {box-sizing:border-box;min-width:0;width:100%;margin:0}
+#importsTab .admin-actions {margin-top:20px}
+@container(max-width:760px){#importsTab>.admin-grid{grid-template-columns:minmax(0,1fr)}}
+#homepageSections .homepage-section-actions {align-self:end;align-items:center;gap:10px;flex-wrap:wrap}
+#homepageSections .homepage-move-actions {display:flex;gap:8px}
+#homepageSections .homepage-enabled-toggle,
+#homepageSections .homepage-move-actions button {
+  display:inline-flex!important;align-items:center;justify-content:center;box-sizing:border-box;
+  height:46px;min-height:46px;margin:0;padding:0;line-height:1;border-radius:10px;
+}
+#homepageSections .homepage-enabled-toggle {width:112px;cursor:pointer}
+#homepageSections .homepage-enabled-toggle:has(:checked) {color:var(--lime);border-color:#adce6666;background:#baff4809}
+#homepageSections .homepage-move-actions button {min-width:44px;width:44px;font-size:18px;letter-spacing:0}
+#homepageSections .homepage-move-actions button:disabled {opacity:.42}
+
+#homepageSections, #contentTab #contentSearch {margin-top:16px}

@@ -874,6 +874,8 @@ test('visual editing, preview, copies, autosave retry and revision compare',asyn
 for(const name of ['desktop','mobile'])test('responsive inspector isolates device overrides '+name,async({page},info)=>{
   await page.setViewportSize(sizes[name]);
   await openPicker(page);
+  expect(await page.locator('#widgetLibrary').evaluate(el=>getComputedStyle(el).scrollbarColor)).not.toBe('auto');
+  await page.screenshot({path:info.outputPath('rails.png')});
   await page.locator('#widgetLibrary [data-widget-type=HEADING]').click();
   const heading=page.frameLocator('#studioCanvas').locator('[data-widget=HEADING] h2');
   const size=page.locator('[data-device-style=fontSize]');

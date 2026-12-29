@@ -1,5 +1,7 @@
 # Mahmud Portfolio • Documentation hub
 
+[প্রোডাকশন সেটআপের ৫টি ধাপ](PRODUCTION_SETUP_BN.md) · Google Search Console, ডোমেইন, Resend, ব্যাকআপ, Turnstile ও আসল কনটেন্ট
+
 [Repository home](../README.md) · [Current handoff](../.codex/SESSION_HANDOFF.md) · [Development guide](DEVELOPMENT.md) · [System map](SYSTEM_MAP.md)
 
 **প্রথমবার দেখছেন?** সাইট চালাতে বাংলা CMS গাইড খুলুন। ডেভেলপমেন্টের জন্য প্রথমে বর্তমান হ্যান্ডঅফ, তারপর সিস্টেম ম্যাপ দেখুন। প্রতিটি লিংক এই রিপোর ভেতরেই কাজ করে।

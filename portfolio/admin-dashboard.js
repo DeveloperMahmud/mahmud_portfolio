@@ -191,17 +191,52 @@
 
   let events=[];
   const eventRow=entry=>'<div class="dashboard-row">'+icon('visitors')+'<div><strong>'+esc(entry.label||entry.action)+'</strong><small>'+esc(entry.action||'')+'</small></div>'+stamp(entry.createdAt)+'</div>';
+
+  const activityGroups=[
+    ['Security','account',/LOGIN|PASSWORD|SESSION|MFA|TWO_FACTOR|ACCOUNT|USER/],
+    ['Messages','leads',/EMAIL|INQUIRY|LEAD|CONTACT/],
+    ['SEO','seo',/SEO|INDEXNOW|REDIRECT|SITEMAP/],
+    ['Projects','projects',/PROJECT/],
+    ['Content','content',/CONTENT|JOURNAL|PAGE|MEDIA|BRAND|POST|SKILL/],
+    ['System','settings',/.*/]
+  ];
+  const category=get('eventCategory');
+  const eventSearch=get('activitySearch');
+  for(const [name] of activityGroups)category.add(new Option(name,name));
+  const describe=value=>String(value||'').replaceAll('_',' ').toLowerCase().replace(/^./,c=>c.toUpperCase()).replace(/\bseo\b/gi,'SEO');
   function filterActivity(){
-    const query=get('activitySearch').value.trim().toLowerCase();
-    get('activityFeed').innerHTML=events.filter(entry=>[entry.label,entry.action].join(' ').toLowerCase().includes(query)).map(eventRow).join('')||note('No matching events.');
+    const query=eventSearch.value.trim().toLowerCase();
+    const today=new Date(),yesterday=new Date();
+    yesterday.setDate(today.getDate()-1);
+    const groups=new Map();
+    let count=0;
+    for(const entry of events){
+      const [name,glyph]=activityGroups.find(([, ,pattern])=>pattern.test([entry.action,entry.entity].join(' ').toUpperCase()));
+      const title=entry.label||describe(entry.action)||'Activity recorded';
+      if(category.value&&category.value!==name)continue;
+      if(![name,title,entry.action,describe(entry.action),entry.entity].join(' ').toLowerCase().includes(query))continue;
+      const date=new Date(entry.createdAt);
+      const valid=Number.isFinite(date.getTime());
+      const day=!valid?'Date unavailable':date.toDateString()===today.toDateString()?'Today':date.toDateString()===yesterday.toDateString()?'Yesterday':date.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+      if(!groups.has(day))groups.set(day,[]);
+      const detail=[entry.action,entry.result,valid?time(entry.createdAt):''].filter(Boolean).join(' · ');
+      groups.get(day).push('<details><summary>'+icon(glyph)+'<span><strong>'+esc(title)+'</strong><small>'+name+'</small></span>'+(valid?stamp(entry.createdAt):'<span></span>')+'</summary><p>'+esc(detail)+'</p></details>');
+      count++;
+    }
+    get('eventClear').hidden=!(query||category.value);
+    get('eventCount').textContent=count+' of '+events.length+' recent events';
+    get('activityFeed').innerHTML=Array.from(groups,([day,items])=>'<section><h2>'+esc(day)+' <span>'+items.length+'</span></h2>'+items.join('')+'</section>').join('')||note(events.length?'No matching events.':'No activity recorded.');
   }
+  get('eventClear').onclick=()=>{category.value='';eventSearch.value='';filterActivity();eventSearch.focus()};
+  category.onchange=filterActivity;
   async function loadActivity(){
     if(!['ADMIN','MODERATOR'].includes(currentCmsRole))return;
-    get('activityReload').disabled=true;
-    get('activityFeed').innerHTML=note('Loading activity…');
+    const reload=get('activityReload');
+    reload.disabled=category.disabled=eventSearch.disabled=get('eventClear').disabled=true;
+    get('eventCount').textContent='Loading activity…';
     try{events=(await api('/admin/maintenance/activity')).activity;filterActivity()}
-    catch{events=[];get('activityFeed').innerHTML=note('Activity unavailable. Try refreshing.')}
-    finally{get('activityReload').disabled=false}
+    catch{get('eventCount').textContent=events.length?'Refresh failed. Showing previous results.':'Activity unavailable. Try refreshing.'}
+    finally{reload.disabled=category.disabled=eventSearch.disabled=get('eventClear').disabled=false}
   }
   document.addEventListener('admin:tabchange',e=>{if(e.detail.name==='activity')loadActivity()});
   get('activitySearch').oninput=filterActivity;

@@ -1,0 +1,16 @@
+/* Preserve native behaviour, hidden carousel rails and high contrast settings. */
+@media (forced-colors: none) {
+  :root, :where(*) {
+    scrollbar-color: #75836b #101510;
+    scrollbar-width: thin;
+  }
+  :where(*:focus-within, *:hover) {
+    scrollbar-color: #9bad81 #101510;
+  }
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar { width: 10px; height: 10px }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: #101510 }
+    ::-webkit-scrollbar-thumb { background: #75836b; border: 2px solid #101510; border-radius: 10px }
+    ::-webkit-scrollbar-thumb:hover { background: #bcdf79 }
+  }
+}

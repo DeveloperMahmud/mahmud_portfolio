@@ -46,6 +46,25 @@
    el.querySelectorAll('a').forEach(link=>link.onclick=e=>e.preventDefault());
  }
  function mark(){dirty=true;notify('Unsaved changes');preview()}
+ function filterLinks(){
+   const query=$('#mmSearch').value.trim().toLowerCase();
+   const rows=[...root.querySelectorAll('#mmRows [data-item]')];
+   const visible=new Set();
+   function visit(items){
+     let found=false;
+     for(const item of items){
+       const child=visit(item.children||[]);
+       if(child||[item.label,item.url].some(value=>String(value||'').toLowerCase().includes(query))){
+         visible.add(item.id);
+         found=true;
+       }
+     }
+     return found;
+   }
+   visit(draft.items);
+   rows.forEach(el=>el.hidden=!visible.has(el.dataset.item));
+   $('#mmCount').textContent=visible.size?visible.size+' of '+rows.length+' links visible':'No matching links';
+ }
  function render(){
    const s=draft.styles,u=draft.usage||{};
    const used=[...(u.locations||[]).map(l=>locations[l]),...(u.isGlobal?['Custom page default']:[]),...(u.pages||[]).map(p=>p.title),...(u.widgets||[]).map(w=>w.title)];
@@ -58,8 +77,9 @@
     '<div class="mm-line">'+check('sticky','Sticky',s.sticky)+check('showLogo','Show logo',s.showLogo)+check('showCta','Show CTA',s.showCta)+check('dropdownHover','Hover dropdowns',s.dropdownHover)+'</div></div>'+
     '<div class="mm-panel"><h2>Locations</h2><p>Publishing replaces the menu at each checked location. Unassigned pages inherit the default header.</p><div class="mm-line">'+Object.entries(locations).map(([key,title])=>check('loc-'+key,title,s.locations.includes(key))).join('')+check('isGlobal','Custom page default',draft.isGlobal)+'</div><p>Used by · '+esc(used.join(' · ')||'No saved placements')+'</p></div>'+
     '<datalist id="menuDestinations">'+standard.map(([label,url])=>'<option value="'+url+'">'+label+'</option>').join('')+'</datalist>'+
-    '<div class="mm-line"><h2>Links</h2>'+button('add','+ Add link')+'</div><div id="mmRows"></div><div class="mm-line">'+button('add','+ Add link')+button('save','Save draft')+button('publish','Publish menu','primary')+'</div>';
+    '<div class="mm-line"><h2>Links</h2>'+button('add','+ Add link')+'</div><div class="mm-line mm-search"><input id="mmSearch" type="search" aria-label="Find a menu link" placeholder="Find a label or destination"><span id="mmCount" role="status"></span></div><div id="mmRows"></div><div class="mm-line">'+button('add','+ Add link')+button('save','Save draft')+button('publish','Publish menu','primary')+'</div>';
    $('#mmRows').innerHTML=draft.items.map(i=>row(i)).join('');
+   filterLinks();
    preview();
    notify(dirty?'Unsaved changes':draft.publishedSnapshot?'Live · edits stay in draft until published':'Draft');
  }
@@ -192,6 +212,7 @@
      return;
    }
    const found=record&&locate(record);
+   if(name==='add'||name==='child')$('#mmSearch').value='';
    if(name==='add')draft.items.push(empty());
    else if(found){
      const {item,index,items}=found;
@@ -204,7 +225,9 @@
        items.splice(to,0,...items.splice(index,1));
      }
    }
-   $('#mmRows').innerHTML=draft.items.map(i=>row(i)).join('');mark();
+   $('#mmRows').innerHTML=draft.items.map(i=>row(i)).join('');
+   filterLinks();mark();
+   if(name==='add')$('#mmRows').lastElementChild?.scrollIntoView({block:'nearest'});
  }
  function mount(){
    if(root?.isConnected)return;
@@ -217,6 +240,7 @@
    tab.append(root,legacy);
    root.innerHTML='<p id="mmStatus" role="status">Loading menus…</p>';
    root.oninput=e=>{
+     if(e.target.id==='mmSearch'){filterLinks();return}
      const el=e.target,key=el.dataset.key;
      if(!key)return;
      const value=el.type==='checkbox'?el.checked:el.value;

@@ -15,7 +15,7 @@ const links=file=>[...current(file).matchAll(/\]\(([^)]+)\)/g)].map(match=>match
 
 test('documentation entry points resolve with case-sensitive paths and stable anchors',t=>{
   let checked=0;
-  for(const file of ['README.md','AGENTS.md','CLAUDE.md','docs/INDEX.md','docs/DEVELOPMENT.md','docs/SYSTEM_MAP.md',...records]){
+  for(const file of ['README.md','AGENTS.md','CLAUDE.md','docs/INDEX.md','docs/DEVELOPMENT.md','docs/SYSTEM_MAP.md','docs/PRODUCTION_SETUP_BN.md',...records]){
     for(const href of links(file)){
       if(/^https?:\/\//.test(href))continue;
       const [path,anchor]=href.split('#');

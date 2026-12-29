@@ -27,3 +27,7 @@
 #menuManager .mm-existing .mm-line{align-items:end}
 #menuManager .mm-existing .mm-line:last-child{align-items:center}
 #menuManager .mm-existing select{width:100%;min-width:0;text-overflow:ellipsis}
+#menuManager .mm-search input{flex:1 1 220px;min-width:0;margin:0}
+#menuManager #mmCount{color:var(--lime);font-size:14px}
+#menuManager .mm-row[hidden]{display:none}
+#menuManager .mm-row:focus-within{border-color:var(--lime)}

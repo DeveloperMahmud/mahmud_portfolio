@@ -1,5 +1,7 @@
 # System map • Mahmud Portfolio
 
+[Production setup](PRODUCTION_SETUP_BN.md) · [Contact verification client](../portfolio/inquiry-submit.js) loads on submit. [Public routes](../src/routes/public.ts) expose the site key via GET /api/public/inquiry-verification and verify the inquiry action on POST /api/public/inquiries. Keys are configured together.
+
 [Documentation hub](INDEX.md) · [Stack](#stack) · [Request flow](#flow) · [Features](#features) · [API](#api) · [Database](#database) · [Integrations](#integrations) · [Development](DEVELOPMENT.md)
 
 Use the linked implementation for exact fields and current behavior. Paths in code spans are relative to the repository root. Environment variable names below identify configuration inputs only.

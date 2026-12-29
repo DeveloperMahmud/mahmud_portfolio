@@ -18,6 +18,11 @@ for(const width of [390,1440])test('manage a named menu '+width,async({page})=>{
   await root.locator('[data-action=child]').first().click();
   await root.locator('[data-key=label]').nth(1).fill('More work');
   await root.locator('[data-key=url]').nth(1).fill('/work.html');
+  await root.locator('#mmSearch').fill('more work');
+  await expect(root.locator('.mm-row:visible')).toHaveCount(2);
+  await root.locator('#mmSearch').scrollIntoViewIfNeeded();
+  await page.screenshot({path:'test-results/menu-filter-'+width+'.png'});
+  await root.locator('#mmSearch').clear();
   await root.locator('[data-key=loc-HOME]').check();
   await root.locator('[data-action=save]').first().click();
   await expect(root.locator('#mmStatus')).toHaveText('Draft saved');
@@ -52,10 +57,17 @@ for(const width of [390,1440])test('batch templates and editable journey '+width
     expect(sheet.rowCount).toBe(2);
     expect(sheet.getCell('A2').value).toContain('replace this');
   }
+  await imports.locator('#projectSheet').scrollIntoViewIfNeeded();
   await page.screenshot({path:info.outputPath('imports.png')});
+  const gap=await imports.locator('#projectSheet').evaluate(el=>el.parentElement.nextElementSibling.getBoundingClientRect().top-el.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThan(10);
   await page.locator('[data-tab="homepage"]').first().evaluate(el=>el.click());
   const root=page.locator('#homepageSections');
   await expect(root.locator('[data-home-drag]')).toHaveCount(21);
+  const actions=root.locator('.homepage-section-actions').first();
+  await actions.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('controls.png')});
+  expect(await actions.evaluate(el=>new Set([...el.querySelectorAll('label, button')].map(x=>x.offsetHeight)).size)).toBe(1);
   await root.locator('[data-home-section="selected_work"] select').selectOption('4');
   const faq=root.locator('[data-home-section="faq"]');
   await faq.locator('summary').click();
@@ -90,7 +102,28 @@ const settings={skillsConfig:[
   {id:'core-1',kind:'CORE',name:'Visual hierarchy',category:'Creative / Design',visible:true,featured:true,sortOrder:2}
 ]};
 
-async function openSettings(page,width=1280,initial=settings){
+for(const width of [390,1440])test('journal order feedback '+width,async({page},info)=>{
+  const posts=['one','two','three'].map(id=>({id,title:'Entry '+id,status:'DRAFT',type:'BLOG',slug:id}));
+  await openSettings(page,width,settings,posts);
+  const writes=[];
+  await page.route('**/admin/content/reorder',route=>{
+    writes.push(route.request().postDataJSON().contentIds);
+    return route.fulfill({json:{}});
+  });
+  await page.locator('[data-tab="content"]').first().evaluate(el=>el.click());
+  const first=page.locator('#contentList [data-content-id=one]');
+  await first.locator('[data-content-move=down]').click();
+  await expect(first).toHaveClass(/is-reordered/);
+  await page.screenshot({path:info.outputPath('journal.png')});
+  await expect.poll(()=>writes).toEqual([['two','one','three']]);
+  await expect(first).not.toHaveClass(/is-reordered/);
+  const last=page.locator('#contentList [data-content-id=three]');
+  await last.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await first.locator('[data-content-drag]').dragTo(last,{targetPosition:{x:15,y:(await last.boundingBox()).height-8}});
+  await expect.poll(()=>writes[1]).toEqual(['two','three','one']);
+});
+
+async function openSettings(page,width=1280,initial=settings,content=[]){
   await page.setViewportSize({width,height:900});
   await page.route('**/api/**',route=>{
     const path=new URL(route.request().url()).pathname;
@@ -103,7 +136,7 @@ async function openSettings(page,width=1280,initial=settings){
     else if(path.endsWith('/admin/maintenance/inquiries'))json={inquiries:[]};
     else if(path.endsWith('/admin/maintenance/reviews'))json={reviews:[]};
     else if(path.endsWith('/admin/projects'))json={projects:[]};
-    else if(path.endsWith('/admin/content'))json={content:[]};
+    else if(path.endsWith('/admin/content'))json={content};
     else if(path.endsWith('/admin/brands'))json={brands:[]};
     else if(path.endsWith('/admin/site-settings'))json={settings:{}};
     else if(path.endsWith('/public/projects'))json={projects:[{id:'example',title:'Example slide',slug:'example',featured:true,sliderEnabled:true,coverImage:'/admin-cover-placeholder.svg'}]};

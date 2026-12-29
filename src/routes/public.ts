@@ -188,13 +188,35 @@ router.post('/assistant', async (req,res)=>{
   }catch{await saveTurn('',true);await assistantOutcome('FAILED',fallback);console.warn('Gemini assistant unavailable');res.status(502).json({error:'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.'});}
 });
 
+router.get('/inquiry-verification',(_req,res)=>{
+  res.set('Cache-Control','no-store');
+  const enabled=Boolean(process.env.TURNSTILE_SECRET_KEY?.trim());
+  const siteKey=process.env.TURNSTILE_SITE_KEY?.trim();
+  if(enabled&&!siteKey)return res.status(503).json({error:'Verification settings unavailable.'});
+  res.json({siteKey:enabled?siteKey:null});
+});
+
 router.post('/inquiries', async (req,res)=>{
   if(!await featureEnabled('contactForm'))return res.status(404).json({error:'Contact form is currently unavailable.'});
   const p=z.object({name:z.string().min(2).max(120),email:z.string().email().max(200),company:z.string().max(160).optional().nullable(),projectType:z.string().max(120).optional().nullable(),service:z.string().max(120).optional().nullable(),budget:z.string().max(120).optional().nullable(),timeline:z.string().max(120).optional().nullable(),message:z.string().min(10).max(5000),attachment:z.string().max(500).optional().nullable(),intent:z.enum(['GENERAL','CLIENT','RECRUITER']).default('GENERAL'),sourcePath:z.string().regex(/^\/[a-zA-Z0-9/_-]{0,299}$/).default('/'),website:z.string().max(0).optional(),turnstileToken:z.string().max(4000).optional()}).safeParse(req.body);
   if(!p.success)return res.status(400).json({error:'Please provide valid inquiry details.'});
   if(p.data.website)return res.status(201).json({ok:true});
   if((p.data.message.match(/https?:\/\//gi)||[]).length>3)return res.status(400).json({error:'Please remove excessive links and try again.'});
-  if(process.env.TURNSTILE_SECRET_KEY){const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({secret:process.env.TURNSTILE_SECRET_KEY,response:p.data.turnstileToken||'',remoteip:req.ip||''})});const result=await verify.json() as {success?:boolean};if(!result.success)return res.status(400).json({error:'Verification failed. Please refresh and try again.'});}
+  const secret=process.env.TURNSTILE_SECRET_KEY?.trim();
+  if(secret){
+    if(!p.data.turnstileToken)return res.status(400).json({error:'Verification required. Reload the page and try again.'});
+    try{
+      const verify=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
+        method:'POST',signal:AbortSignal.timeout(10000),
+        body:new URLSearchParams({secret,response:p.data.turnstileToken,remoteip:req.ip||''})
+      });
+      if(!verify.ok)throw new Error('Verification unavailable');
+      const result=await verify.json() as {success?:boolean;action?:string};
+      if(result.success!==true||result.action!=='inquiry')return res.status(400).json({error:'Verification failed. Please submit again.'});
+    }catch{
+      return res.status(503).json({error:'Verification is unavailable. Please try again later.'});
+    }
+  }
   const {website:_,turnstileToken:__,intent,sourcePath,...inquiryData}=p.data;
   const routingTags=[`intent:${intent.toLowerCase()}`,`source:${sourcePath.toLowerCase()}`.slice(0,40)];
   const inquiry=await db.inquiry.create({data:{...inquiryData,tags:routingTags}});

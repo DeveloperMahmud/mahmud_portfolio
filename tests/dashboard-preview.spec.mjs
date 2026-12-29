@@ -371,3 +371,44 @@ for(const width of [1440,390])test('project actions and SEO hover align '+width,
   await nav.screenshot({path:'test-results/seo-nav-'+width+'.png'});
   expect((await first.boundingBox()).y-(await nav.boundingBox()).y).toBeGreaterThan(1);
 });
+
+for(const width of [390,820,1440])test('activity review and SEO findings '+width,async({page},info)=>{
+  await page.setViewportSize({width,height:960});
+  await dashboard(page);
+  const now=new Date().toISOString();
+  const click=selector=>page.locator(selector).first().evaluate(el=>el.click());
+  const url='https://example.test/work/'+'sample-project-'.repeat(7);
+  await page.route('**/api/admin/maintenance/activity',r=>r.fulfill({json:{activity:[
+    {action:'SEO_SETTINGS_UPDATE',label:'Global SEO settings updated',createdAt:now},
+    {action:'PASSWORD_RESET_REQUESTED',label:'Recovery email accepted by provider',createdAt:now},
+    {action:'NEW_INQUIRY',label:'New quote request',createdAt:new Date(Date.now()-86400000).toISOString()}
+  ]}}));
+  await click('[data-tab=activity]');
+  await expect(page.locator('#eventCount')).toHaveText('3 of 3 recent events');
+  const box=async selector=>page.locator(selector).boundingBox();
+  const refresh=await box('#activityReload'),field=await box(width===390?'#eventCategory':'#activitySearch');
+  expect(Math.abs(refresh.y-field.y)).toBeLessThan(2);
+  await page.locator('#activityFeed summary').first().click();
+  await expect(page.locator('#activityFeed details[open] p')).toContainText('SEO_SETTINGS_UPDATE');
+  await page.locator('#activityTab').screenshot({path:info.outputPath('activity.png')});
+  await page.selectOption('#eventCategory','Security');
+  await page.locator('#activityReload').click();
+  await expect(page.locator('#eventCount')).toHaveText('1 of 3 recent events');
+  await page.fill('#activitySearch','unrelated');
+  await expect(page.locator('#activityFeed')).toContainText('No matching');
+  await page.locator('#eventClear').click();
+  await expect(page.locator('#activityFeed summary')).toHaveCount(3);
+  await page.route('**/api/admin/seo/**',r=>r.fulfill({json:{
+    settings:{siteName:'Example'},entity:{},included:{total:3},excluded:{projects:0,articles:0},
+    redirects:[],sources:[],lastChecked:now,issues:[{message:'Review title length for clarity and preview usability.',severity:'WARNING',code:'TITLE_LENGTH',url}]
+  }}));
+  await click('[data-tab=seo]');
+  await click('[data-seo-section=health]');
+  await expect(page.locator('[data-seo-section=health]')).toHaveAttribute('aria-pressed','true');
+  const finding=page.locator('.audit-finding').first();
+  await expect(finding).toContainText('WARNING');
+  expect(await finding.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBeTruthy();
+  expect((await box('.audit-finding a')).width).toBeLessThan(150);
+  expect((await box('.audit-finding>div')).width).toBeGreaterThan(width===390?180:240);
+  await page.locator('[data-seo-pane=health]').screenshot({path:info.outputPath('health.png')});
+});
