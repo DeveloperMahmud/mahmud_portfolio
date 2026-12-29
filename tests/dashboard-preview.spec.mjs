@@ -412,3 +412,59 @@ for(const width of [390,820,1440])test('activity review and SEO findings '+width
   expect((await box('.audit-finding>div')).width).toBeGreaterThan(width===390?180:240);
   await page.locator('[data-seo-pane=health]').screenshot({path:info.outputPath('health.png')});
 });
+
+for(const width of [390,1440])test('settings panels and shortcuts '+width,async({page},info)=>{
+  await page.setViewportSize({width,height:840});
+  await dashboard(page);
+  const open=selector=>page.locator(selector).first().evaluate(el=>el.click());
+  const capture=async (selector,name)=>{
+    const target=page.locator(selector).first();
+    await expect(target).toBeVisible();
+    expect(await target.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(2);
+    await target.screenshot({path:info.outputPath(name+'.png'),animations:'disabled'});
+  };
+  await page.route('**/maintenance/control-center',r=>r.fulfill({json:{flags:{},pageStudio:{},dependencies:{searchConsole:false,assistantProvider:true,errorMonitoring:true},assistant:{knowledge:''}}}));
+  await open('[data-tab="control-center"]');
+  await expect(page.getByText('Edit Ask MH',{exact:true})).toBeVisible();
+  await capture('#dependencies','services');
+  await page.getByText('Edit Ask MH',{exact:true}).click();
+  await expect(page.locator('#assistantKnowledge')).toBeFocused();
+  await open('[data-tab="brands"]');
+  await expect(page.locator('.sample-gallery img')).toHaveCount(7);
+  await capture('.sample-brands','brands');
+  await page.route('**/maintenance/activity',r=>r.fulfill({json:{activity:Array.from({length:50},(_,i)=>({action:'PROJECT_EDIT',label:'Entry '+i,createdAt:new Date().toISOString()}))}}));
+  await open('[data-tab="maintenance"]');
+  const tab=page.locator('[data-maintenance-tab="activity"]');
+  await tab.hover();
+  await expect(tab).toHaveCSS('transform','none');
+  await tab.click();
+  await expect(page.locator('#activityList li')).toHaveCount(50);
+  const list=page.locator('#activityList ol');
+  await list.focus();
+  // Let focus scrolling and the panel entrance settle before measuring PageDown.
+  await list.evaluate(async el=>{
+    let last=NaN,stable=0;
+    while(stable<8){
+      await new Promise(requestAnimationFrame);
+      const y=el.getBoundingClientRect().top;
+      stable=y===last?stable+1:0;
+      last=y;
+    }
+  });
+  const top=await page.locator('#activityList input').evaluate(el=>el.getBoundingClientRect().top);
+  await list.press('PageDown');
+  await expect.poll(()=>list.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+  expect(await page.locator('#activityList input').evaluate(el=>el.getBoundingClientRect().top)).toBeCloseTo(top,0);
+  await capture('#activityList','activity');
+  await open('[data-maintenance-tab="inquiries"]');
+  await capture('.inbox-entry','inquiry');
+  await page.route('**/api/**',r=>r.fulfill({json:{settings:{},projects:[],testimonials:[],content:[],brands:[
+    {name:'Sample',logoAsset:'/uploads/portfolio/1790966134276-drop.png'}
+  ]}}));
+  await page.goto('/index.html#brandSamples',{waitUntil:'domcontentloaded'});
+  const mark=page.locator('#brandSamples .sample-brand-mark img').first();
+  await expect(mark).toBeVisible();
+  await expect.poll(()=>mark.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  expect((await mark.boundingBox()).height).toBeGreaterThan(44);
+  await page.locator('#brandSamples').screenshot({path:info.outputPath('public.png'),animations:'disabled'});
+});

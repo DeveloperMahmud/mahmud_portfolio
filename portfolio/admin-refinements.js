@@ -97,6 +97,8 @@
     input.setAttribute('aria-label','Filter activity');
     const summary=document.createElement('small'),list=document.createElement('ol');
     summary.setAttribute('role','status');
+    list.tabIndex=0;
+    list.setAttribute('aria-label','Recent events');
     const rows=entries.map(entry=>{
       const row=document.createElement('li'),copy=document.createElement('div');
       const title=document.createElement('strong'),detail=document.createElement('small'),time=document.createElement('time');
@@ -113,6 +115,7 @@
       const query=input.value.trim().toLowerCase();
       const matches=rows.filter(row=>row.textContent.toLowerCase().includes(query));
       list.replaceChildren(...matches);
+      list.scrollTop=0;
       summary.textContent=entries.length?matches.length+' of '+entries.length+' recent events':'No activity yet.';
     }
     input.oninput=filter;root.replaceChildren(input,summary,list);filter();

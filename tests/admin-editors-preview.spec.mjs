@@ -14,10 +14,17 @@ for(const width of [390,1440])test('manage a named menu '+width,async({page})=>{
   await page.locator('[data-tab="production-navigation"]').first().evaluate(el=>el.click());
   const root=page.locator('#menuManager');
   await expect(root.locator('[data-key=name]')).toHaveValue('Main Navigation');
+  await root.locator('.mm-jumps').screenshot({path:'test-results/menu-jumps-'+width+'.png'});
+  await root.locator('[data-jump="mmLocations"]').click();
+  await expect(root.locator('#mmLocations')).toBeFocused();
+  await root.locator('[data-jump="mmDevice"]').click();
+  await expect(root.locator('#mmDevice')).toBeFocused();
   await root.locator('[data-key=name]').fill('Client links');
   await root.locator('[data-action=child]').first().click();
   await root.locator('[data-key=label]').nth(1).fill('More work');
   await root.locator('[data-key=url]').nth(1).fill('/work.html');
+  await root.locator('[data-jump="mmSearch"]').click();
+  await expect(root.locator('#mmSearch')).toBeFocused();
   await root.locator('#mmSearch').fill('more work');
   await expect(root.locator('.mm-row:visible')).toHaveCount(2);
   await root.locator('#mmSearch').scrollIntoViewIfNeeded();

@@ -15,3 +15,7 @@
 }
 #brandSamples:has(.sample-brand-mark) .brand-strip-head span:last-child{flex-shrink:0}
 #brandSamples:has(.sample-brand-mark) .brand-logo{opacity:1}
+
+#brandSamples .brand-logo .sample-brand-mark img {width:clamp(52px,6vw,76px);height:52px;max-height:100%;max-width:100%;object-fit:contain}
+#brandSamples .brand-logo:has(.sample-brand-mark) {height:68px}
+#brandSamples .sample-brand-mark {min-width:0;gap:6px}

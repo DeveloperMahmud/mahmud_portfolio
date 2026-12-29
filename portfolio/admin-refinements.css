@@ -69,3 +69,56 @@
 #inquiryList .inbox-filters label { display:grid; gap:6px; margin:0 }
 #inquiryList .inbox-filters small { padding-bottom:12px; color:#bbc7b9 }
 #testimonialList [data-new-testimonial] { justify-self:start; margin-top:8px }
+
+/* Keep the headings and search controls outside the scrolling event lists. */
+#cms #activityList {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#cms #activityList ol,#cms #activityFeed {
+  max-height:clamp(160px,50dvh,620px);overflow-y:auto;overscroll-behavior-y:contain;
+  scrollbar-gutter:stable;padding-inline:14px;border:1px solid var(--line);border-radius:12px;
+  background:#090d0a;
+}
+#cms #activityList ol:focus-visible {outline:2px solid var(--lime)}
+#cms #activityList li:last-child {border-bottom:0}
+#cms #maintenanceTab .maintenance-subtabs .maintenance-subtab:is(:hover,:focus-visible,:active) {
+  transform:none!important;translate:none!important;top:auto!important;
+  color:var(--lime);box-shadow:inset 0 0 0 1px #b9ef5666;
+}
+#cms #inquiryList .inbox-entry header {align-items:center;gap:16px}
+#cms #inquiryList .inbox-entry header>div {min-width:0;overflow-wrap:anywhere;flex:1 1 220px}
+#cms #inquiryList .inbox-entry header label {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;flex:0 1 200px;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#bbc7b9;margin:0;
+}
+#cms #inquiryList .inbox-entry header .inquiry-status {
+  width:100%;height:44px;min-height:44px;min-width:0;box-sizing:border-box;margin:0;
+  padding:0 14px;line-height:1.3;letter-spacing:.03em;font-size:14px;
+  background-color:#141d13;border:1px solid #526447;border-radius:9px;
+}
+#cms #inquiryList .inbox-filters label {flex:1 1 180px;max-width:320px}
+#cms #inquiryList .inbox-filters select {margin:0}
+#cms #inquiryList .inbox-filters small {padding:0;line-height:44px}
+#cms #dependencies {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+#cms #dependencies .dependency-card {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  gap:8px;min-height:112px;padding:18px 12px;border-radius:12px;background:#101610;
+}
+#cms #dependencies .dependency-card strong {font-size:15px;line-height:1.3;letter-spacing:.015em}
+#cms #dependencies .dependency-card span {font-size:12px;line-height:1.4;margin:0;color:#c5cec2}
+#cms #dependencies .ready span {color:var(--lime)}
+#cms #dependencies .admin-btn {
+  display:inline-flex;align-items:center;justify-content:center;line-height:1.2;
+  margin:4px 0 0;padding:0 16px;min-height:42px;color:var(--lime);border-radius:10px;
+}
+#cms #menuManager .mm-jumps {padding:12px;background:#151c15;border:1px solid var(--line);border-radius:12px}
+#cms #menuManager .mm-jumps button {flex:1 1 auto;margin:0}
+#cms #brandsTab .sample-brands {margin:16px 0;padding:16px;border:1px solid #425334;border-radius:14px;background:#111710}
+#cms .sample-brands summary {cursor:pointer;color:var(--lime);font-size:16px}
+#cms .sample-gallery {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,106px),1fr));gap:10px;margin:16px 0}
+#cms .sample-gallery figure {margin:0;display:grid;place-items:center;gap:10px;padding:14px 6px;background:#080b09;border:1px solid var(--line);border-radius:10px}
+#cms .sample-gallery figure img {width:100%;height:60px;object-fit:contain}
+#cms .sample-gallery figcaption {font-size:14px;letter-spacing:0}
+#cms .sample-brands .button {display:inline-flex;align-items:center;justify-content:center;white-space:normal;text-align:center}
+@media(max-width:600px){
+  #cms #inquiryList .inbox-entry header label {flex-basis:100%}
+  #cms #activityList ol,#cms #activityFeed {max-height:42dvh}
+}

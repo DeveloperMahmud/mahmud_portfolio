@@ -68,14 +68,15 @@
  function render(){
    const s=draft.styles,u=draft.usage||{};
    const used=[...(u.locations||[]).map(l=>locations[l]),...(u.isGlobal?['Custom page default']:[]),...(u.pages||[]).map(p=>p.title),...(u.widgets||[]).map(w=>w.title)];
-   root.innerHTML='<div class="mm-line"><h1>Menu Manager</h1>'+button('new','+ New menu','primary')+button('copy','Duplicate')+button('delete','Delete')+'</div>'+existing()+
+   root.innerHTML='<div class="mm-line"><h1>Menu Manager</h1>'+button('new','+ New menu','primary')+button('copy','Duplicate')+button('delete','Delete')+'</div>'+
+    '<nav class="mm-line mm-jumps" aria-label="Menu editor shortcuts"><button type="button" class="admin-btn primary" data-jump="mmSearch">Find &amp; edit links</button><button type="button" class="admin-btn" data-jump="mmDevice">Preview</button><button type="button" class="admin-btn" data-jump="mmLocations">Locations</button></nav>'+existing()+
     '<p class="notice">Save a draft to preview it in Studio. Publish to update every placement using this menu.</p>'+
     '<div class="mm-grid"><label>Menu set<select id="mmSet">'+options([...(draft.id?[]:[['',draft.name+' · unsaved']]),...sets.map(x=>[x.id,x.name+(x.publishedSnapshot?' · live':' · draft')])],draft.id||'')+'</select></label>'+input('name','Menu name',draft.name,120)+'</div>'+
     '<div class="mm-line">'+button('save','Save draft')+button('publish','Publish menu','primary')+button('history','History')+button('check','Check links')+'<span id="mmStatus" role="status"></span></div>'+
     '<div id="mmHistory"></div><div class="mm-panel"><div class="mm-line"><strong>Preview</strong><select aria-label="Preview device" id="mmDevice">'+options(['desktop','tablet','mobile'].map(d=>[d,d]),device)+'</select></div><div id="mmPreview"></div></div>'+
     '<div class="mm-panel"><h2>Appearance</h2><div class="mm-grid">'+select('appearance','Style',looks,s.appearance)+select('alignment','Alignment',['LEFT','CENTER','RIGHT'],s.alignment)+'</div>'+
     '<div class="mm-line">'+check('sticky','Sticky',s.sticky)+check('showLogo','Show logo',s.showLogo)+check('showCta','Show CTA',s.showCta)+check('dropdownHover','Hover dropdowns',s.dropdownHover)+'</div></div>'+
-    '<div class="mm-panel"><h2>Locations</h2><p>Publishing replaces the menu at each checked location. Unassigned pages inherit the default header.</p><div class="mm-line">'+Object.entries(locations).map(([key,title])=>check('loc-'+key,title,s.locations.includes(key))).join('')+check('isGlobal','Custom page default',draft.isGlobal)+'</div><p>Used by · '+esc(used.join(' · ')||'No saved placements')+'</p></div>'+
+    '<div id="mmLocations" tabindex="-1" class="mm-panel"><h2>Locations</h2><p>Publishing replaces the menu at each checked location. Unassigned pages inherit the default header.</p><div class="mm-line">'+Object.entries(locations).map(([key,title])=>check('loc-'+key,title,s.locations.includes(key))).join('')+check('isGlobal','Custom page default',draft.isGlobal)+'</div><p>Used by · '+esc(used.join(' · ')||'No saved placements')+'</p></div>'+
     '<datalist id="menuDestinations">'+standard.map(([label,url])=>'<option value="'+url+'">'+label+'</option>').join('')+'</datalist>'+
     '<div class="mm-line"><h2>Links</h2>'+button('add','+ Add link')+'</div><div class="mm-line mm-search"><input id="mmSearch" type="search" aria-label="Find a menu link" placeholder="Find a label or destination"><span id="mmCount" role="status"></span></div><div id="mmRows"></div><div class="mm-line">'+button('add','+ Add link')+button('save','Save draft')+button('publish','Publish menu','primary')+'</div>';
    $('#mmRows').innerHTML=draft.items.map(i=>row(i)).join('');
@@ -260,6 +261,13 @@
      if(e.target.id==='mmDevice'){device=e.target.value;preview()}
    };
    root.onclick=async e=>{
+     const jump=e.target.closest('[data-jump]');
+     if(jump){
+       const target=document.getElementById(jump.dataset.jump);
+       target.scrollIntoView({block:'center'});
+       target.focus({preventScroll:true});
+       return;
+     }
      const button=e.target.closest('[data-action]');
      if(!button||busy)return;
      busy=true;root.inert=true;

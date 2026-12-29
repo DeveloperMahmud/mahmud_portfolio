@@ -1,5 +1,11 @@
 # Portfolio release history
 
+## Settings and navigation follow-up
+
+- Activity lists scroll independently. Settings tabs stay in place on hover and inquiry status has a dedicated field.
+- Control Center centers service status and links directly to the Ask MH editor.
+- Menu Manager now has shortcuts to links, device preview and locations. Brands opens the seven-logo sample gallery by default. Demo marks do not imply a client relationship.
+
 ## CMS and public layout improvements
 
 - Journal entries now use the project reorder animation and can be dropped above or below a target. Project filters no longer hide Journal controls.
