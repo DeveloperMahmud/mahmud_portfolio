@@ -308,6 +308,7 @@ document.addEventListener('click',event=>{
   window.closeAdminMobileMenu?.();
 },true);
 window.addEventListener('hashchange',()=>{
+  if(!document.body.classList.contains('cms-workspace-active'))return;
   const name=location.hash.match(/^#admin-([a-z0-9-]+)$/)?.[1];
   if(name)openAdminTab(name,{syncUrl:false});
 });
@@ -527,7 +528,22 @@ homepageSections.forEach((item,index)=>item.sortOrder=index);renderHomepage();co
 function renderHomepage(){const root=$('#homepageSections');if(!root)return;homepageSections.forEach((x,i)=>x.sortOrder=i);root.innerHTML=homepageSections.map((x,i)=>`<div class="project-item"><div><strong>${esc(x.label)}</strong><small>${esc(x.key)}</small></div><label>LABEL<input data-home-label="${i}" value="${esc(x.label)}"></label><div class="item-actions"><label><input type="checkbox" data-home-enabled="${i}" ${x.enabled?'checked':''}> ENABLED</label><button type="button" class="admin-btn" data-home-up="${i}" aria-label="Move ${esc(x.label)} up">↑</button><button type="button" class="admin-btn" data-home-down="${i}" aria-label="Move ${esc(x.label)} down">↓</button></div></div>`).join('');root.querySelectorAll('[data-home-label]').forEach(el=>el.addEventListener('input',()=>homepageSections[Number(el.dataset.homeLabel)].label=el.value));root.querySelectorAll('[data-home-enabled]').forEach(el=>el.addEventListener('change',()=>homepageSections[Number(el.dataset.homeEnabled)].enabled=el.checked));root.querySelectorAll('[data-home-up]').forEach(el=>el.addEventListener('click',()=>{const i=Number(el.dataset.homeUp);if(i>0){[homepageSections[i-1],homepageSections[i]]=[homepageSections[i],homepageSections[i-1]];renderHomepage()}}));root.querySelectorAll('[data-home-down]').forEach(el=>el.addEventListener('click',()=>{const i=Number(el.dataset.homeDown);if(i<homepageSections.length-1){[homepageSections[i+1],homepageSections[i]]=[homepageSections[i],homepageSections[i+1]];renderHomepage()}}))}
 $('#saveHomepage')?.addEventListener('click',async()=>{try{const d=await api('/admin/maintenance/homepage',{method:'PUT',body:JSON.stringify({sections:homepageSections.map((x,sortOrder)=>({...x,sortOrder,config:x.config||{}}))})});homepageSections=d.sections;renderHomepage();msg($('#homepageMsg'),'Homepage structure saved.',true)}catch(e){msg($('#homepageMsg'),e.message)}});
 $('#siteConfigForm')?.addEventListener('submit',async e=>{e.preventDefault();try{const payload={};['heroConfig','capabilitiesConfig','navigationConfig','footerConfig','aboutConfig','amazonConfig','socialLinks'].forEach(key=>payload[key]=JSON.parse($('#'+key).value||(['capabilitiesConfig','navigationConfig','socialLinks'].includes(key)?'[]':'{}')));await api('/admin/maintenance/site-config',{method:'PATCH',body:JSON.stringify(payload)});msg($('#siteConfigMsg'),'Structured site content saved.',true)}catch(error){msg($('#siteConfigMsg'),error.message)}});
-async function loadAccount(){try{const d=await api('/auth/me');const u=d.user||{};$('#accountEmail').textContent=u.email||'—';$('#accountRole').textContent=String(u.role||'ADMIN').toUpperCase();$('#accountRoleNote').textContent=String(u.role||'ADMIN').toUpperCase()+' access';$('#accountSessionStatus').textContent='ACTIVE'}catch(e){$('#accountEmail').textContent='Session unavailable';$('#accountSessionStatus').textContent='EXPIRED'}}
+async function loadAccount(){
+  const expiry=$('#accountSessionExpiry');
+  try{
+    const d=await api('/auth/me'),u=d.user||{};
+    $('#accountEmail').textContent=u.email||'—';
+    $('#accountRole').textContent=String(u.role||'ADMIN').toUpperCase();
+    $('#accountRoleNote').textContent=String(u.role||'ADMIN').toUpperCase()+' access';
+    $('#accountSessionStatus').textContent='ACTIVE';
+    const at=Date.parse(d.sessionExpiresAt);
+    if(expiry)expiry.textContent=Number.isFinite(at)?'Expires by '+new Date(at).toLocaleString():'HTTP-only cookie';
+  }catch(e){
+    $('#accountEmail').textContent='Session unavailable';
+    $('#accountSessionStatus').textContent='UNAVAILABLE';
+    if(expiry)expiry.textContent='';
+  }
+}
 $('#passwordForm')?.addEventListener('submit',async e=>{e.preventDefault();const current=$('#currentPassword').value,newPass=$('#newPassword').value,confirmPass=$('#confirmPassword').value;if(newPass!==confirmPass){msg($('#passwordMsg'),'New passwords do not match.');return}if(newPass.length<12||newPass.length>128){msg($('#passwordMsg'),'Use 12–128 characters for your new password.');return}try{await api('/auth/password',{method:'POST',body:JSON.stringify({currentPassword:current,newPassword:newPass})});e.target.reset();msg($('#passwordMsg'),'Password updated successfully.',true)}catch(err){msg($('#passwordMsg'),err.message)}});
 $('#accountLogout')?.addEventListener('click',()=>$('#logout')?.click());
 window.editBrand=id=>{const b=brands.find(x=>x.id===id);if(!b)return;$('#bid').value=b.id;$('#brandName').value=b.name;$('#brandLogo').value=b.logoAsset||'';$('#brandUrl').value=b.url||'';$('#brandOrder').value=b.sortOrder;$('#brandActive').checked=b.active};
@@ -758,13 +774,13 @@ const baseEnsureExperienceControls=ensureExperienceControls;ensureExperienceCont
 const baseSaveExperienceControls=saveExperienceControls;saveExperienceControls=async function(){const phone=$('#settingWhatsappPhone')?.value.replace(/\D/g,'')||'';if($('#settingWhatsappEnabled')?.checked&&(phone.length<7||phone.length>15||phone.startsWith('0'))){msg($('#experienceMsg'),'WhatsApp phone number must contain 7–15 digits with country code, without a leading zero.');return}experienceSettings.footerConfig={...experienceSettings.footerConfig,whatsapp:{enabled:$('#settingWhatsappEnabled')?.checked!==false,phoneNumber:phone,label:$('#settingWhatsappLabel')?.value.trim()||'CHAT ON WHATSAPP',ariaLabel:$('#settingWhatsappAria')?.value.trim()||'Start a WhatsApp conversation',defaultMessage:$('#settingWhatsappMessage')?.value.trim()||'',position:$('#settingWhatsappPosition')?.value==='left'?'left':'right',color:$('#settingWhatsappColor')?.value||'#25d366',size:Math.min(76,Math.max(44,Number($('#settingWhatsappSize')?.value)||58)),showLabel:$('#settingWhatsappLabelVisible')?.checked!==false,newTab:$('#settingWhatsappNewTab')?.checked!==false}};return baseSaveExperienceControls()};
 const baseFillExperienceControls=fillExperienceControls;fillExperienceControls=function(x){baseFillExperienceControls(x);const whatsapp=experienceSettings.footerConfig.whatsapp&&typeof experienceSettings.footerConfig.whatsapp==='object'?experienceSettings.footerConfig.whatsapp:{};$('#settingWhatsappEnabled').checked=whatsapp.enabled!==false;$('#settingWhatsappPhone').value=whatsapp.phoneNumber||'';$('#settingWhatsappLabel').value=whatsapp.label||'CHAT ON WHATSAPP';$('#settingWhatsappAria').value=whatsapp.ariaLabel||'Start a WhatsApp conversation';$('#settingWhatsappMessage').value=whatsapp.defaultMessage||'';$('#settingWhatsappPosition').value=whatsapp.position==='left'?'left':'right';$('#settingWhatsappColor').value=/^#[0-9a-f]{6}$/i.test(whatsapp.color||'')?whatsapp.color:'#25d366';$('#settingWhatsappSize').value=Math.min(76,Math.max(44,Number(whatsapp.size)||58));$('#settingWhatsappLabelVisible').checked=whatsapp.showLabel!==false;$('#settingWhatsappNewTab').checked=whatsapp.newTab!==false};
 $('#year').value=new Date().getFullYear();$('#sortOrder').value=0;$('#sliderEnabled').checked=true;$('#sliderTransition').value='AUTO';$('#contentStatus')&&($('#contentStatus').value='DRAFT');renderGallery();updateProjectSeoPreview();updateContentSeoPreview();updateSiteSeoPreview();if(!window.AdminAuth?.resetMode)boot();
-const initialAdminTab=location.hash.match(/^#admin-([a-z0-9-]+)$/)?.[1]||'dashboard';
+function initialTabName(){return location.hash.match(/^#admin-([a-z0-9-]+)$/)?.[1]||'dashboard'}
 function openInitialAdminTab(attempt=0){
-  if(openAdminTab(initialAdminTab,{syncUrl:false}))return;
+  if(openAdminTab(initialTabName(),{syncUrl:false}))return;
   if(attempt<40)return setTimeout(()=>openInitialAdminTab(attempt+1),50);
   openAdminTab('dashboard',{syncUrl:false});
 }
-openInitialAdminTab();
+document.addEventListener('admin:workspace-ready',()=>openInitialAdminTab(),{once:true});
 
 // Mobile CMS navigation: keep every dynamically-added admin destination discoverable.
 (()=>{

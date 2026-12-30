@@ -1,4 +1,30 @@
 import {expect,test} from '@playwright/test';
+for(const panel of ['account','operations'])test('deep link waits for a signed-in session '+panel,async({page})=>{
+  await page.setViewportSize({width:panel==='account'?390:1440,height:844});
+  const early=[];
+  let signedIn=false;
+  const expiry=new Date(Date.now()+8*3600000).toISOString();
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    if(path==='/api/auth/me')return signedIn
+      ?route.fulfill({json:{user:{id:'local',role:'ADMIN'},sessionExpiresAt:expiry}})
+      :route.fulfill({status:401,json:{}});
+    if(!signedIn&&/^\/api\/(admin\/operations|auth\/security)/.test(path))early.push(path);
+    return route.fulfill({json:{settings:{},projects:[],brands:[],content:[],checkedAt:new Date().toISOString(),checks:[],incidents:[],sessions:[],activity:{counts:{},recent:[]}}});
+  });
+  await page.goto('/admin.html#admin-'+panel);
+  await expect(page.locator('#loginForm')).toBeVisible();
+  expect(early).toEqual([]);
+  signedIn=true;
+  await page.reload();
+  await expect(page.locator('#'+panel+'Tab')).toBeVisible();
+  await expect(page.getByText(/CMS data could not be loaded|Authentication required|Invalid Date/)).toHaveCount(0);
+  await page.screenshot({path:'test-results/deep-'+panel+'.png'});
+  if(panel==='account'){
+    const local=await page.evaluate(date=>new Date(date).toLocaleString(),expiry);
+    await expect(page.locator('#accountSessionExpiry')).toHaveText('Expires by '+local);
+  }
+});
 test('restore verification requires a password and cancellation discards it',async({page})=>{
   await page.route('**/api/**',route=>route.fulfill({status:401,json:{}}));
   await page.goto('/admin.html');
