@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {socialImage,robotsText,replaceHead} from '../dist/src/lib/seo.js';
+import {seoAuditFilters,socialImage,robotsText,replaceHead} from '../dist/src/lib/seo.js';
 
 const origin='https://example.test';
 test('social image precedence and URL validation',()=>{
@@ -22,4 +22,16 @@ test('crawler overrides retain exclusions and canonical sitemap origin',()=>{
     assert.ok(group.includes('Disallow: /share/'));
   }
   assert.equal(groups[4].trim(),'Sitemap: '+origin+'/sitemap.xml');
+});
+
+test('SEO Health excludes trashed and future items while retaining project privacy filters',()=>{
+  const now=new Date('2026-12-30T00:00:00Z');
+  const {projects,content}=seoAuditFilters(now);
+  for(const where of [projects,content]){
+    assert.equal(where.deletedAt,null);
+    assert.equal(where.status,'PUBLISHED');
+    assert.deepEqual(where.OR,[{scheduledAt:null},{scheduledAt:{lte:now}}]);
+  }
+  assert.equal(projects.visibility,'PUBLIC');
+  assert.equal(projects.clientOnly,false);
 });

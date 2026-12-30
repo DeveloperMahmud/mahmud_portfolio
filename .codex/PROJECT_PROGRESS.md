@@ -3,6 +3,12 @@
 <a id="current-progress"></a>
 ## Current progress
 
+TESTED — Owner authorized main delivery of the SEO Trash filter. Build and 380 tests passed. Next verify remote SHA, fresh production SEO audit, system health and outstanding setup. Supersedes previous pending push decision.
+
+IN_PROGRESS — Owner requested removal of test work. Live Projects verified the single named test entry moved to recoverable Trash and public URL returned 404. Journal had no exact test title. SEO Health still counted the trashed item twice. src/lib/seo.ts and src/routes/seo.ts now exclude trashed and future projects/articles from audit. scripts/seo-sharing.test.mjs covers both filters. npm run build passed, focused SEO 3/3 and Node scripts 380/380, diff check clean. Next obtain new push permission under AGENTS.md, then deploy and rerun production SEO Health. Do not rename or restore the removed project.
+
+VERIFIED — Production ecec8ad matched origin/main. Side browser after user sign-in and reload showed a healthy database, no unresolved incidents and the actual Account expiry with 8-hour/optional 7-day and 30-minute idle copy. No stale authentication error. Live SEO rerun still reports TITLE LENGTH and THIN CONTENT on /work/asf. No content saved. BLOCKED on approval to rename the placeholder project before saving the two approved fields. Next save only if approved, retain the slug, recheck the public page and rerun SEO. Include this evidence in next authorized sync.
+
 TESTED — Follow-up to 694846c. Fresh production login and reload succeeded. Found stale seven-day notes and early security requests. Updated portfolio/admin.html, admin.js and admin-security-center.js to show server expiry and defer protected panels until workspace readiness. tests/admin-access-ui.spec.mjs includes two deep links. Local static fixtures http://127.0.0.1:8861/admin.html#admin-account (390) and #admin-operations (1440), screenshots test-results/deep-{account,operations}.png. Playwright admin-access 9 passed and 2 rechecked after fixture refinement, dashboard-preview focused 5 passed, Node scripts 379 passed. Next verify deployed account and operations. SEO demo title change still awaits owner decision. No production content changed.
 
 IN_PROGRESS — Production Health recheck confirmed healthy database twice. Marked the single previous connection failure resolved via Operations after the fix. Live status then showed no unresolved incidents. Pending fresh login in side browser and separate approval for replacing the demo placeholder title. No additional code changes.
