@@ -12,7 +12,15 @@ if(process.env.VERCEL_ENV==='production'){
 const sensitive=/authorization|cookie|password|secret|token|api.?key|dsn|message|email|name/i;
 const privateValue=/(bearer\s+)[^\s]+|(?:password|secret|token|api[_ -]?key|cookie|authorization)\s*[:=]\s*(?:bearer\s+)?[^\s,;]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi;
 export function sanitizeIncidentMessage(value:unknown){
-  return String(value||'Unknown error').replace(privateValue,match=>match.includes('@')?'[redacted-email]':match.replace(/([:=]\s*|bearer\s+).*/i,'$1[redacted]')).slice(0,1000);
+  const text=String(value||'Unknown error');
+  if(/can't reach database server|\bP1001\b/i.test(text))return 'Database unavailable. Check connectivity and provider status.';
+  if(/invalid[\s`]+prisma\.|PrismaClient(?:KnownRequest|Initialization|Validation)Error/i.test(text))return 'Database request failed. Review the server logs.';
+  return text.replace(/\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis[s]?):\/\/[^\s`"']+/gi,'[redacted-connection]')
+    .replace(privateValue,match=>match.includes('@')?'[redacted-email]':match.replace(/([:=]\s*|bearer\s+).*/i,'$1[redacted]')).slice(0,1000);
+}
+// Apply current redaction rules to historical records without rewriting audit history.
+export function safeIncident(row:{message:string;context:unknown}){
+  return {...row,message:sanitizeIncidentMessage(row.message),context:redact(row.context)};
 }
 export function redact(input:unknown,depth=0):unknown{
   if(depth>4)return '[truncated]';

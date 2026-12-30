@@ -3,7 +3,7 @@ import express, { Router } from 'express';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { db } from '../lib/db.js';
-import { requireAuth } from '../lib/auth.js';
+import { requireAuth, requireRestorePassword } from '../lib/auth.js';
 import { createRevision } from '../lib/revisions.js';
 import { DEFAULT_FEATURE_FLAGS, featureFlagsSchema, parseFeatureFlags } from '../lib/feature-flags.js';
 import { pageStudioConfigSchema, parsePageStudioConfig } from '../lib/page-studio.js';
@@ -145,7 +145,7 @@ router.get('/status',async(_req,res)=>{
 
 router.get('/backup',async(_req,res)=>{const data=await snapshot();await db.activityLog.create({data:{action:'BACKUP_DOWNLOAD',entity:'SYSTEM',label:'Full CMS backup downloaded'}});res.setHeader('Content-Type','application/json');res.setHeader('Content-Disposition',`attachment; filename="mahmudul-site-backup-${new Date().toISOString().slice(0,10)}.json"`);res.send(JSON.stringify(data,null,2));});
 
-router.post('/restore',async(req,res)=>{
+router.post('/restore',requireRestorePassword,async(req,res)=>{
   const body=req.body;
   if(!body || body.format!=='mahmudul-portfolio-backup-v1' || !body.database) return res.status(400).json({error:'Invalid backup file.'});
   const dbs=body.database;

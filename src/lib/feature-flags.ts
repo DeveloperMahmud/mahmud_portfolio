@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { db } from './db.js';
+import { db, retryConnectionRead } from './db.js';
 
 export const featureFlagsSchema=z.object({
   productionNavigation:z.boolean().default(false),
@@ -43,7 +43,7 @@ export function parseFeatureFlags(value:unknown):FeatureFlags{
 }
 
 export async function getFeatureFlags():Promise<FeatureFlags>{
-  const settings=await db.siteSettings.findFirst({select:{featureFlags:true}});
+  const settings=await retryConnectionRead(()=>db.siteSettings.findFirst({select:{featureFlags:true}}));
   return parseFeatureFlags(settings?.featureFlags);
 }
 

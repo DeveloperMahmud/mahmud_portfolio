@@ -1,5 +1,6 @@
 import {documentInput,documentBackup,documentTotal} from '../lib/business-document.js';
 import { assistantKeys } from '../lib/assistant-keys.js';
+import { safeIncident } from '../lib/monitoring.js';
 import {loadMediaReferenceCatalog,mediaPlan,mediaImpact,applyMediaPlan} from '../lib/media-bulk-refs.js';
 import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
@@ -9,7 +10,7 @@ import { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import ExcelJS from 'exceljs';
 import { db } from '../lib/db.js';
-import { requireAuth } from '../lib/auth.js';
+import { requireAuth, requireRestorePassword } from '../lib/auth.js';
 import { createRevision, safeSnapshot } from '../lib/revisions.js';
 import { sendInquiryNotification } from '../lib/email.js';
 import { featureEnabled } from '../lib/feature-flags.js';
@@ -151,7 +152,7 @@ router.post('/backups/export',async(req,res)=>{
   res.setHeader('Content-Type','application/json');res.setHeader('Content-Disposition',`attachment; filename="mahmudul-portfolio-${nowFile()}-v2.json"`);res.send(orderedBackupJson(backup,2));
 });
 router.post('/backups/validate',async(req,res)=>{const result=validateBackup(req.body);const conflicts:any={};if(result.valid){const d=req.body.data;conflicts.projects=await db.project.count({where:{slug:{in:d.projects.map((x:any)=>x.slug).filter(Boolean)}}});conflicts.content=await db.content.count({where:{slug:{in:d.content.map((x:any)=>x.slug).filter(Boolean)}}});conflicts.brands=await db.brand.count({where:{name:{in:(d.brands||[]).map((x:any)=>x.name).filter(Boolean)}}});}res.status(result.valid?200:400).json({...result,conflicts,writePerformed:false});});
-router.post('/backups/restore',async(req,res)=>{
+router.post('/backups/restore',requireRestorePassword,async(req,res)=>{
   const p=z.object({backup:z.any(),mode:z.enum(['SKIP_EXISTING','UPDATE_MATCHING','MERGE']).default('SKIP_EXISTING'),confirmation:z.literal('RESTORE VALIDATED BACKUP')}).safeParse(req.body);if(!p.success)return res.status(400).json({error:'A validated backup, safe mode, and exact confirmation are required.'});
   const validation=validateBackup(p.data.backup);if(!validation.valid)return res.status(400).json(validation);
   const d=p.data.backup.data;const before=await portableSnapshot(validation.includesPrivateData);const retention=Math.max(1,Math.min(365,Number(process.env.BACKUP_RETENTION_DAYS)||30));const preRestore=await db.backupRecord.create({data:{formatVersion:VERSION,status:'PRE_RESTORE',checksum:before.checksum,includedData:before.manifest.includedSections as Prisma.InputJsonValue,recordCounts:before.manifest.recordCounts as Prisma.InputJsonValue,payload:before as Prisma.InputJsonValue,requestedById:actor(res),includesPrivateData:validation.includesPrivateData,completedAt:new Date(),expiresAt:new Date(Date.now()+retention*86400000)}});
@@ -283,8 +284,17 @@ router.post(['/business/:id','/business/:id/:doc'],async(req,res)=>{
 });
 
 router.get('/inquiries',async(req,res)=>{const page=Math.max(1,Number(req.query.page)||1),pageSize=Math.min(100,Math.max(10,Number(req.query.pageSize)||50)),status=String(req.query.status||'');const where=status?{status}:{};const [inquiries,total]=await Promise.all([db.inquiry.findMany({where,orderBy:{createdAt:'desc'},skip:(page-1)*pageSize,take:pageSize}),db.inquiry.count({where})]);const inquiryIds=inquiries.map(x=>x.id);const [deliveries,activities]=await Promise.all([db.emailDelivery.findMany({where:{inquiryId:{in:inquiryIds}},orderBy:{createdAt:'desc'}}),db.inquiryActivity.findMany({where:{inquiryId:{in:inquiryIds}},orderBy:{createdAt:'desc'},take:500})]);res.json({inquiries:inquiries.map(x=>({...x,emailDeliveries:deliveries.filter(d=>d.inquiryId===x.id),activities:activities.filter(a=>a.inquiryId===x.id)})),total,page,pageSize});});
-router.get('/errors',async(req,res)=>{const resolved=String(req.query.resolved||'false')==='true';res.json({incidents:await db.errorIncident.findMany({where:{resolved},orderBy:{createdAt:'desc'},take:100})});});
-router.patch('/errors/:id',async(req,res)=>{const p=z.object({resolved:z.boolean()}).safeParse(req.body);if(!p.success)return res.status(400).json({error:'Resolved state required.'});res.json({incident:await db.errorIncident.update({where:{id:req.params.id},data:p.data})});});
+router.get('/errors',async(req,res)=>{
+  const resolved=String(req.query.resolved||'false')==='true';
+  const rows=await db.errorIncident.findMany({where:{resolved},orderBy:{createdAt:'desc'},take:100});
+  res.json({incidents:rows.map(safeIncident)});
+});
+router.patch('/errors/:id',async(req,res)=>{
+  const p=z.object({resolved:z.boolean()}).safeParse(req.body);
+  if(!p.success)return res.status(400).json({error:'Resolved state required.'});
+  const row=await db.errorIncident.update({where:{id:req.params.id},data:p.data});
+  res.json({incident:safeIncident(row)});
+});
 router.get('/activity',async(req,res)=>{const page=Math.max(1,Number(req.query.page)||1),pageSize=Math.min(100,Math.max(10,Number(req.query.pageSize)||50)),action=String(req.query.action||''),entity=String(req.query.entity||''),actorId=String(req.query.actorId||''),result=String(req.query.result||'');const where={...(action?{action:{contains:action,mode:'insensitive' as const}}:{}),...(entity?{entity}: {}),...(actorId?{actorId}:{}),...(result?{result}:{})};const [activity,total]=await Promise.all([db.activityLog.findMany({where,orderBy:{createdAt:'desc'},skip:(page-1)*pageSize,take:pageSize}),db.activityLog.count({where})]);res.json({activity,total,page,pageSize});});
 router.get('/inquiries.csv',async(_req,res)=>{const rows=await db.inquiry.findMany({orderBy:{createdAt:'desc'}});const esc=(v:any)=>`"${String(v??'').replaceAll('"','""')}"`;const fields=['createdAt','name','email','company','service','budget','timeline','status','priority','tags','followUpAt','estimatedValue','currency','proposalStatus','proposalDate','outcomeReason'];const csv=[fields.join(','),...rows.map(row=>fields.map(key=>esc(key==='tags'?(row.tags||[]).join('|'):(row as any)[key])).join(','))].join('\r\n');await db.activityLog.create({data:{action:'INQUIRY_EXPORT',entity:'INQUIRY',label:`Sensitive CSV export (${rows.length} records)`}});res.setHeader('Content-Type','text/csv; charset=utf-8');res.setHeader('Content-Disposition',`attachment; filename="inquiries-${nowFile()}.csv"`);res.send(csv);});
 router.get('/inquiries.xlsx',async(_req,res)=>{const rows=await db.inquiry.findMany({orderBy:{createdAt:'desc'}}),activities=rows.length?await db.inquiryActivity.findMany({where:{inquiryId:{in:rows.map(row=>row.id)}},orderBy:{createdAt:'desc'}}):[],contactById=new Map(rows.map(row=>[row.id,row.name]));const workbook=new ExcelJS.Workbook(),leads=workbook.addWorksheet('Leads'),activity=workbook.addWorksheet('Activity');leads.columns=[['Created','createdAt',22],['Name','name',24],['Email','email',32],['Company','company',24],['Service','service',22],['Project type','projectType',22],['Budget','budget',18],['Timeline','timeline',18],['Status','status',18],['Priority','priority',14],['Tags','tags',28],['Follow up','followUpAt',22],['Estimated value','estimatedValue',18],['Currency','currency',12],['Proposal status','proposalStatus',20],['Proposal date','proposalDate',22],['Outcome / next step','outcomeReason',42],['Message','message',60],['Internal notes','internalNotes',48]].map(([header,key,width])=>({header:String(header),key:String(key),width:Number(width)}));leads.addRows(rows.map(row=>({...row,tags:(row.tags||[]).join(', ')})));activity.columns=[{header:'Lead ID',key:'inquiryId',width:28},{header:'Contact',key:'contact',width:28},{header:'Action',key:'action',width:24},{header:'Note',key:'note',width:60},{header:'Created',key:'createdAt',width:22}];activity.addRows(activities.map(item=>({inquiryId:item.inquiryId,contact:contactById.get(item.inquiryId)||'',action:item.action,note:item.note,createdAt:item.createdAt})));for(const sheet of workbook.worksheets){sheet.views=[{state:'frozen',ySplit:1}];sheet.autoFilter={from:'A1',to:`${sheet.getColumn(sheet.columnCount).letter}1`};sheet.getRow(1).font={bold:true,color:{argb:'FF111111'}};sheet.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFC6FF4C'}};sheet.eachRow(row=>{row.alignment={vertical:'top',wrapText:true}})}await db.activityLog.create({data:{action:'INQUIRY_EXPORT',entity:'INQUIRY',label:`Sensitive XLSX export (${rows.length} records)`}});const out=Buffer.from(await workbook.xlsx.writeBuffer());res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');res.setHeader('Content-Disposition',`attachment; filename="leads-${nowFile()}.xlsx"`);res.send(out);});

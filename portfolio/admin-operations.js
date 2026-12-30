@@ -53,8 +53,10 @@
     const button=document.querySelector('#operationsRestoreBackup'),file=document.querySelector('#operationsBackupFile');
     button.disabled=true;file.disabled=true;
     try{
+      const currentPassword=await window.AdminAuth.confirmRestore();
+      if(!currentPassword)return;
       const data=await api('/backups/restore',{method:'POST',body:JSON.stringify({
-        backup:validatedBackup,mode:document.querySelector('#operationsRestoreMode').value,confirmation:'RESTORE VALIDATED BACKUP'
+        currentPassword,backup:validatedBackup,mode:document.querySelector('#operationsRestoreMode').value,confirmation:'RESTORE VALIDATED BACKUP'
       })});
       validatedBackup=null;file.value='';
       document.querySelector('#backupValidation').innerHTML='<span class="success">Restore complete.</span><pre>'+esc(JSON.stringify(data,null,2))+'</pre>';

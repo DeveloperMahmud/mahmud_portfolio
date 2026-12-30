@@ -110,6 +110,8 @@ Run from the repository root. Inspect [package scripts](../package.json) and the
 | Studio | `npm run test:page-studio`, `npx playwright test -c playwright.studio-audit.config.mjs` | Widget interactions, draft roundtrip and viewport checks |
 | Analytics | `npx playwright test -c playwright.monitor.config.mjs` | Admin report, CSV, scanner and Services fallback |
 | Auth and recovery | `npm run test:operations`, `node --test scripts/backup-integrity.test.mjs scripts/password-recovery.test.mjs` | Role boundaries, recovery failures and integrity checks |
+| Public visual matrix | `npx playwright test -c playwright.visual-matrix.config.mjs` | Review 12 fixture pages at 15 sizes. Use `--project=320 --project=1440` for a focused pass. |
+| CMS login | `npx playwright test -c playwright.admin-access.config.mjs` | Email challenge, optional duration, workspace lock, restore confirmation, account security |
 | Broad regression | `node --test --test-concurrency=3 scripts/*.test.mjs` | Exact pass, skip and failure counts |
 | Build | `npm run release:check` | Prisma validation, TypeScript and build. Supply a valid isolated DATABASE_URL. |
 | Durable records | [Rehearsal jobs](../.github/workflows/quality.yml) and [recovery runbook](OFFSITE_BACKUP_RUNBOOK_BN.md) | Use TEST_DATABASE_URL for a fresh local portfolio_rehearsal database. Verify what each script writes first. |
@@ -127,3 +129,7 @@ For visible work capture desktop and mobile evidence, plus tablet where layout c
 6. On failure, identify the last known good release and check schema compatibility before rolling back code. Use [operations guidance](operations-release-guide.md) and [off-site recovery](OFFSITE_BACKUP_RUNBOOK_BN.md) for data loss. A Git revert cannot restore deleted media or database rows.
 
 [Back to documentation](INDEX.md) · [Current handoff](../.codex/SESSION_HANDOFF.md#current-handoff)
+
+## Reviewing the visual matrix
+
+Run the matrix with local fixtures only. The server starts at http://127.0.0.1:8845 and stops at test exit. Review the HTML report under playwright-report/visual-matrix. The push workflow runs layout assertions and collects screenshots. Screenshot comparison is opt-in and requires reviewed references on the same OS and browser. In PowerShell use `$env:VISUAL_COMPARE='1'` and run the matrix command with `--update-snapshots=missing` once. Inspect each image in tests/visual-baselines before accepting it. Rerun without the update flag to compare. Dynamic content needs manual review. Check the deployed site separately, including authenticated panels. Never use production credentials in fixture tests.

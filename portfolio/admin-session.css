@@ -1,0 +1,13 @@
+.cms-lock {
+  box-sizing:border-box;width:min(420px,92vw);padding:26px;border:1px solid #63724b;
+  background:#111611;color:#eef1e9;border-radius:18px;font:16px/1.5 "DM Sans",sans-serif;
+}
+.cms-lock::backdrop {background:#080b09;opacity:1}
+.cms-lock h2 {font:600 26px/1.25 "Space Grotesk",sans-serif;margin:0 0 12px}
+.cms-lock p {margin:12px 0;color:#c5cdbf}
+.cms-lock a,.cms-lock button {display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;margin:6px 6px 0 0;border-radius:9px;border:1px solid #57684a;color:#eaf0de;background:#151e14;font:600 14px/1.3 "DM Sans",sans-serif;cursor:pointer}
+.cms-lock button {background:#c6ff40;color:#101310}
+#loginForm .session-choice {display:flex;align-items:center;gap:10px;font-size:14px!important;line-height:1.4;text-transform:none;letter-spacing:0;cursor:pointer}
+#loginForm .session-choice input {width:19px;height:19px;min-height:0;padding:0;margin:0;flex:none;accent-color:var(--lime)}
+#loginForm .session-note {font-size:13px;line-height:1.5;color:#b8c2b4;margin:0}
+.cms-lock input {display:block;width:100%;box-sizing:border-box;padding:12px;background:#090c0a;color:#fff;border:1px solid #63724b;border-radius:8px;margin:10px 0}

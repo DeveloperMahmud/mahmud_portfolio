@@ -8,7 +8,7 @@ test('Menu drafts, assignments, published snapshots and history stay separate',a
   t.after(register());
   const records=[],revisions=[],pages=[];
   const db={
-    adminSession:{create:async()=>({id:'fixture'}),findFirst:async()=>({lastSeenAt:new Date()})},
+    adminSession:{create:async()=>({id:'fixture'}),findFirst:async()=>({lastSeenAt:new Date(),expiresAt:new Date(Date.now()+28800000)})},
     user:{findUnique:async()=>({active:true,role,updatedAt:new Date(0)})},
     siteSettings:{findFirst:async()=>({pageStudioConfig:{cmsEnabled:true}})},
     navigationPreset:{

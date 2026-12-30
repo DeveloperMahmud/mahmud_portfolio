@@ -1,4 +1,67 @@
 import {expect,test} from '@playwright/test';
+test('restore verification requires a password and cancellation discards it',async({page})=>{
+  await page.route('**/api/**',route=>route.fulfill({status:401,json:{}}));
+  await page.goto('/admin.html');
+  const open=()=>page.evaluate(()=>{window.confirmation=window.AdminAuth.confirmRestore()});
+  await open();
+  const dialog=page.getByRole('dialog',{name:'Confirm backup restore'});
+  await dialog.getByText('Confirm restore',{exact:true}).click();
+  await expect(dialog).toBeVisible();
+  await dialog.locator('input').fill('discard-me');
+  await dialog.getByText('Cancel').click();
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(async()=>Boolean(await window.confirmation))).toBe(false);
+  await open();
+  await expect(dialog.locator('input')).toHaveValue('');
+  await dialog.locator('input').fill('fixture-only');
+  await dialog.getByText('Confirm restore',{exact:true}).click();
+  expect(await page.evaluate(()=>window.confirmation)).toBe('fixture-only');
+  await expect(dialog).toHaveCount(0);
+});
+for(const width of [360,1440])test('explicit session duration and email code '+width,async({page},info)=>{
+  await page.setViewportSize({width,height:800});
+  let login;
+  await page.route('**/api/**',route=>{
+    if(route.request().url().endsWith('/auth/login')){
+      login=route.request().postDataJSON();
+      return route.fulfill({status:202,json:{twoFactorRequired:true,method:'email',challenge:'fixture'}});
+    }
+    return route.fulfill({status:401,json:{}});
+  });
+  await page.goto('/admin.html');
+  await expect(page.locator('#keepSignedIn')).not.toBeChecked();
+  await page.locator('#loginPanel').screenshot({path:info.outputPath('login.png')});
+  await page.locator('#loginEmail').fill('editor@example.invalid');
+  await page.locator('#loginPassword').fill('Local-test-only');
+  if(width===1440)await page.locator('#keepSignedIn').check();
+  await page.locator('#loginForm [type=submit]').click();
+  await expect(page.locator('#mfaForm')).toContainText('account email');
+  expect(login.keepSignedIn).toBe(width===1440);
+  await expect(page.locator('#loginPassword')).toHaveValue('');
+  await page.locator('#cancelMfa').click();
+  await expect(page.locator('#loginForm')).toBeVisible();
+});
+test('session locks on inactivity, resumes only for the original user and ignores synthetic input',async({page})=>{
+  let owner='a',pings=0;
+  await page.clock.install();
+  await page.route('**/api/auth/me',route=>route.fulfill({json:{user:{id:owner},idleExpiresAt:new Date(Date.now()+1800000).toISOString()}}));
+  await page.route('**/api/auth/activity',route=>{pings++;return route.fulfill({status:204})});
+  await page.route('**/fixture-session',route=>route.fulfill({contentType:'text/html',body:'<button>Write</button><script src="/admin-session.js"></script>'}));
+  await page.goto('/fixture-session');
+  await page.locator('button').dispatchEvent('keydown');
+  expect(pings).toBe(0);
+  await page.getByText('Write').click();
+  await expect.poll(()=>pings).toBe(1);
+  owner='b';
+  await page.clock.fastForward(1801000);
+  await expect(page.getByRole('dialog')).toContainText('different account');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  owner='a';
+  await page.clock.setSystemTime(new Date());
+  await page.getByText('Check sign-in').click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
 test('login advances to authenticator challenge without exposing challenge in URL',async({page})=>{
   const payloads=[];
   await page.route('**/api/auth/login',async route=>{const payload=route.request().postDataJSON();payloads.push(payload);if(payloads.length===1)return route.fulfill({status:202,json:{twoFactorRequired:true,challenge:'fixture-signed-challenge'}});return route.fulfill({status:401,json:{error:'Fixture stopped before a real session was created.'}})});

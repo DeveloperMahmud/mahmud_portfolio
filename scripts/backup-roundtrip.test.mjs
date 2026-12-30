@@ -36,8 +36,18 @@ async function backupFixture(){
     $transaction:async fn=>fn(db)
   },{get:(target,key)=>target[key]??empty});
   const handlers=new Map();
-  const register=(name,fn)=>handlers.set(name,fn);
-  const scope={...helpers,router:{get:register,post:register},db,Prisma,z,safeSnapshot,featureEnabled:async()=>true};
+  // phase2-auth tests the real password guard. Model its boundary here
+  // without connecting the isolated backup catalog to a user database.
+  const requireRestorePassword=(req,res,next)=>{
+    if(req.body.currentPassword!=='fixture-only')return res.status(403).json({error:'Password required'});
+    delete req.body.currentPassword;
+    return next();
+  };
+  const register=(name,...steps)=>handlers.set(name,(req,res)=>{
+    const run=i=>steps[i](req,res,()=>run(i+1));
+    return run(0);
+  });
+  const scope={...helpers,requireRestorePassword,router:{get:register,post:register},db,Prisma,z,safeSnapshot,featureEnabled:async()=>true};
   new Function(...Object.keys(scope),js)(...Object.values(scope));
   async function request(path,body={},id=''){
     let status=200,value;
@@ -54,7 +64,8 @@ test('export, validate, skip-existing restore and revalidate a reordered pre-res
   const {checksum,...unsigned}=backup;
   assert.equal(createHash('sha256').update(JSON.stringify(unsigned)).digest('hex'),checksum,'older v2 readers can still verify a new export');
   assert.equal((await request('validate',backup)).value.valid,true);
-  const restore=()=>request('restore',{backup,mode:'SKIP_EXISTING',confirmation:'RESTORE VALIDATED BACKUP'});
+  const restore=(currentPassword='fixture-only')=>request('restore',{currentPassword,backup,mode:'SKIP_EXISTING',confirmation:'RESTORE VALIDATED BACKUP'});
+  assert.equal((await restore('')).status,403);
   const {value:result}=await restore();
   assert.equal(result.skipped.projects,1);
   assert.equal(result.updated.projects,0);

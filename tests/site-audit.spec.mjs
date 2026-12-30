@@ -565,6 +565,7 @@ test('Skills and Tools retain mobile gutters with CMS labels',async({page,baseUR
     await page.setViewportSize({width,height:900});
     for(const id of ['tools','skills']){
       const section=page.locator('#'+id);
+      await expect(section).toContainText('LongUnbrokenCustomLabelForNarrowScreens',{timeout:15000});
       await expect(section.locator('.skill-card')).toHaveCount(3);
       await section.evaluate(el=>window.scrollTo({top:el.offsetTop-84,behavior:'instant'}));
       await page.screenshot({path:info.outputPath(id+width+'.png'),animations:'disabled'});
@@ -821,13 +822,21 @@ test('case chapters and results respect project settings',async({page,baseURL},i
   await results.screenshot({path:info.outputPath('results.png')});
   await article.locator('.case-inquiry').screenshot({path:info.outputPath('inquiry.png')});
   const grip=article.locator('.compare-grip');
-  await grip.scrollIntoViewIfNeeded();
+  // A lazy comparison image changes the grip height once its ratio is known.
+  // Wait for that layout before measuring the drag coordinates.
+  await article.locator('.compare img').evaluateAll(async images=>{
+    await Promise.all(images.map(image=>{image.loading='eager';return image.decode()}));
+  });
+  await expect(async()=>{
+    await grip.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await grip.hover({timeout:2000});
+    await expect(grip).toBeInViewport({ratio:0.98,timeout:1000});
+  }).toPass({timeout:15000});
   const box=await grip.boundingBox();
   expect(box.height).toBeLessThanOrEqual(page.viewportSize().height*.68+1);
-  await page.mouse.move(box.x+22,box.y+box.height/2);
-  await page.mouse.down();
-  await page.mouse.move(box.x+75,box.y+box.height/2,{steps:4});
-  await page.mouse.up();
+  const comparison=article.locator('.compare');
+  const bounds=await comparison.boundingBox();
+  await grip.dragTo(comparison,{targetPosition:{x:bounds.width*.72,y:box.height/2}});
   expect(Number(await article.locator('.compare input').inputValue())).toBeGreaterThan(50);
   await article.locator('.compare').screenshot({path:info.outputPath('slider.png')});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);

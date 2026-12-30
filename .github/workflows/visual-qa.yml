@@ -1,0 +1,43 @@
+name: Portfolio visual QA
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test -c playwright.admin-access.config.mjs --output=test-results/access
+      - name: Page Studio widgets and Homepage Studio history
+        if: success() || failure()
+        run: npx playwright test -c playwright.studio-audit.config.mjs --timeout=240000
+      - name: CMS panels and recovery with local fixtures
+        if: success() || failure()
+        run: npx playwright test -c playwright.admin-editors.config.mjs dashboard-preview --grep 'settings panels|SEO findings|live settings and recovery|workspace layout 768' --timeout=120000
+      - name: Check Skills and the project comparison slider
+        if: success() || failure()
+        run: npx playwright test -c playwright.site.config.mjs --grep 'case chapters|Skills and Tools retain'
+      - run: npx playwright test -c playwright.visual-matrix.config.mjs
+        if: success() || failure()
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: visual-review
+          path: |
+            playwright-report/visual-matrix
+            test-results/access
+            test-results/admin-editors-run
+            test-results/site
+          retention-days: 7

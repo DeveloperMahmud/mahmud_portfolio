@@ -85,10 +85,13 @@
       grip.setAttribute('aria-hidden','true');
       grip.textContent = '↔';
       grip.onpointerdown = event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        event.preventDefault();
         grip.setPointerCapture(event.pointerId);
         slider.focus({preventScroll:true});
       };
-      grip.onpointermove = event => {
+      // A fast release can arrive before the last coalesced move.
+      grip.onpointerup = grip.onpointermove = event => {
         if (!grip.hasPointerCapture(event.pointerId)) return;
         const rect = first.getBoundingClientRect();
         slider.value = String(100 * (event.clientX - rect.left) / rect.width);

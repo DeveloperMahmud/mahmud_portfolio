@@ -3,7 +3,7 @@ import { assistantKeys, createAssistantBackoff } from '../lib/assistant-keys.js'
 import {publicMenuSet} from '../lib/navigation-presets.js';
 import { Router } from 'express';
 import { relatedProjects } from '../lib/related-projects.js';
-import { db } from '../lib/db.js';
+import { db, retryConnectionRead } from '../lib/db.js';
 import { hashShareToken } from '../lib/tokens.js';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
@@ -54,7 +54,7 @@ router.get('/creative-lab/:slug',async(req,res)=>{
   res.json({tool});
 });
 router.get('/recruiter',async(_req,res)=>{
-  const now=new Date(),settings=await db.siteSettings.findFirst(),config=parseRecruiterConfig(settings?.aboutConfig);
+  const now=new Date(),settings=await retryConnectionRead(()=>db.siteSettings.findFirst()),config=parseRecruiterConfig(settings?.aboutConfig);
   const projectWhere={deletedAt:null,status:'PUBLISHED' as const,visibility:'PUBLIC' as const,clientOnly:false,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]};
   const projects=await db.project.findMany({where:{...projectWhere,...(config.featuredProjectSlugs.length?{slug:{in:config.featuredProjectSlugs}}:{featured:true})},orderBy:[{sortOrder:'asc'},{createdAt:'desc'}],take:6,select:{id:true,title:true,slug:true,category:true,service:true,client:true,year:true,role:true,description:true,challenge:true,approach:true,process:true,results:true,deliverables:true,tools:true,coverImage:true,homepageImage:true,projectSubtitle:true}});
   if(config.featuredProjectSlugs.length)projects.sort((a,b)=>config.featuredProjectSlugs.indexOf(a.slug)-config.featuredProjectSlugs.indexOf(b.slug));
@@ -69,7 +69,7 @@ router.get('/recruiter',async(_req,res)=>{
   res.json({profile:{roleTitle:config.roleTitle,headline:config.headline,introduction:config.introduction,availability:settings?.availability?String(config.availabilityStatement||settings.availabilityLabel||'Available for the right opportunity.'):'',skills:config.skills.length?config.skills:derivedSkills,experience:config.experience.filter(item=>item.verified),primaryAction:config.primaryAction,contactAction:config.contactAction,cvAvailable:Boolean(about.cvUrl)},projects,pillars});
 });
 router.get('/studio',async(_req,res)=>{
-  const now=new Date(),settings=await db.siteSettings.findFirst(),config=parseStudioConfig(settings?.aboutConfig);
+  const now=new Date(),settings=await retryConnectionRead(()=>db.siteSettings.findFirst()),config=parseStudioConfig(settings?.aboutConfig);
   const projectWhere={deletedAt:null,status:'PUBLISHED' as const,visibility:'PUBLIC' as const,clientOnly:false,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]};
   const [projects,testimonials]=await Promise.all([
     db.project.findMany({where:{...projectWhere,...(config.featuredProjectSlugs.length?{slug:{in:config.featuredProjectSlugs}}:{featured:true})},orderBy:[{sortOrder:'asc'},{createdAt:'desc'}],take:6,select:{id:true,title:true,slug:true,category:true,service:true,client:true,year:true,role:true,description:true,results:true,deliverables:true,coverImage:true,homepageImage:true,projectSubtitle:true}}),
@@ -84,7 +84,7 @@ router.get('/studio',async(_req,res)=>{
 router.get('/services/:slug',async(req,res)=>{
   const route=studioServiceRoute(String(req.params.slug||''));
   if(!route)return res.status(404).json({error:'Service not found.'});
-  const now=new Date(),settings=await db.siteSettings.findFirst(),config=parseStudioConfig(settings?.aboutConfig);
+  const now=new Date(),settings=await retryConnectionRead(()=>db.siteSettings.findFirst()),config=parseStudioConfig(settings?.aboutConfig);
   const service=config.services.find(item=>item.serviceId===route.serviceId);
   if(!service?.isPublished)return res.status(404).json({error:'Service not found.'});
   const candidates=await db.project.findMany({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},orderBy:[{featured:'desc'},{sortOrder:'asc'},{createdAt:'desc'}],take:30,select:{id:true,title:true,slug:true,category:true,service:true,type:true,client:true,year:true,role:true,description:true,challenge:true,approach:true,process:true,results:true,deliverables:true,tools:true,coverImage:true,homepageImage:true,projectSubtitle:true}});
@@ -95,7 +95,7 @@ router.get('/services/:slug',async(req,res)=>{
 });
 router.get('/presentation/:mode',async(req,res)=>{
   const mode=z.enum(['recruiter','client']).safeParse(req.params.mode);if(!mode.success)return res.status(404).json({error:'Presentation not found.'});
-  const now=new Date(),settings=await db.siteSettings.findFirst(),presentation=parsePresentationConfig(settings?.aboutConfig),config=presentation[mode.data];
+  const now=new Date(),settings=await retryConnectionRead(()=>db.siteSettings.findFirst()),presentation=parsePresentationConfig(settings?.aboutConfig),config=presentation[mode.data];
   if(!config.enabled)return res.status(404).json({error:'Presentation is not published.'});
   const projects=config.projectSlugs.length?await db.project.findMany({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,slug:{in:config.projectSlugs},OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},select:{id:true,title:true,slug:true,category:true,service:true,type:true,client:true,year:true,role:true,description:true,challenge:true,approach:true,process:true,results:true,deliverables:true,tools:true,coverImage:true,homepageImage:true,projectSubtitle:true}}):[];
   projects.sort((a,b)=>config.projectSlugs.indexOf(a.slug)-config.projectSlugs.indexOf(b.slug));
@@ -119,7 +119,7 @@ const backoff=createAssistantBackoff();
 router.get('/assistant/status', async (_req,res) => {
   const {primary,secondary}=assistantKeys();
   const primaryConfigured=Boolean(primary), secondaryConfigured=Boolean(secondary && secondary!==primary);
-  const settings=assistantSettings((await db.siteSettings.findFirst({select:{securityConfig:true}}).catch(()=>null))?.securityConfig);
+  const settings=assistantSettings((await retryConnectionRead(()=>db.siteSettings.findFirst({select:{securityConfig:true}})).catch(()=>null))?.securityConfig);
   const model = settings.model||String(process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim().replace(/[^a-zA-Z0-9._-]/g,'') || 'gemini-3.5-flash-lite';
   res.set('Cache-Control','no-store').json({configured:settings.enabled&&(primaryConfigured || secondaryConfigured),enabled:settings.enabled,primaryConfigured,secondaryConfigured,model,provider:'Gemini'});
 });
@@ -132,7 +132,7 @@ async function assistantOutcome(status:'ANSWERED'|'LIMITED'|'FAILED',fallback=fa
 router.post('/assistant', async (req,res)=>{
   const parsed=assistantRequestSchema.safeParse(req.body);
   if(!parsed.success)return res.status(400).json({error:'Please send a valid question.'});
-  const assistant=assistantSettings((await db.siteSettings.findFirst({select:{securityConfig:true}}))?.securityConfig);
+  const assistant=assistantSettings((await retryConnectionRead(()=>db.siteSettings.findFirst({select:{securityConfig:true}})))?.securityConfig);
   if(!assistant.enabled)return res.status(503).json({error:'The AI assistant is currently paused. Please use the contact form or WhatsApp.',code:'AI_DISABLED'});
   const {keys}=assistantKeys();
   res.set('Cache-Control','no-store');
@@ -146,7 +146,7 @@ router.post('/assistant', async (req,res)=>{
   };
   try{
     const [settings,projects]=await Promise.all([
-      db.siteSettings.findFirst({select:{siteName:true,title:true,email:true,phone:true,location:true,availability:true,availabilityLabel:true,skillsConfig:true,capabilitiesConfig:true}}),
+      retryConnectionRead(()=>db.siteSettings.findFirst({select:{siteName:true,title:true,email:true,phone:true,location:true,availability:true,availabilityLabel:true,skillsConfig:true,capabilitiesConfig:true}})),
       db.project.findMany({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,OR:[{scheduledAt:null},{scheduledAt:{lte:new Date()}}]},orderBy:[{featured:'desc'},{sortOrder:'asc'},{createdAt:'desc'}],take:18,select:{title:true,slug:true,category:true,service:true,description:true,deliverables:true,tools:true,year:true}})
     ]);
     const context=assistantContext(settings as Record<string,any>|null,projects as Array<Record<string,any>>);
@@ -249,12 +249,12 @@ router.get('/projects/:slug', async (req, res) => {
   res.set('Cache-Control','public, max-age=60, s-maxage=300, stale-while-revalidate=600');
   res.json({ project:publicProjectDto(project as unknown as Record<string,unknown>),nextProject,relatedProjects:relatedProjects(project,ordered,next?.id) });
 });
-router.get('/settings', async (_req,res)=>{ let settings=await db.siteSettings.findFirst(); if(!settings) settings=await db.siteSettings.create({data:{}}); const {inquiryRecipientEmail:_,inquirySubject:__,securityConfig:___,...publicSettings}=settings; const about=record(publicSettings.aboutConfig);
+router.get('/settings', async (_req,res)=>{ let settings=await retryConnectionRead(()=>db.siteSettings.findFirst()); if(!settings) settings=await db.siteSettings.create({data:{}}); const {inquiryRecipientEmail:_,inquirySubject:__,securityConfig:___,...publicSettings}=settings; const about=record(publicSettings.aboutConfig);
   const {estimator:_privatePackages,...landing}=record(about.servicesLanding);
   const aboutConfig=about.servicesLanding?{...about,servicesLanding:landing}:publicSettings.aboutConfig;
   const menuSets=(await db.navigationPreset.findMany({where:{status:'PUBLISHED',deletedAt:null},select:{publishedSnapshot:true}})).map(row=>publicMenuSet(row.publishedSnapshot)).filter(Boolean);
   res.json({settings:{...publicSettings,menuSets,aboutConfig,skillsConfig:Array.isArray(publicSettings.skillsConfig)?publicSettings.skillsConfig:[]}}); });
-router.get('/cv',async(_req,res)=>{if(!await featureEnabled('cvDownload'))return res.status(404).json({error:'CV download is disabled.'});const settings=await db.siteSettings.findFirst();const about=(settings?.aboutConfig&&typeof settings.aboutConfig==='object'&&!Array.isArray(settings.aboutConfig)?settings.aboutConfig:{}) as Record<string,unknown>;const url=String(about.cvUrl||'').trim(),filename=String(about.cvFilename||'Mahmudul-Hassan-CV.pdf').replace(/[^a-zA-Z0-9._-]/g,'-');if(!url)return res.status(404).json({error:'CV is not available.'});try{res.setHeader('Content-Disposition',`attachment; filename="${filename.endsWith('.pdf')?filename:`${filename}.pdf`}"`);res.setHeader('Content-Type','application/pdf');if(url.startsWith('/')){const frontend=path.resolve(process.cwd(),'portfolio'),target=path.resolve(frontend,url.replace(/^\/+/,''));if(!target.startsWith(frontend))return res.status(400).json({error:'Invalid CV path.'});return res.sendFile(target)}const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))return res.status(400).json({error:'Invalid CV URL.'});const upstream=await fetch(parsed,{signal:AbortSignal.timeout(10000)});if(!upstream.ok)return res.status(502).json({error:'CV storage could not be reached.'});const declared=Number(upstream.headers.get('content-length')||0);if(declared>8_000_000)return res.status(413).json({error:'CV file is too large.'});const body=Buffer.from(await upstream.arrayBuffer());if(body.length>8_000_000||body.subarray(0,5).toString('ascii')!=='%PDF-')return res.status(502).json({error:'Stored CV is not a valid PDF.'});return res.send(body)}catch{return res.status(502).json({error:'CV download is temporarily unavailable.'})}});
+router.get('/cv',async(_req,res)=>{if(!await featureEnabled('cvDownload'))return res.status(404).json({error:'CV download is disabled.'});const settings=await retryConnectionRead(()=>db.siteSettings.findFirst());const about=(settings?.aboutConfig&&typeof settings.aboutConfig==='object'&&!Array.isArray(settings.aboutConfig)?settings.aboutConfig:{}) as Record<string,unknown>;const url=String(about.cvUrl||'').trim(),filename=String(about.cvFilename||'Mahmudul-Hassan-CV.pdf').replace(/[^a-zA-Z0-9._-]/g,'-');if(!url)return res.status(404).json({error:'CV is not available.'});try{res.setHeader('Content-Disposition',`attachment; filename="${filename.endsWith('.pdf')?filename:`${filename}.pdf`}"`);res.setHeader('Content-Type','application/pdf');if(url.startsWith('/')){const frontend=path.resolve(process.cwd(),'portfolio'),target=path.resolve(frontend,url.replace(/^\/+/,''));if(!target.startsWith(frontend))return res.status(400).json({error:'Invalid CV path.'});return res.sendFile(target)}const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))return res.status(400).json({error:'Invalid CV URL.'});const upstream=await fetch(parsed,{signal:AbortSignal.timeout(10000)});if(!upstream.ok)return res.status(502).json({error:'CV storage could not be reached.'});const declared=Number(upstream.headers.get('content-length')||0);if(declared>8_000_000)return res.status(413).json({error:'CV file is too large.'});const body=Buffer.from(await upstream.arrayBuffer());if(body.length>8_000_000||body.subarray(0,5).toString('ascii')!=='%PDF-')return res.status(502).json({error:'Stored CV is not a valid PDF.'});return res.send(body)}catch{return res.status(502).json({error:'CV download is temporarily unavailable.'})}});
 router.get('/testimonials', async (_req,res)=>{ if(!await featureEnabled('testimonials'))return res.json({testimonials:[]});const testimonials=await db.testimonial.findMany({where:{published:true,deletedAt:null},orderBy:[{featured:'desc'},{sortOrder:'asc'}]}); res.json({testimonials}); });
 router.get('/brands', async (_req, res) => {
   const brands = await db.brand.findMany({ where: { active: true,deletedAt:null }, orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }] });
