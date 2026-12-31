@@ -865,3 +865,7 @@ html[data-theme-tokens=ready] :is(.card,.panel,.project-card,.testimonial-card){
 .archive-results.compact .collection-save{margin-right:4px}
 @media(max-width:800px){.archive-controls{position:relative;top:auto;margin-inline:0;padding:18px 0;background:transparent;backdrop-filter:none}.archive-page>.collection-summary{position:sticky;top:67px;z-index:19;margin-inline:-5vw;padding-inline:5vw;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(14px)}.archive-results:not(.compact) .archive-entry:is(:hover,:focus-within) .archive-card{transform:none}}
 @media(prefers-reduced-motion:reduce){.archive-results .archive-card,.archive-results .archive-card img{transition:none!important}.archive-results:not(.compact) .archive-entry:is(:hover,:focus-within) .archive-card{transform:none}}
+footer.portfolio-footer { flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+.portfolio-policy-links { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.portfolio-policy-links a { display: inline-flex; align-items: center; min-height: 36px; font-size: 13px; letter-spacing: .02em; color: var(--muted, #abb5aa); }
+.portfolio-policy-links a:is(:hover, :focus-visible) { color: var(--accent, #c8ff42); text-decoration: underline; text-underline-offset: 4px; }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Search Console privacy policy | Mahmud Portfolio</title>
+  <link rel="stylesheet" href="/search-console.css">
+</head>
+<body>
+<header><a href="/">Mahmud Portfolio</a><span>Google Search Console</span></header>
+<main>
+  <h1>Privacy policy</h1>
+  <p>This policy covers the Google Search Console integration in Mahmud Portfolio’s private CMS. Visitors can browse the portfolio without connecting a Google account.</p>
+  <h2>What the CMS reads</h2>
+  <p>Google’s read-only permission covers verified sites accessible to the connected account. The CMS requests reports for the configured portfolio property. It reads search queries, clicks, impressions, average positions and page indexing and crawl details so authorized CMS users can monitor search visibility.</p>
+  <h2>Storage and sharing</h2>
+  <p>The server uses a refresh token stored in Vercel Production secrets to obtain temporary access tokens from Google. Vercel hosts the integration and processes the requests. The reporting endpoint returns results directly to the authenticated CMS with caching disabled. It does not save a separate report history in the portfolio database.</p>
+  <p>The integration does not sell Google data, display it on the public portfolio, use it for advertising or send it to the portfolio’s AI assistant. Use of Google API data follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+  <h2>Revoke access or request deletion</h2>
+  <p>To stop future access, remove Mahmud Portfolio from your <a href="https://myaccount.google.com/connections">Google Account connections</a>. The refresh token stays in deployment settings until replaced or removed. Revoking access invalidates the grant. It does not delete your Search Console records at Google.</p>
+  <p>To request removal of stored credentials or ask about your data, <a href="/#contact">contact Mahmudul Hassan</a>. Please keep passwords and tokens out of your message.</p>
+</main>
+<footer><a href="/terms.html">Terms of service</a><a href="/">Back to portfolio</a></footer>
+</body>
+</html>
