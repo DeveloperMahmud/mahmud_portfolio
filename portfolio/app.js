@@ -46,7 +46,14 @@
     el.style.setProperty('--phrase-height',probe.offsetHeight+'px');
     probe.remove();
   }
-  new ResizeObserver(sizeIntro).observe(el.closest('h1')||el);
+  // Writing height during ResizeObserver delivery can trigger another layout pass.
+  let introWidth=-1, introFrame=0;
+  new ResizeObserver(([entry])=>{
+    if(entry.contentRect.width===introWidth)return;
+    introWidth=entry.contentRect.width;
+    cancelAnimationFrame(introFrame);
+    introFrame=requestAnimationFrame(sizeIntro);
+  }).observe(el.closest('h1')||el);
   document.fonts.ready.then(sizeIntro);
   const restart=()=>{if(!active)return;cycle++;clear();typeLoop();};
   const typeLoop=()=>{

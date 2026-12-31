@@ -49,3 +49,27 @@ test('failed optimized hero retries the original and accepts a Studio replacemen
   await img.evaluate(el=>el.decode());
   expect(await img.evaluate(el=>el.currentSrc)).toBe(baseURL+'/assets/portfolio-share.jpg');
 });
+
+test('hero remeasures after resizing without observer loops',async({page,baseURL})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects:[],content:[],brands:[],testimonials:[],settings:{}}});
+    return route.continue();
+  });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-home-base-ready','true');
+  const intro=page.locator('[data-typewriter]').first();
+  for(const width of [1440,390,820,320,1280]){
+    await page.setViewportSize({width,height:800});
+    await intro.evaluate(async el=>{
+      await document.fonts.ready;
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    });
+    expect(await intro.evaluate(el=>parseFloat(el.style.getPropertyValue('--phrase-height')))).toBeGreaterThan(0);
+  }
+  expect(errors).toEqual([]);
+});

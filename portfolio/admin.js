@@ -252,7 +252,7 @@ function uploadOneWithProgress(file,onProgress){return new Promise((resolve,reje
 async function uploadMediaFiles(files){const list=[...files];if(!list.length)return;const max=25*1024*1024;const valid=list.filter(f=>f.size<=max&&f.type.startsWith('image/'));const skipped=list.length-valid.length;if(!valid.length){showToast('No valid image files selected.',false);return}let done=0,failed=0;setMediaProgress('UPLOADING MEDIA…',valid.length,0,0);try{for(const f of valid){try{mediaUploadState.currentFile=f.name;mediaUploadState.currentPct=0;renderMediaProgress();await uploadOneWithProgress(f,(loaded,total)=>{mediaUploadState.currentPct=total?Math.round((loaded/total)*100):0;renderMediaProgress()});done++;mediaUploadState.done=done;mediaUploadState.currentPct=0;renderMediaProgress()}catch(e){failed++;mediaUploadState.failed=failed;renderMediaProgress()}}showToast(`${done} uploaded${failed?` · ${failed} failed`:''}${skipped?` · ${skipped} skipped`:''}.`,failed===0);await loadMedia()}finally{finishMediaProgress();document.querySelector('#mediaUpload').value=''}}
 
 const ADMIN_TAB_NAMES=['dashboard','activity','analytics','seo','operations','leads','motion','projects','content','brands','creative-tools','media','imports','homepage','production-navigation','control-center','maintenance','account'];
-function openAdminTab(name,{syncUrl=true}={}){
+function openAdminTab(name,{syncUrl=true,deferDashboard=false}={}){
   name=String(name||'dashboard').trim();
   if(name==='activity'&&!['ADMIN','MODERATOR'].includes(currentCmsRole))return false;
   const panel=$('#'+name+'Tab');
@@ -271,7 +271,8 @@ function openAdminTab(name,{syncUrl=true}={}){
     history.replaceState({adminTab:name},'',url);
   }
   document.dispatchEvent(new CustomEvent('admin:tabchange',{detail:{name,panel}}));
-  if(name==='dashboard')loadDashboard();
+  // On initial login load() refreshes once the project and journal collections are ready.
+  if(name==='dashboard'&&!deferDashboard)loadDashboard();
   if(name==='account')loadAccount();
   if(name==='maintenance'){switchMaintenancePanel('overview');loadMaintenance()}
   if(name==='media'){loadMediaView();mediaLoad=loadMedia()}
@@ -776,7 +777,7 @@ const baseFillExperienceControls=fillExperienceControls;fillExperienceControls=f
 $('#year').value=new Date().getFullYear();$('#sortOrder').value=0;$('#sliderEnabled').checked=true;$('#sliderTransition').value='AUTO';$('#contentStatus')&&($('#contentStatus').value='DRAFT');renderGallery();updateProjectSeoPreview();updateContentSeoPreview();updateSiteSeoPreview();if(!window.AdminAuth?.resetMode)boot();
 function initialTabName(){return location.hash.match(/^#admin-([a-z0-9-]+)$/)?.[1]||'dashboard'}
 function openInitialAdminTab(attempt=0){
-  if(openAdminTab(initialTabName(),{syncUrl:false}))return;
+  if(openAdminTab(initialTabName(),{syncUrl:false,deferDashboard:attempt===0}))return;
   if(attempt<40)return setTimeout(()=>openInitialAdminTab(attempt+1),50);
   openAdminTab('dashboard',{syncUrl:false});
 }

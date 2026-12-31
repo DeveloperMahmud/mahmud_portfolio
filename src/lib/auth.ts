@@ -1,3 +1,4 @@
+import { productionRuntime } from './env.js';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import type { Request, Response, NextFunction } from 'express';
@@ -9,7 +10,7 @@ const roles=new Set(['ADMIN','EDITOR','WRITER','MODERATOR','VIEWER']);
 const secret = () => {
   const value = process.env.JWT_SECRET?.trim();
   if (value) return value;
-  if (process.env.NODE_ENV === 'production') throw new Error('JWT_SECRET is required in production');
+  if (productionRuntime()) throw new Error('JWT_SECRET is required in production');
   return 'dev-only-secret-change-me';
 };
 
@@ -20,7 +21,7 @@ export const IDLE_MS=30*60_000;
 const DEFAULT_MS=8*60*60_000;
 const KEEP_MS=7*24*60*60_000;
 const DEVICE_COOKIE='mh_verified_device';
-const cookieOptions=(maxAge=DEFAULT_MS)=>({ httpOnly: true as const, secure: process.env.NODE_ENV === 'production', sameSite: 'strict' as const, maxAge, path: '/', priority:'high' as const });
+const cookieOptions=(maxAge=DEFAULT_MS)=>({ httpOnly: true as const, secure: productionRuntime(), sameSite: 'strict' as const, maxAge, path: '/', priority:'high' as const });
 export async function setSession(req:Request,res: Response, userId: string, role: string, updatedAt?:Date, keepSignedIn=false) {
   const lifetime=keepSignedIn?KEEP_MS:DEFAULT_MS;
   const userAgent=String(req.get('user-agent')||'').slice(0,500),address=ipHash(req.ip||req.socket.remoteAddress||'unknown'),expiresAt=new Date(Date.now()+lifetime);

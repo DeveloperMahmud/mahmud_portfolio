@@ -10,8 +10,13 @@ export function searchConsoleReady(env = process.env){
     .every(field => Boolean(env['GOOGLE_SEARCH_CONSOLE_'+field]?.trim()));
 }
 
+// A hosting override must not turn off deployed session and origin protections.
+export function productionRuntime(env = process.env) {
+  return env.NODE_ENV === 'production' || env.VERCEL_ENV === 'production';
+}
+
 export function validateEnvironment(){
-  const production=process.env.NODE_ENV==='production';
+  const production=productionRuntime();
   const productionDeployment=production&&process.env.VERCEL_ENV!=='preview';
   const missing:string[]=[];
   if(!process.env.DATABASE_URL?.trim())missing.push('DATABASE_URL');

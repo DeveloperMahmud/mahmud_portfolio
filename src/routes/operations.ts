@@ -1,4 +1,4 @@
-import { signingKeyReady, searchConsoleReady } from '../lib/env.js';
+import { signingKeyReady, searchConsoleReady, productionRuntime } from '../lib/env.js';
 import {documentInput,documentBackup,documentTotal} from '../lib/business-document.js';
 import { assistantKeys } from '../lib/assistant-keys.js';
 import { safeIncident } from '../lib/monitoring.js';
@@ -316,7 +316,7 @@ router.get('/release',async(_req,res)=>{
     separateMfaKey: Boolean(process.env.MFA_ENCRYPTION_KEY?.trim()),
     enrolledAccounts: await db.user.count({where:{twoFactorEnabledAt:{not:null}}})
   } : undefined;
-  res.json({checks:[{name:'Dependency install',command:'npm ci',required:true},{name:'Prisma generation',command:'npx prisma generate',required:true},{name:'Typecheck',command:'npm run typecheck',required:true},{name:'Production build',command:'npm run build',required:true},{name:'Migration deployment',command:'npx prisma migrate deploy',required:true},{name:'Read-only smoke tests',command:'npm run test:smoke',required:true}],environment:{rotation,required:{DATABASE_URL:Boolean(process.env.DATABASE_URL),JWT_SECRET:signingKeyReady(),PRODUCTION_VALIDATION:process.env.NODE_ENV==='production'},optional:{ERROR_MONITORING_ENABLED:process.env.ERROR_MONITORING_ENABLED==='true',SENTRY_DSN:Boolean(process.env.SENTRY_DSN),RESEND:Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL),INDEXNOW:Boolean(process.env.INDEXNOW_KEY),SEARCH_CONSOLE:searchConsoleReady()},release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||null},rollbackWarning:'Application code can be rolled back independently. Database changes may require a provider restore or forward-fix; never use migrate reset in production.'});
+  res.json({checks:[{name:'Dependency install',command:'npm ci',required:true},{name:'Prisma generation',command:'npx prisma generate',required:true},{name:'Typecheck',command:'npm run typecheck',required:true},{name:'Production build',command:'npm run build',required:true},{name:'Migration deployment',command:'npx prisma migrate deploy',required:true},{name:'Read-only smoke tests',command:'npm run test:smoke',required:true}],environment:{rotation,required:{DATABASE_URL:Boolean(process.env.DATABASE_URL),JWT_SECRET:signingKeyReady(),PRODUCTION_VALIDATION:productionRuntime(),NODE_ENV_PRODUCTION:process.env.NODE_ENV==='production'},optional:{ERROR_MONITORING_ENABLED:process.env.ERROR_MONITORING_ENABLED==='true',SENTRY_DSN:Boolean(process.env.SENTRY_DSN),RESEND:Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL),INDEXNOW:Boolean(process.env.INDEXNOW_KEY),SEARCH_CONSOLE:searchConsoleReady()},release:process.env.SENTRY_RELEASE||process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12)||null},rollbackWarning:'Application code can be rolled back independently. Database changes may require a provider restore or forward-fix; never use migrate reset in production.'});
 });
 
 export {portableSnapshot};
