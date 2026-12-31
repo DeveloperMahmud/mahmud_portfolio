@@ -6,7 +6,7 @@ import { behanceCaseStudies } from './behance-case-studies.mjs';
 const repoUrl = path => new URL(`../${path.replace(/^\//, 'portfolio/')}`, import.meta.url);
 
 test('Behance drafts keep owner-published provenance and unique slugs', () => {
-  assert.equal(behanceCaseStudies.length, 18);
+  assert.equal(behanceCaseStudies.length, 28);
   const slugs = new Set();
 
   for (const entry of behanceCaseStudies) {
@@ -122,7 +122,7 @@ test('Vercel build seeds the preview-visible case studies after migrations', asy
 
 test('curated work links to its original and displays each board once',async()=>{
   const entries=behanceCaseStudies.slice(14);
-  assert.equal(new Set(entries.map(e=>e.source.projectUrl)).size,4);
+  assert.equal(new Set(entries.map(e=>e.source.projectUrl)).size,14);
   for(const {source,project} of entries){
     assert.equal(project.liveUrl,source.projectUrl);
     const images=project.projectBlocks.filter(b=>b.type==='GALLERY').flatMap(b=>b.data.items.map(item=>item.url));
@@ -130,4 +130,54 @@ test('curated work links to its original and displays each board once',async()=>
     assert.ok(!images.includes(project.coverImage));
     await access(repoUrl(project.coverImage));
   }
+});
+
+import {stories} from './studio-journal.mjs';
+import {publishCollection,demoProjects} from './studio-collection.mjs';
+
+test('studio collection publishes linked stories once and only trashes known demo identities',async()=>{
+  const articles=[],projects=[],trash=[],covers=[];
+  let marker;
+  const tx={
+    project:{findUnique:async()=>null,create:async({data})=>{
+      projects.push(data);
+      return {...data,id:data.slug};
+    },updateMany:async({where,data})=>{
+      assert.equal(where.deletedAt,null);
+      assert.ok(data.deletedAt instanceof Date);
+      trash.push(...where.OR);
+      return {count:5};
+    }},
+    content:{findUnique:async()=>null,create:async({data})=>articles.push(data),updateMany:async({where,data})=>{
+      assert.match(where.coverImage,/^assets\/demo-/);
+      assert.ok(data.coverImage.startsWith('/assets/case-studies/'));
+      covers.push(where.slug);
+    }},
+    activityLog:{findUnique:async()=>marker,create:async({data})=>{marker=data}},
+  };
+  const run=()=>publishCollection({$transaction:fn=>fn(tx)},behanceCaseStudies,'https://example.org');
+  await run();
+  await run();
+  assert.equal(new Set(articles.map(a=>a.slug)).size,10);
+  assert.equal(articles.length,10);
+  assert.equal(projects.length,10);
+  assert.equal(covers.length,4);
+  assert.equal(trash.length,8);
+  assert.deepEqual(trash,demoProjects);
+  for(const demo of trash){
+    assert.ok(demo.title && demo.slug && demo.coverImage.startsWith('assets/demo-'));
+    assert.ok(!behanceCaseStudies.some(e=>e.project.slug===demo.slug));
+  }
+  for(const [i,a] of articles.entries()){
+    assert.equal(a.status,'PUBLISHED');
+    assert.equal(a.coverImage,projects[i].coverImage);
+    assert.equal(a.relatedProjectIds[0],stories[i].projectSlug);
+    assert.ok(a.body.includes('https://example.org/work/'+projects[i].slug));
+    assert.ok(a.body.split(/\s+/).length>140);
+    assert.ok(a.body.includes('## '));
+  }
+  marker=null;
+  tx.project.findUnique=async()=>({status:'DRAFT'});
+  await assert.rejects(run,/Review project conflict/);
+  assert.equal(trash.length,8);
 });

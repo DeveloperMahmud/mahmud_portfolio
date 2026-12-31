@@ -1,3 +1,5 @@
+import { publishCollection } from './studio-collection.mjs';
+import { stories } from './studio-journal.mjs';
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import { behanceCaseStudies } from './behance-case-studies.mjs';
@@ -14,6 +16,7 @@ try {
   if (isProductionDeployment) console.log('production Behance release authorized by the owner on 2026-11-12; create-only safeguards remain active');
 
   for (const entry of behanceCaseStudies) {
+    if (isProductionDeployment && stories.some(s=>s.projectSlug===entry.project.slug)) continue;
     const { resultMetrics, ...project } = entry.project;
     const existing = await db.project.findUnique({ where: { slug: project.slug } });
 
@@ -39,6 +42,9 @@ try {
     console.log(`create ${project.slug}: ${status}`);
   }
 
+  if (isProductionDeployment) {
+    await publishCollection(db, behanceCaseStudies, process.env.APP_ORIGIN?.trim() || 'https://mahmudportfolio-azure.vercel.app');
+  }
   console.log(`Behance case studies complete: ${created} created, ${skipped} preserved`);
 } finally {
   await db.$disconnect();
