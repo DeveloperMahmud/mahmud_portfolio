@@ -3,6 +3,8 @@
 <a id="current-progress"></a>
 ## Current progress
 
+Readiness deployment follow-up — a2035fd failed during PDF.js asset copy as production npm omitted dev dependencies. Previous live version remained accessible. vercel.json now specifies npm ci --include=dev for build tooling. Production-mode local build and both scripts/production-runtime.test.mjs checks passed. Next confirm replacement deployment, smoke and CMS.
+
 Readiness 6 — TESTED locally. npm run release:check (isolated dummy URL), test:performance-budget, test:smoke:static (5), node --test --test-concurrency=2 scripts/*.test.mjs (383 passed), npm audit --omit=dev (0 findings). Public matrix included navigation, keyboard controls, labels, overflow and motion, not a full accessibility certification. Next deploy main, verify public smoke and signed-in Release Safety flags, watch for recurring incidents. No destructive restore.
 
 Readiness 5 — TESTED with fixtures. 21 inquiry, assistant and operations Node checks plus 9 client portal (8874) and 21 assistant controls (8851) Playwright checks passed. No external messages, paid calls or production writes. Next release, performance, SEO and regression checks.

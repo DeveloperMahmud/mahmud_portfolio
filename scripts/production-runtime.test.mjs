@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {clearSession,IDLE_MS} from '../dist/src/lib/auth.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -27,4 +28,9 @@ test('a production deployment cannot opt out through NODE_ENV', t=>{
   assert.equal(IDLE_MS,30*60_000);
   assert.equal(productionRuntime({NODE_ENV:'production'}),true);
   assert.equal(productionRuntime({NODE_ENV:'development'}),false);
+});
+
+test('production build installs PDF reader assets and TypeScript tooling',()=>{
+  const config=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url),'utf8'));
+  assert.equal(config.installCommand,'npm ci --include=dev');
 });
