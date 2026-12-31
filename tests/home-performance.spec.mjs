@@ -110,13 +110,13 @@ test('product story intro and service links',async({page,baseURL},info)=>{
 
 import {behanceCaseStudies} from '../scripts/behance-case-studies.mjs';
 test('homepage journey with public project artwork and no invented testimonial',async({page,baseURL},info)=>{
- const projects=[1,14].map(i=>({...behanceCaseStudies[i].project,id:String(i)}));
+ const projects=[1,3].map(i=>({...behanceCaseStudies[i].project,id:String(i)}));
  const errors=[];
  page.on('pageerror',error=>errors.push(error.message));
  await page.route('**/*',route=>{
    const url=new URL(route.request().url());
    if(url.origin!==baseURL)return route.abort();
-   if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects,content:[],testimonials:[],brands:[{name:'Preview',logoAsset:projects[0].coverImage}],settings:{}}});
+   if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects,content:[],testimonials:[],brands:[{name:'Preview',logoAsset:projects[0].coverImage}],settings:{footerConfig:{whatsapp:{enabled:true,phoneNumber:'12025550123'}}}}});
    return route.continue();
  });
  await page.goto('/');
@@ -128,12 +128,54 @@ test('homepage journey with public project artwork and no invented testimonial',
    await section.locator('img').first().evaluate(img=>{img.scrollIntoView({block:'center',behavior:'instant'});return img.decode()});
    await section.screenshot({path:info.outputPath(id+'.png')});
  }
- await expect(page.locator('#before-after small').first()).toContainText('Sample brief');
+ await expect(page.locator('#before-after .tint-detail img')).toHaveCount(2);
  const order=await page.evaluate(()=>[...document.querySelectorAll('main > section')].filter(node=>node.offsetHeight).map(node=>node.id||'hero'));
  expect(order.filter(id=>['hero','work','brandSamples','services','featured-case','trust','before-after','about','skills','tools','faq','contact'].includes(id))).toEqual(['hero','work','brandSamples','services','featured-case','trust','before-after','about','skills','tools','faq','contact']);
+ if(info.project.name!=='1440'){
+   const ai=page.locator('.ai-assistant-launcher'),wa=page.locator('.whatsapp-widget');
+   await expect(wa).toBeVisible();
+   await expect(ai).toBeVisible();
+   for(const width of [320,390,430,768,820]){
+     await page.setViewportSize({width,height:700});
+     await page.waitForTimeout(260);
+     const [brand,a,w,menu]=await Promise.all(['header .brand','.ai-assistant-launcher','.whatsapp-widget','header .menu-toggle'].map(sel=>page.locator(sel).first().boundingBox()));
+     expect(a.x,JSON.stringify({width,brand,a,w,menu})).toBeGreaterThanOrEqual(brand.x+brand.width);
+     expect(a.x+a.width).toBeLessThanOrEqual(w.x);
+     expect(w.x+w.width).toBeLessThanOrEqual(menu.x);
+     expect(w.y+w.height).toBeLessThan(94);
+     if(width===390)await page.screenshot({path:info.outputPath('dock.png')});
+   }
+   await ai.click({timeout:3000});
+   await expect(page.locator('#aiAssistantPanel')).toBeVisible();
+ }
  await expect(page.locator('#testimonials')).toBeHidden();
  await expect(page.locator('#special')).toBeHidden();
  await expect(page.locator('#stackedSliderModules')).toBeHidden();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
  expect(errors).toEqual([]);
+});
+
+test('public proof excludes demo marks and respects publication data',async({page,baseURL})=>{
+ let published=false;
+ await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!==baseURL)return route.abort();
+   if(!url.pathname.startsWith('/api/'))return route.continue();
+   const brands=[{name:'Legacy',logoAsset:'/uploads/portfolio/1790966134276-drop.png'},{name:'Test',logoAsset:'/assets/demo-motion.svg'}];
+   if(published)brands.push({name:'Fixture',logoAsset:'/assets/hero-portrait.webp'});
+   return route.fulfill({json:{projects:[],content:[],testimonials:published?[{client:'Test fixture',quote:'Fixture review for layout testing only.'}]:[],brands,settings:{}}});
+ });
+ await page.goto('/');
+ await expect(page.locator('#brandSamples')).toBeHidden();
+ await expect(page.locator('#testimonials')).toBeHidden();
+ published=true;
+ await page.reload();
+ await expect(page.locator('#brandSamples')).toBeVisible();
+ await expect(page.locator('#brandTrack img[alt=Fixture]')).toHaveCount(2);
+ await expect(page.locator('#brandTrack .sample-brand-mark')).toHaveCount(0);
+ await expect(page.locator('#testimonialPublic')).toContainText('Fixture review');
+ await expect(page.locator('#testimonials')).toBeVisible();
+ await page.goto('/?brandPreview=1');
+ await expect(page.locator('#brandSamples .brand-logo img').first()).toBeVisible();
+ await expect(page.locator('#brandSamples')).toContainText('NOT CLIENTS');
 });

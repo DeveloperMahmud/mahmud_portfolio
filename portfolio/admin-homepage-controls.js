@@ -57,9 +57,9 @@ function bindJourneyControls(root){
      input.oninput=()=>{row.config[name]=input.value.trim()};
      wrap.append(input);card.append(wrap);
    }
-   field('projectSlug','Published project slug',key==='featured_case'?'round-powder-brush-amazon-premium-a-plus':'xle-4040-water-filtration-amazon');
+   field('projectSlug','Published project slug',key==='featured_case'?'round-powder-brush-amazon-premium-a-plus':'color-changing-lip-cheek-tint-amazon-premium-a-plus');
    if(key==='before_after'){
-     field('beforeNumber','Before · gallery position (blank uses XLE sample brief only)','1',true);
+     field('beforeNumber','Before · gallery position (blank uses the Matcha Latte comparison)','1',true);
      field('afterNumber','After · gallery position','2',true);
    }
  }

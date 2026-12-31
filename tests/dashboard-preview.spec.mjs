@@ -467,8 +467,8 @@ for(const width of [390,1440])test('settings panels and shortcuts '+width,async(
   await page.route('**/api/**',r=>r.fulfill({json:{settings:{},projects:[],testimonials:[],content:[],brands:[
     {name:'Sample',logoAsset:'/uploads/portfolio/1790966134276-drop.png'}
   ]}}));
-  await page.goto('/index.html#brandSamples',{waitUntil:'domcontentloaded'});
-  const mark=page.locator('#brandSamples .sample-brand-mark img').first();
+  await page.goto('/index.html?brandPreview=1#brandSamples',{waitUntil:'domcontentloaded'});
+  const mark=page.locator('#brandSamples .brand-logo img').first();
   await expect(mark).toBeVisible();
   await expect.poll(()=>mark.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   expect((await mark.boundingBox()).height).toBeGreaterThan(44);

@@ -102,3 +102,21 @@ dialog.work-compare {
 #skills:has(+ #tools:not([hidden])){padding-bottom:2rem}
 #skills:not([hidden]) + #tools{padding-top:2rem}
 @media(max-width:800px){.case-layout{grid-template-columns:1fr;gap:1.75rem}}
+
+#before-after .case-layout{gap:clamp(1rem,2vw,2rem)}
+#before-after .tint-detail{position:relative;overflow:hidden;aspect-ratio:3.12;border-radius:1rem}
+#before-after .tint-detail img{position:absolute;top:0;left:-109%;width:235%;max-width:none;height:auto;margin:0;border-radius:0;transform:translateY(-67.45%)}
+#before-after .case-layout>div:nth-child(2) .tint-detail img{transform:translateY(-75.35%)}
+.comparison-caption{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;grid-column:1/-1}
+.comparison-caption strong{margin:0;max-width:44ch;line-height:1.5}
+body.home-chat-docked :is(.ai-assistant-launcher,.whatsapp-widget){
+  position:fixed;inset:var(--chat-top) var(--chat-right) auto auto;
+  padding:6px;width:44px;height:44px;min-width:44px;justify-content:center;transform:none
+}
+body.home-chat-docked .ai-assistant-launcher{right:calc(var(--chat-right) + 51px)}
+body.home-chat-docked :is(.ai-assistant-launcher>span:last-child,.whatsapp-widget-label){display:none}
+body.home-chat-docked:has(.mobile-menu.open) :is(.ai-assistant-launcher,.whatsapp-widget){visibility:hidden;pointer-events:none}
+@media(max-width:400px){body.home-chat-docked .header .brand-copy{display:none}}
+
+#brandSamples[hidden]{display:none!important}
+#brandSamples.sample-only .brand-logo img{width:52px;height:52px;max-height:52px}

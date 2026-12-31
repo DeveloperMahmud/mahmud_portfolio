@@ -1,6 +1,22 @@
 (() => {
   const main=document.querySelector('main');
   if(!main)return;
+  // Anchor the two independent launchers to the compact header, clear of page copy.
+  const menu=document.querySelector('header.header .menu-toggle');
+  if(menu){
+    const dock=()=>{
+      const rect=menu.getBoundingClientRect();
+      const active=rect.width>0 && innerWidth<=960;
+      document.body.classList.toggle('home-chat-docked',active);
+      if(!active)return;
+      document.body.style.setProperty('--chat-right',innerWidth-rect.left+8+'px');
+      document.body.style.setProperty('--chat-top',rect.top+rect.height/2-22+'px');
+    };
+    new ResizeObserver(dock).observe(menu.closest('header'));
+    window.addEventListener('resize',dock,{passive:true});
+    document.fonts.ready.then(dock);
+    dock();
+  }
   function questions(items){
     const list=document.querySelector('#homeQuestions');
     const rows=Array.isArray(items)?items:HomeStructure.questions;
@@ -59,31 +75,38 @@
       art.replaceChildren(image(item.coverImage,item.title));
       show('featured-case',art,copy);
     }
-    const filter='xle-4040-water-filtration-amazon';
-    const source=projects.find(p=>p.slug===(comparison.projectSlug||filter));
+    const tint='color-changing-lip-cheek-tint-amazon-premium-a-plus';
+    const source=projects.find(p=>p.slug===(comparison.projectSlug||tint));
     if(!Array.isArray(source?.gallery))return;
-    const gallery=source.gallery;
-    const after=gallery[Number(comparison.afterNumber||2)-1];
-    const before=gallery[Number(comparison.beforeNumber)-1];
+    const after=source.gallery[Number(comparison.afterNumber||2)-1];
+    const before=source.gallery[Number(comparison.beforeNumber)-1];
     if(!after?.url||before?.url===after.url)return;
     const left=element('div'),right=element('div');
+    left.append(element('small','Before'));
+    right.append(element('small','After'));
     if(before?.url){
-      left.append(element('small','Before'),image(before.url,before.alt||source.title));
-    }else if(source.slug===filter&&!Number(comparison.beforeNumber)){
-      left.append(element('small','Before / Sample brief'),element('h3','XLE-4040 membrane'),
-        element('p','Show the full cartridge, the connection at the end and the dimensions. Help a buyer check the fit without losing sight of the product.'),
-        element('p','Illustrative brief written for this comparison.'));
+      left.append(image(before.url,before.alt||source.title));
+      right.append(image(after.url,after.alt||source.title));
+    }else if(source.slug===tint&&!Number(comparison.beforeNumber)&&after.url.endsWith('/color-changing-lip-tint/full-board.webp')){
+      // These two photos are embedded in one original 1464 × 3600 A+ board.
+      for(const [panel,caption] of [[left,'Lips before application'],[right,'Lips after applying the Matcha Latte tint']]){
+        const frame=element('div');
+        frame.className='tint-detail';
+        frame.append(image(after.url,caption));
+        panel.append(frame);
+      }
     }else return;
-    right.append(element('small','After / Final artwork'),image(after.url,after.alt||source.title));
-    left.append(projectLink(source,'View the project'));
-    show('before-after',left,right);
+    const footer=element('div');
+    footer.className='comparison-caption';
+    footer.append(element('strong',source.title),projectLink(source,'See full project'));
+    show('before-after',left,right,footer);
   }
   // Only number visible headings. Hide inactive modules without changing CMS order.
   function renumber(){
     let index=0;
     for(const el of main.children){
       if((el.dataset.homeDefaultOff==='true'&&!el.dataset.homeStudioBlock) || el.dataset.homeDisabled==='true'||el.dataset.studioHidden==='true')continue;
-      if(el.matches('.hero,.brand-strip')){if(el.offsetHeight)index++;continue}
+      if(el.matches('.hero,.brand-strip')){if(el.offsetHeight||el.id==='brandSamples')index++;continue}
       if(el.id==='testimonials'&&!el.offsetHeight){index++;continue}
       if(!el.offsetHeight)continue;
       const label=el.querySelector(':scope > .special-head .kicker, :scope > .amazon-intro .kicker, :scope > .section-head .kicker, :scope > .contact-inner > .kicker, :scope > .kicker, #creativeLabTeaserEyebrow');

@@ -179,9 +179,10 @@ function normalizeProject(p){
 function renderBrands(){
   const track=$('#brandTrack'); if(!track)return;
   const sample=new URLSearchParams(location.search).get('brandPreview')==='1';
+  const publicBrands=brands.filter(b=>!window.brandSample?.(b.logoAsset)&&!/(?:^|\/)demo-motion\.svg(?:[?#]|$)/.test(b.logoAsset||''));
   const rows=sample?['Adidas','Puma','Google','Spotify','Nike','Apple','Figma'].map(name=>({
     name,logoAsset:'/assets/sample-marks/'+name.toLowerCase()+'.svg'
-  })):brands;
+  })):publicBrands;
   if(sample){
     track.closest('.brand-strip').classList.add('sample-only');
     const label=track.closest('.brand-strip').querySelector('.brand-strip-head');
@@ -190,8 +191,9 @@ function renderBrands(){
     note.textContent='DEMO LOGOS · LAYOUT PREVIEW ONLY · NOT CLIENTS';
     exit.href='/';exit.textContent='Exit preview ↗';label.append(note,exit);
   }
-  if(!rows.length){track.innerHTML='';return}
   const strip=track.closest('.brand-strip');
+  strip.hidden=!rows.length;
+  if(!rows.length){track.replaceChildren();return}
   const heading=strip.querySelector('.brand-strip-head span:first-child');
   if(heading?.dataset.originalTitle)heading.textContent=heading.dataset.originalTitle;
   const items=rows.map(b=>{
@@ -225,7 +227,7 @@ function renderBrands(){
     link.href='/work/'+encodeURIComponent(match.slug)+(DEMO_PREVIEW?'?demo=1':'');
     link.setAttribute('aria-label',name+' — '+match.title);
     link.title=match.title;
-    if(i>=brands.length)link.tabIndex=-1;
+    if(i>=rows.length)link.tabIndex=-1;
     link.append(...logo.childNodes);
     logo.append(link);
   });
