@@ -48,9 +48,39 @@
   }
   if (form && services) {
     const select = form.elements.service;
+    const groups={
+      'Amazon / E-commerce':['amazon-premium-a-plus','amazon-listing-images','amazon-brand-store','product-retouching'],
+      'Brand / Graphic':['brand-identity-design','social-media-design','packaging-design'],
+      'Web / Digital':['wordpress-web-design'],
+      'Video / Motion':['motion-graphics-lottie'],
+      'Technical / Engineering':['electrical-engineering-design']
+    };
+    let directory=[];
+    function addSpecialties(panel,title){
+      if(panel.querySelector('.home-specialties'))return;
+      const list=document.createElement('div');
+      list.className='home-specialties';
+      for(const slug of groups[title]||[]){
+        const item=directory.find(entry=>entry.slug===slug);
+        if(!item)continue;
+        const link=document.createElement('a');
+        link.href='/services/'+slug;
+        link.textContent=item.title+' ↗';
+        list.append(link);
+      }
+      if(list.childElementCount)panel.append(list);
+    }
+    (window.homePublicRead||fetch)('/api/public/settings',{cache:'no-store'})
+      .then(response=>response.json()).then(({settings})=>{
+        if(Array.isArray(settings?.serviceLinks)){
+          directory=settings.serviceLinks;
+          addActions();
+        }
+      }).catch(()=>{ /* The main services link remains available. */ });
     function addActions() {
       for (const panel of services.querySelectorAll('.service-accordion-content')) {
         const title = panel.closest('[data-service-item]').querySelector('.service-title').textContent.trim();
+        addSpecialties(panel,title);
         if (!title || panel.querySelector('[data-quote-action]') || form.closest('[hidden]')) continue;
         const link = panel.querySelector('a[href="#contact"]') || document.createElement('a');
         link.dataset.quoteAction = '';
@@ -61,7 +91,7 @@
           link.setAttribute('aria-label', 'Request a quote for ' + title);
           const actions = document.createElement('div');
           actions.className = 'service-actions';
-          const related = panel.querySelector('a');
+          const related = panel.querySelector(':scope > a');
           if (related) actions.append(related);
           actions.append(link);
           panel.append(actions);

@@ -73,3 +73,37 @@ test('hero remeasures after resizing without observer loops',async({page,baseURL
   }
   expect(errors).toEqual([]);
 });
+
+import {heroUpdate,leadText,phrases,supportingCopy} from '../scripts/publish-home-copy.mjs';
+
+test('product story intro and service links',async({page,baseURL},info)=>{
+ const previous=['BRANDS THAT SELL','E-COMMERCE CREATIVES','VISUALS THAT CONVERT','CREATIVE THAT CONNECTS'];
+ const typewriterConfig={phrases:previous,loop:true,preset:'EDITORIAL'};
+ const row={heroLeadText:'I DESIGN',heroTypewriterPhrases:previous,typewriterConfig,heroConfig:{enabled:true,theme:'CINEMATIC',leadText:'I DESIGN',phrases:previous,typewriterConfig,supportingCopy:'Creative design focused on Amazon, e-commerce and visual communication.'}};
+ const settings=heroUpdate(row);
+ settings.serviceLinks=[{slug:'amazon-premium-a-plus',title:'Amazon Premium A+ Content'}];
+ expect(heroUpdate(settings)).toBeNull();
+ expect(heroUpdate({...row,heroLeadText:'My headline'})).toBeNull();
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!==baseURL)return route.abort();
+   if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects:[],content:[],testimonials:[],brands:[],settings}});
+   return route.continue();
+ });
+ await page.goto('/');
+ await page.evaluate(()=>document.fonts.ready);
+ await expect(page.locator('.hero-title>span').first()).toHaveText(leadText);
+ await expect(page.locator('.typewriter-output').first()).toHaveText(phrases[0]);
+ await expect(page.locator('.hero-bottom p')).toHaveText(supportingCopy);
+ await page.waitForTimeout(750);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+ await page.screenshot({path:info.outputPath('intro.png')});
+ const link=page.locator('.home-specialties a').first();
+ await expect(link).toHaveAttribute('href','/services/amazon-premium-a-plus');
+ await link.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await page.waitForTimeout(700);
+ await page.screenshot({path:info.outputPath('services.png')});
+ expect(errors).toEqual([]);
+});

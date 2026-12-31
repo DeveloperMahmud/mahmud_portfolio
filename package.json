@@ -14,7 +14,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
-    "vercel-build": "prisma generate && node scripts/vercel-migrate.mjs && node scripts/seed-creative-tools.mjs && node scripts/seed-behance-case-studies.mjs && node scripts/seed-preview-experiences.mjs && npm run build",
+    "vercel-build": "prisma generate && node scripts/vercel-migrate.mjs && node scripts/seed-creative-tools.mjs && node scripts/seed-behance-case-studies.mjs && node scripts/seed-preview-experiences.mjs && npm run build && node scripts/publish-home-copy.mjs",
     "db:seed": "tsx scripts/seed.ts",
     "db:seed:behance-case-studies": "node scripts/seed-behance-case-studies.mjs",
     "db:seed:preview-experiences": "node scripts/seed-preview-experiences.mjs",

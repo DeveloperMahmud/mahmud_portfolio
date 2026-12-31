@@ -31,7 +31,7 @@
   }
   function applyProcess(statement={}){
     const config=statement.process&&typeof statement.process==='object'?statement.process:statement,section=document.querySelector('#process');if(!section)return;
-    section.hidden=config.enabled===false;document.querySelector('#processEyebrow').textContent=config.eyebrow||'04 / MY PROCESS';document.querySelector('#processTitle').innerHTML=esc(config.heading||'From first question to final delivery.');document.querySelector('#processIntro').textContent=config.intro||'A clear, collaborative process that keeps every stage focused and easy to follow.';
+    section.hidden=config.enabled===false;document.querySelector('#processEyebrow').textContent=config.eyebrow||'04 / MY PROCESS';document.querySelector('#processTitle').innerHTML=esc(config.heading||'From first question to final delivery.');document.querySelector('#processIntro').textContent=config.intro||'We’ll agree on the scope, review one direction and check the finished files in their intended format.';
     const items=(Array.isArray(config.items)&&config.items.length?config.items:defaults).filter(item=>item.enabled!==false).sort((a,b)=>(a.sortOrder||0)-(b.sortOrder||0));
     const track=document.querySelector('#processTrack');
     const connectorStyle=String(config.connectorStyle||'WAVE_DASHED').toUpperCase(),connectorPath=connectorPaths[connectorStyle]||connectorPaths.WAVE_DASHED;
