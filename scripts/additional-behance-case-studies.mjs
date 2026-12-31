@@ -370,4 +370,144 @@ const specs = [
   },
 ];
 
+
+// These projects use the original Behance artwork. The first image is the hero.
+function boards(folder, rows) {
+  return rows.map(([alt, width, height], sortOrder) => ({
+    url: `${assetRoot}/${folder}/${sortOrder ? 'board-' + sortOrder : 'cover'}.webp`,
+    alt, width, height, sortOrder,
+  }));
+}
+
+const selections = [
+  {
+    slug: 'xle-4040-water-filtration-amazon', title: 'XLE-4040 · Water Filtration on Amazon',
+    shortTitle: 'XLE-4040 Water Filter | Amazon A+ Design',
+    projectUrl: 'https://www.behance.net/gallery/231672203/Water-Filtration-Product-RO-Membrane-A-Content-Design',
+    publishedAt: '2025-08-03', category: 'Amazon / E-commerce', service: 'Amazon A+ Content',
+    role: 'E-commerce Designer', industry: 'Water treatment', tools: ['Adobe Photoshop'],
+    focusTopic: 'Amazon A+ design for industrial water filters',
+    subtitle: 'A closer look at the membrane inside a reverse osmosis system.',
+    blockHeading: 'From the plant floor to the end cap',
+    description: 'Six Amazon A+ panels introduce the XLE-4040 membrane through industrial photography, dimension guides and close-ups of its connections.',
+    challenge: 'How do you explain a long cylindrical component when its most useful details are on the ends?',
+    approach: 'I paired the full-length product with circular close-ups and kept the dimensions alongside the connections.',
+    process: 'The sequence moves from the equipment to the membrane, then to the details a buyer can compare and the places the part is used.',
+    decisions: [
+      { title: 'Show the scale', description: 'A diagonal cut places the slim cartridge beside a full filtration plant.' },
+      { title: 'Make the ends legible', description: 'Two round insets separate the sealing-ring views from the measurement line.' },
+    ],
+    results: 'The six panels give readers two ways into the design. They can start with a familiar application or go straight to the part drawing.',
+    deliverables: ['Product banner', 'Connection detail', 'Dimensions panel', 'Feature comparison', 'Application collage'],
+    gallery: boards('ro-membrane', [
+      ['Membrane beside blue pipework in an industrial filtration plant',970,600],
+      ['Two XLE-4040 cartridges and the reverse osmosis product name',970,300],
+      ['Vertical cartridge, connection detail and dimensions table',970,600],
+      ['Membrane length and two views of the sealing ring',970,600],
+      ['Feature list aligned with the membrane housing',970,600],
+      ['Household, food production and water recycling applications',970,600],
+    ]),
+  },
+  {
+    slug: 'atlanta-legal-wordpress-design', title: 'Atlanta Law Firm Website',
+    shortTitle: 'Legal Services Website Design in WordPress',
+    projectUrl: 'https://www.behance.net/gallery/116176885/Wordpress-Landing-Page-Design-for-a-Lawyer-service',
+    publishedAt: '2021-03-25', category: 'Web / Digital', service: 'WordPress Website Design',
+    role: 'Web Designer & Developer', industry: 'Legal services', tools: ['WordPress'],
+    focusTopic: 'WordPress design for legal services',
+    subtitle: 'Five approaches to the first conversation with a law firm.',
+    blockHeading: 'Where should a visitor make contact?',
+    description: 'Five WordPress page designs for legal services in Atlanta explore how to place a consultation form alongside detailed practice information.',
+    challenge: 'Some visitors want to ask a question immediately. Others need to understand the practice before they reach out.',
+    approach: 'I explored both entry points, from a phone number over a city view to a short form within the opening screen.',
+    process: 'Compare the first screen of each design, then follow the changes in background and column width down the page.',
+    decisions: [
+      {title:'A quiet reading column',description:'White article panels give longer legal explanations a consistent left edge.'},
+      {title:'A shorter route to contact',description:'The final layout brings the enquiry form up beside the headline, over the skyline.'},
+    ],
+    results: 'The five page studies show how a single decision about contact placement changes the length and rhythm of the page.',
+    deliverables: ['Landing page studies', 'Consultation form layout', 'Practice area sections', 'Article layouts', 'Contact panels'],
+    gallery: boards('legal-web', [
+      ['Black and gold Atlanta attorney landing page header',404,316],
+      ['Gold introduction and two-column legal information page',1349,4261],
+      ['Photo-led practice page with a grid of legal topics',1349,5213],
+      ['Blue city banner above a long-form practice guide',1349,4376],
+      ['Dark header and illustrated legal service articles',1349,4025],
+      ['Atlanta skyline with a consultation form beside the headline',1349,1961],
+    ]),
+  },
+  {
+    slug: 'seasonal-social-campaigns', title: 'Days to Remember · Social Graphics',
+    shortTitle: 'Seasonal Social Graphics in Bangla and English',
+    projectUrl: 'https://www.behance.net/gallery/231672169/Social-Design-Mothers-day-EID-May-Day-Fathers-Day',
+    publishedAt: '2025-08-03', category: 'Branding / Graphic', service: 'Social Media Design',
+    role: 'Graphic Designer', industry: 'Social media', tools: ['Adobe Photoshop'],
+    focusTopic: 'Bangla and English social media design',
+    subtitle: 'Six square posters, each with a different way to mark the day.',
+    blockHeading: 'A calendar told through hands, faces and lettering',
+    description: 'A collection of six social graphics for family celebrations, Eid, Labour Day, New Year and International Mother Language Day.',
+    challenge: 'A family greeting and a day of remembrance share a square frame but call for very different tones.',
+    approach: 'I changed the palette and lettering for each occasion while keeping one clear focal point in each square.',
+    process: 'The family pair leads with a gesture. The commemorative posters put the date and its symbols at the centre.',
+    decisions: [
+      {title:'Two family portraits',description:'A warm silhouette against the sunset gives way to a pale portrait held inside a blue heart.'},
+      {title:'Type as image',description:'A raised fist forms part of the May Day numeral. Bangla lettering and the Shaheed Minar anchor the February poster.'},
+    ],
+    results: 'The collection moves from intimate portraits to public symbols, with the occasion readable at a glance in each post.',
+    deliverables: ['Mother’s Day greeting', 'Father’s Day poster', 'May Day graphic', 'Eid greeting', 'New Year design', '21 February tribute'],
+    gallery: boards('seasonal', [
+      ['Father and child holding hands against an orange sunset',1400,1400],
+      ['Mother and child framed by a blue heart and roses',1400,1400],
+      ['Raised fist and tools forming a Labour Day graphic',1400,1400],
+      ['Eid al-Adha greeting with a family, a sheep and mosque silhouettes',1080,1080],
+      ['Gold ornaments framing a Happy New Year 2025 greeting',1400,1400],
+      ['Bangla tribute to 21 February with portraits and the Shaheed Minar',1400,1400],
+    ]),
+  },
+  {
+    slug: 'web-services-lottie-animation', title: 'Web Services in Motion · Lottie',
+    shortTitle: 'Custom Lottie Animation for Web Services',
+    projectUrl: 'https://www.behance.net/gallery/227304711/Making-Custom-Lottie-Animation-for-Web-Services',
+    publishedAt: '2025-06-02', category: 'Video / Motion', service: 'Lottie Animation',
+    role: 'Motion Designer', industry: 'Digital services', tools: ['Adobe After Effects'],
+    focusTopic: 'Lottie animation for web services',
+    subtitle: 'A service directory built around a single illustrated scene.',
+    blockHeading: 'One desk, seven services',
+    description: 'A custom Lottie animation brings web development, design and customer support into one illustrated scene. Watch the motion study on Behance.',
+    challenge: 'Seven service names compete for space around one central illustration.',
+    approach: 'I arranged the labels on both sides of the desk and used short blue bands to keep the lettering distinct from the figures.',
+    process: 'The still shows the composition. The original Behance presentation shows how the elements move together.',
+    decisions: [
+      {title:'Shared workspace',description:'The laptop and desk connect the individual services to the people providing them.'},
+      {title:'A consistent label shape',description:'Rounded blue bands adjust to different word lengths while keeping the white type at a similar scale.'},
+    ],
+    results: 'The illustration doubles as a static introduction to the service list, with the animated version available in the original presentation.',
+    deliverables: ['Motion concept', 'Illustrated scene', 'Service labels', 'Lottie animation', 'Motion preview'],
+    gallery: boards('lottie-services',[['Illustrated team at a laptop surrounded by seven blue service labels',1200,1200]]),
+  },
+];
+
 export const additionalBehanceCaseStudies = specs.map(caseStudy);
+for (const spec of selections) {
+  const publishedLabel = new Date(spec.publishedAt).toLocaleDateString('en-US', {dateStyle:'long',timeZone:'UTC'});
+  const entry = caseStudy({...spec, publishedLabel}, additionalBehanceCaseStudies.length);
+  const {project} = entry;
+  project.type = 'Case Study';
+  project.results = spec.results;
+  project.process = spec.process;
+  project.liveUrl = spec.projectUrl;
+  project.caseStudyStyle = {
+    heroFit: 'CONTAIN',
+    galleryPreset: spec.gallery[0].width === spec.gallery[0].height ? 'AUTO' : 'BEHANCE_STORY',
+    imageShape: 'ORIGINAL',
+  };
+  const [overview, decisions, gallery, deliverables, outcome, credits] = project.projectBlocks;
+  overview.data.body = spec.challenge + ' ' + spec.approach;
+  decisions.data.heading = 'Design choices';
+  decisions.data.items = [...spec.decisions, {title:'Process',description:spec.process}];
+  gallery.data.items = gallery.data.items.slice(1);
+  project.gallery = spec.gallery.slice(1);
+  outcome.data = {heading:'The finished piece', body:spec.results};
+  project.projectBlocks = [overview, decisions, ...(gallery.data.items.length ? [gallery] : []), deliverables, outcome, credits];
+  additionalBehanceCaseStudies.push(entry);
+}

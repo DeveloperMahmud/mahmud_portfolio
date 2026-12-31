@@ -300,6 +300,15 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     const presentation = `data-hero-aspect="${style.heroAspect}" data-hero-fit="${style.heroFit}" data-hero-focal="${style.heroFocalPoint === 'AUTO' ? 'AUTO' : 'CUSTOM'}" data-gallery-columns="${style.galleryColumns}" data-gallery-preset="${style.galleryPreset}" data-image-shape="${style.imageShape}" style="--case-hero-focal:${focal};--case-gallery-max:${style.galleryMaxWidth}px;--case-long-board-max:${style.longBoardMaxWidth}px;--case-gallery-gap:${style.galleryGap}px;--case-masonry-columns:${style.masonryColumns}"`;
     root.innerHTML = `<article class="project-detail" ${presentation}><a class="article-back" href="/${demoPreview?'work.html?demo=1':'work.html'}">← BACK TO WORK</a><div class="project-detail-kicker">${esc(project.category || 'PROJECT')} / ${esc(project.type || 'CASE STUDY')} / ${esc(project.year || '')}</div><h1>${esc(project.title)}</h1>${project.projectSubtitle ? `<p class="project-detail-subtitle">${esc(project.projectSubtitle)}</p>` : ''}${project.client ? `<p class="project-detail-client">${esc(project.client)}${project.role ? ` · ${esc(project.role)}` : ''}</p>` : ''}<figure class="project-detail-hero-frame">${image(project.coverImage, project.title, 'project-detail-hero')}<figcaption><span>PROJECT PREVIEW</span><small>Full presentation below</small></figcaption></figure>${blocks.length ? `<div class="case-blocks">${blocks.map(block=>renderBlock(block,galleryMap)).join('')}${renderGallery(remainingGallery, project.title)}</div>` : `${renderLegacy(project)}${renderGallery(project.gallery, project.title)}`}${nextProject ? `<a class="next-project" href="/work/${encodeURIComponent(nextProject.slug)}${demoPreview?'?demo=1':''}"><span>NEXT PROJECT</span><strong>${esc(nextProject.title)} →</strong>${image(nextProject.coverImage, '')}</a>` : ''}</article>`;
     const article=root.querySelector('.project-detail');
+    if (blocks.length && /^https:\/\/www\.behance\.net\/gallery\/\d+\//.test(project.liveUrl || '')) {
+      const source = document.createElement('a');
+      source.className = 'button button-fill';
+      source.href = project.liveUrl;
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      source.textContent = project.service === 'Lottie Animation' ? 'Watch animation on Behance ↗' : 'View on Behance ↗';
+      article.querySelector('.case-blocks').append(source);
+    }
     const contact=document.createElement('a');
     contact.className='button button-fill';
     contact.textContent='Request a quote ↗';

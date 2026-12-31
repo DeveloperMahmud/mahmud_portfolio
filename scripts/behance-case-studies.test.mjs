@@ -6,7 +6,7 @@ import { behanceCaseStudies } from './behance-case-studies.mjs';
 const repoUrl = path => new URL(`../${path.replace(/^\//, 'portfolio/')}`, import.meta.url);
 
 test('Behance drafts keep owner-published provenance and unique slugs', () => {
-  assert.equal(behanceCaseStudies.length, 14);
+  assert.equal(behanceCaseStudies.length, 18);
   const slugs = new Set();
 
   for (const entry of behanceCaseStudies) {
@@ -87,7 +87,7 @@ test('gallery metadata matches the browser-verified original asset dimensions', 
 });
 
 test('ten additional projects preserve owner evidence and archive-first visibility', () => {
-  const additions = behanceCaseStudies.slice(4);
+  const additions = behanceCaseStudies.slice(4, 14);
   assert.equal(additions.length, 10);
   assert.equal(new Set(additions.map(({ project }) => project.slug)).size, 10);
   for (const { source, project } of additions) {
@@ -118,4 +118,16 @@ test('seed is draft-first locally, create-only in deployments, and preserves CMS
 test('Vercel build seeds the preview-visible case studies after migrations', async () => {
   const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   assert.match(pkg.scripts['vercel-build'], /vercel-migrate\.mjs.*seed-creative-tools\.mjs.*seed-behance-case-studies\.mjs.*npm run build/);
+});
+
+test('curated work links to its original and displays each board once',async()=>{
+  const entries=behanceCaseStudies.slice(14);
+  assert.equal(new Set(entries.map(e=>e.source.projectUrl)).size,4);
+  for(const {source,project} of entries){
+    assert.equal(project.liveUrl,source.projectUrl);
+    const images=project.projectBlocks.filter(b=>b.type==='GALLERY').flatMap(b=>b.data.items.map(item=>item.url));
+    assert.deepEqual(images,project.gallery.map(item=>item.url));
+    assert.ok(!images.includes(project.coverImage));
+    await access(repoUrl(project.coverImage));
+  }
 });
