@@ -13,7 +13,7 @@ import path from 'node:path';
 import { featureEnabled } from '../lib/feature-flags.js';
 import { filterPublicCreativeTools, publishedCreativeTool, type PublicCreativeTool } from '../lib/creative-tools.js';
 import { parseRecruiterConfig } from '../lib/recruiter.js';
-import { parseStudioConfig, projectMatchesStudioService, studioServiceRoute } from '../lib/studio.js';
+import { parseStudioConfig, resolveService, publishedSpecialties, projectMatchesStudioService, studioServiceRoute } from '../lib/studio.js';
 import { publicProjectDto } from '../lib/public-project.js';
 import { parsePresentationConfig } from '../lib/presentation.js';
 
@@ -79,18 +79,27 @@ router.get('/studio',async(_req,res)=>{
   if(config.selectedTestimonialIds.length)testimonials.sort((a,b)=>config.selectedTestimonialIds.indexOf(a.id)-config.selectedTestimonialIds.indexOf(b.id));
   const byOrder=<T extends {sortOrder:number}>(a:T,b:T)=>a.sortOrder-b.sortOrder;
   res.set('Cache-Control','public, max-age=60, s-maxage=300, stale-while-revalidate=600');
-  res.json({profile:{eyebrow:config.eyebrow,headline:config.headline,introduction:config.introduction,scopeNoteTitle:config.scopeNoteTitle,scopeNote:config.scopeNote,primaryAction:config.primaryAction,secondaryAction:config.secondaryAction,bookingAction:config.bookingAction},services:config.services.filter(item=>item.isPublished).sort(byOrder),processSteps:config.processSteps.filter(item=>item.isPublished).sort(byOrder),faqs:config.faqs.filter(item=>item.isPublished).sort(byOrder),projects,testimonials});
+  res.json({specialties:publishedSpecialties(config).map(({slug,title,serviceId,deliverables})=>({slug,title,serviceId,detail:deliverables[0]})),profile:{eyebrow:config.eyebrow,headline:config.headline,introduction:config.introduction,scopeNoteTitle:config.scopeNoteTitle,scopeNote:config.scopeNote,primaryAction:config.primaryAction,secondaryAction:config.secondaryAction,bookingAction:config.bookingAction},services:config.services.filter(item=>item.isPublished).sort(byOrder),processSteps:config.processSteps.filter(item=>item.isPublished).sort(byOrder),faqs:config.faqs.filter(item=>item.isPublished).sort(byOrder),projects,testimonials});
 });
 router.get('/services/:slug',async(req,res)=>{
   const route=studioServiceRoute(String(req.params.slug||''));
   if(!route)return res.status(404).json({error:'Service not found.'});
   const now=new Date(),settings=await retryConnectionRead(()=>db.siteSettings.findFirst()),config=parseStudioConfig(settings?.aboutConfig);
-  const service=config.services.find(item=>item.serviceId===route.serviceId);
+  const service=resolveService(config,route);
   if(!service?.isPublished)return res.status(404).json({error:'Service not found.'});
-  const candidates=await db.project.findMany({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},orderBy:[{featured:'desc'},{sortOrder:'asc'},{createdAt:'desc'}],take:30,select:{id:true,title:true,slug:true,category:true,service:true,type:true,client:true,year:true,role:true,description:true,challenge:true,approach:true,process:true,results:true,deliverables:true,tools:true,coverImage:true,homepageImage:true,projectSubtitle:true}});
-  const projects=candidates.filter(project=>projectMatchesStudioService(project,route)).slice(0,6).map(project=>publicProjectDto(project as unknown as Record<string,unknown>));
+  const page=service && "projectSlugs" in service ? service : undefined;
+  const candidates=await db.project.findMany({where:{...(page?{slug:{in:page.projectSlugs}}:{}),deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},orderBy:[{featured:'desc'},{sortOrder:'asc'},{createdAt:'desc'}],take:30,select:{id:true,title:true,slug:true,category:true,service:true,type:true,client:true,year:true,role:true,description:true,challenge:true,approach:true,process:true,results:true,deliverables:true,tools:true,coverImage:true,homepageImage:true,projectSubtitle:true}});
+  const projects=(page?candidates.sort((a,b)=>page.projectSlugs.indexOf(a.slug)-page.projectSlugs.indexOf(b.slug)):candidates.filter(project=>projectMatchesStudioService(project,route))).slice(0,6).map(project=>publicProjectDto(project as unknown as Record<string,unknown>));
   const byOrder=<T extends {sortOrder:number}>(a:T,b:T)=>a.sortOrder-b.sortOrder;
   res.set('Cache-Control','public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  const guide=page && await db.content.findFirst({where:{slug:page.guide,status:'PUBLISHED',deletedAt:null,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},select:{title:true,slug:true}});
+  if(page) return res.json({
+    service:{title:page.title,summary:page.summary,deliverables:page.deliverables},
+    requirements:page.requirements,context:page.context,guide,
+    processSteps:page.steps.map((summary,index)=>({title:['Brief','Design','Handoff'][index],summary})),
+    faqs:page.faqs,projects,
+    actions:{primary:{label:'Request a quote ↗',url:'/?intent=CLIENT&quote=1&sourcePath=/services/'+page.slug+'&service='+page.slug+'#contact'},secondary:{label:'All services',url:'/services'}}
+  });
   res.json({service,route:{slug:route.slug,seoTitle:route.seoTitle},processSteps:config.processSteps.filter(item=>item.isPublished).sort(byOrder),faqs:config.faqs.filter(item=>item.isPublished).sort(byOrder),projects,actions:{primary:config.primaryAction,secondary:config.secondaryAction}});
 });
 router.get('/presentation/:mode',async(req,res)=>{
@@ -251,7 +260,8 @@ router.get('/projects/:slug', async (req, res) => {
 });
 router.get('/settings', async (_req,res)=>{ let settings=await retryConnectionRead(()=>db.siteSettings.findFirst()); if(!settings) settings=await db.siteSettings.create({data:{}}); const {inquiryRecipientEmail:_,inquirySubject:__,securityConfig:___,...publicSettings}=settings; const about=record(publicSettings.aboutConfig);
   const {estimator:_privatePackages,...landing}=record(about.servicesLanding);
-  const aboutConfig=about.servicesLanding?{...about,servicesLanding:landing}:publicSettings.aboutConfig;
+  const {specialtyPages:_privatePages,...studio}=record(about.studioConfig);
+  const aboutConfig=publicSettings.aboutConfig?{...about,...(about.servicesLanding?{servicesLanding:landing}:{}),...(about.studioConfig?{studioConfig:studio}:{})}:publicSettings.aboutConfig;
   const menuSets=(await db.navigationPreset.findMany({where:{status:'PUBLISHED',deletedAt:null},select:{publishedSnapshot:true}})).map(row=>publicMenuSet(row.publishedSnapshot)).filter(Boolean);
   res.json({settings:{...publicSettings,menuSets,aboutConfig,skillsConfig:Array.isArray(publicSettings.skillsConfig)?publicSettings.skillsConfig:[]}}); });
 router.get('/cv',async(_req,res)=>{if(!await featureEnabled('cvDownload'))return res.status(404).json({error:'CV download is disabled.'});const settings=await retryConnectionRead(()=>db.siteSettings.findFirst());const about=(settings?.aboutConfig&&typeof settings.aboutConfig==='object'&&!Array.isArray(settings.aboutConfig)?settings.aboutConfig:{}) as Record<string,unknown>;const url=String(about.cvUrl||'').trim(),filename=String(about.cvFilename||'Mahmudul-Hassan-CV.pdf').replace(/[^a-zA-Z0-9._-]/g,'-');if(!url)return res.status(404).json({error:'CV is not available.'});try{res.setHeader('Content-Disposition',`attachment; filename="${filename.endsWith('.pdf')?filename:`${filename}.pdf`}"`);res.setHeader('Content-Type','application/pdf');if(url.startsWith('/')){const frontend=path.resolve(process.cwd(),'portfolio'),target=path.resolve(frontend,url.replace(/^\/+/,''));if(!target.startsWith(frontend))return res.status(400).json({error:'Invalid CV path.'});return res.sendFile(target)}const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))return res.status(400).json({error:'Invalid CV URL.'});const upstream=await fetch(parsed,{signal:AbortSignal.timeout(10000)});if(!upstream.ok)return res.status(502).json({error:'CV storage could not be reached.'});const declared=Number(upstream.headers.get('content-length')||0);if(declared>8_000_000)return res.status(413).json({error:'CV file is too large.'});const body=Buffer.from(await upstream.arrayBuffer());if(body.length>8_000_000||body.subarray(0,5).toString('ascii')!=='%PDF-')return res.status(502).json({error:'Stored CV is not a valid PDF.'});return res.send(body)}catch{return res.status(502).json({error:'CV download is temporarily unavailable.'})}});

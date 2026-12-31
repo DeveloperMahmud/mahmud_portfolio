@@ -113,6 +113,17 @@
     $('#servicesDeviceFallback').hidden=!$('#servicesDeviceImage').hidden;$('#servicesDeviceCaption').textContent=text(layout.deviceCaption,defaults.deviceCaption,180);
     renderFloating(Array.isArray(layout.floatingCards)?layout.floatingCards:defaults.floatingCards);
     $('#servicesCatalogSection').hidden=!services.length;renderServices(services,layout.serviceIcons);
+    const directory=$('#specialtyDirectory');
+    if(directory && data.specialties?.length){
+      const card=(item,i)=>`<a href="/services/${encodeURIComponent(item.slug)}"><span>${String(i+1).padStart(2,'0')}</span><div><h3>${esc(item.title)}</h3><p>${esc(item.detail)}</p></div><b aria-hidden="true">↗</b></a>`;
+      const specialist=data.specialties.filter(item=>item.slug==='electrical-engineering-design');
+      const creative=data.specialties.filter(item=>!specialist.includes(item));
+      directory.innerHTML='<h3>Browse by deliverable</h3><div>'+creative.map(card).join('')+'</div>'+
+        (specialist.length?'<h3>Technical documentation</h3><div>'+card(specialist[0],creative.length)+'</div>':'');
+      directory.hidden=false;
+      $('#servicesCatalogSection').hidden=false;
+    }
+
     $('#servicesProcessSection').hidden=!steps.length;$('#servicesProcess').innerHTML=steps.map((step,index)=>`<article><span>${String(index+1).padStart(2,'0')}</span><div class="services-process-icon">${icon(['target','pen','layers','check'][index%4])}</div><h3>${esc(step.title)}</h3><p>${esc(step.summary)}</p></article>`).join('');
     const ribbon=[...new Set(services.flatMap(service=>service.deliverables||[]))].slice(0,12);$('#servicesRibbon').hidden=!ribbon.length;$('#servicesRibbon').innerHTML=[...ribbon,...ribbon].map(item=>`<span>${esc(item)} <b aria-hidden="true">✳</b></span>`).join('');
     $('#servicesTrust').hidden=!(profile.scopeNoteTitle||profile.scopeNote);$('#servicesTrustTitle').textContent=profile.scopeNoteTitle||'';$('#servicesTrustBody').textContent=profile.scopeNote||'';

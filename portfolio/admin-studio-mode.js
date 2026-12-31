@@ -11,8 +11,81 @@ function processRow(item={stepId:'',title:'',summary:'',sortOrder:0,isPublished:
 function faqRow(item={faqId:'',question:'',answer:'',sortOrder:0,isPublished:false}){const row=document.createElement('article');row.className='studio-admin__row';row.dataset.studioFaq='';row.innerHTML='<div class="studio-admin__row-grid"><label>FAQ ID<input name="faqId" maxlength="60" placeholder="project-timing" required></label><label>SORT ORDER<input name="faqSort" type="number" min="0" max="1000"></label><label class="full">QUESTION<input name="faqQuestion" maxlength="240" required></label><label class="full">ANSWER<textarea name="faqAnswer" maxlength="1200" required></textarea></label><label class="toggle-field full"><input name="faqPublished" type="checkbox"><span><strong>PUBLISHED</strong><small>Only approved answers appear publicly.</small></span></label></div><div class="studio-admin__row-actions"></div>';q('[name="faqId"]',row).value=item.faqId||'';q('[name="faqSort"]',row).value=Number(item.sortOrder)||0;q('[name="faqQuestion"]',row).value=item.question||'';q('[name="faqAnswer"]',row).value=item.answer||'';q('[name="faqPublished"]',row).checked=item.isPublished===true;actions(row);return row}
 function renderList(id,items,factory,emptyText){const root=q(id);root.replaceChildren(...items.map(factory));if(!root.children.length){const empty=document.createElement('p');empty.className='studio-admin__empty';empty.textContent=emptyText;root.append(empty)}}
 function renderRepeaters(){renderList('#studioServicesList',config.services||[],serviceRow,'No services yet. Add only offers you currently provide.');renderList('#studioProcessList',config.processSteps||[],processRow,'No process steps yet.');renderList('#studioFaqList',config.faqs||[],faqRow,'No public FAQs yet.')}
-function hydrate(next){config={...structuredClone(defaults),...(next&&typeof next==='object'?next:{}),primaryAction:{...defaults.primaryAction,...(next?.primaryAction||{})},secondaryAction:{...defaults.secondaryAction,...(next?.secondaryAction||{})},bookingAction:next?.bookingAction||null,services:Array.isArray(next?.services)?next.services:[],processSteps:Array.isArray(next?.processSteps)?next.processSteps:[],faqs:Array.isArray(next?.faqs)?next.faqs:[]};const form=q('#studioProfileForm');if(!form)return;for(const key of ['eyebrow','headline','introduction','scopeNoteTitle','scopeNote'])q(`[name="${key}"]`,form).value=config[key]||'';q('[name="studioProjectSlugs"]',form).value=(config.featuredProjectSlugs||[]).join('\n');q('[name="studioTestimonialIds"]',form).value=(config.selectedTestimonialIds||[]).join('\n');q('[name="studioPrimaryLabel"]',form).value=config.primaryAction.label;q('[name="studioPrimaryUrl"]',form).value=config.primaryAction.url;q('[name="studioSecondaryLabel"]',form).value=config.secondaryAction.label;q('[name="studioSecondaryUrl"]',form).value=config.secondaryAction.url;q('[name="studioBookingLabel"]',form).value=config.bookingAction?.label||'';q('[name="studioBookingUrl"]',form).value=config.bookingAction?.url||'';renderRepeaters()}
-function readConfig(){const form=q('#studioProfileForm'),services=qa('[data-studio-service]',form).map((row,index)=>({serviceId:value(row,'serviceId'),title:value(row,'serviceTitle'),summary:value(row,'serviceSummary'),deliverables:lines(value(row,'serviceDeliverables')),sortOrder:Number(value(row,'serviceSort')||index),isPublished:q('[name="servicePublished"]',row).checked})),processSteps=qa('[data-studio-process]',form).map((row,index)=>({stepId:value(row,'processId'),title:value(row,'processTitle'),summary:value(row,'processSummary'),sortOrder:Number(value(row,'processSort')||index),isPublished:q('[name="processPublished"]',row).checked})),faqs=qa('[data-studio-faq]',form).map((row,index)=>({faqId:value(row,'faqId'),question:value(row,'faqQuestion'),answer:value(row,'faqAnswer'),sortOrder:Number(value(row,'faqSort')||index),isPublished:q('[name="faqPublished"]',row).checked})),bookingLabel=value(form,'studioBookingLabel'),bookingUrl=value(form,'studioBookingUrl');if(Boolean(bookingLabel)!==Boolean(bookingUrl))throw new Error('BOOKING LABEL and BOOKING URL must either both be filled or both stay empty.');return{eyebrow:value(form,'eyebrow'),headline:value(form,'headline'),introduction:value(form,'introduction'),scopeNoteTitle:value(form,'scopeNoteTitle'),scopeNote:value(form,'scopeNote'),featuredProjectSlugs:lines(value(form,'studioProjectSlugs')),selectedTestimonialIds:lines(value(form,'studioTestimonialIds')),services,processSteps,faqs,primaryAction:{label:value(form,'studioPrimaryLabel'),url:value(form,'studioPrimaryUrl')},secondaryAction:{label:value(form,'studioSecondaryLabel'),url:value(form,'studioSecondaryUrl')},bookingAction:bookingLabel?{label:bookingLabel,url:bookingUrl}:null}}
+function specialtyEditor(form){
+  const editor=document.createElement('details');
+  editor.id='specialtyPagesEditor';
+  editor.className='studio-admin__row';
+  editor.innerHTML='<summary>Individual service pages</summary><p>Pages follow their parent service. Changes go live when you save Client / Studio Mode.</p><div></div>';
+  q('#studioServicesList',form).after(editor);
+  const list=q('div',editor);
+  editor.ontoggle=async()=>{
+    if(!editor.open||list.children.length)return;
+    list.textContent='Loading pages…';
+    try{
+      const response=await fetch('/api/admin/maintenance/studio-profile/specialties',{credentials:'include',cache:'no-store'});
+      if(!response.ok)throw Error();
+      const {pages}=await response.json();
+      if(!editor.isConnected || !editor.open || list.children.length)return;
+      list.textContent='';
+      for(const original of pages){
+        const page=config.specialtyPages?.find(p=>p.slug===original.slug)||original;
+        const row=document.createElement('details');
+        row.className='studio-admin__row';
+        row.dataset.specialty=page.slug;
+        row.innerHTML='<summary></summary><p></p><div class="studio-admin__row-grid"><label class="admin-check"><input type="checkbox" name="published"> Published</label></div>';
+        q('summary',row).textContent=page.title;
+        q('p',row).textContent=original.serviceId+' /services/'+page.slug;
+        q('input',row).checked=page.isPublished;
+        function field(name,label,copy,max){
+          const wrap=document.createElement('label'),input=document.createElement('textarea');
+          wrap.className='full';
+          wrap.textContent=label;
+          input.name=name;
+          input.value=copy;
+          input.maxLength=max;
+          input.required=true;
+          input.rows=3;
+          input.addEventListener('invalid',()=>{editor.open=true;row.open=true});
+          wrap.append(input);
+          q('div',row).append(wrap);
+        }
+        field('title','Page title',page.title,100);
+        field('summary','What you get',page.summary,500);
+        field('deliverables','Deliverables · up to 8 lines',page.deliverables.join('\n'),1300);
+        field('requirements','Client requirements · up to 8 lines',page.requirements.join('\n'),1300);
+        field('steps','Brief, design and handoff · one line each',page.steps.join('\n'),910);
+        field('context','Portfolio introduction',page.context,500);
+        page.faqs.forEach((faq,i)=>{
+          field('question'+i,'Question '+(i+1),faq.question,200);
+          field('answer'+i,'Answer '+(i+1),faq.answer,700);
+        });
+        list.append(row);
+      }
+    }catch{list.textContent='Unable to load service pages. Close and reopen to retry.'}
+  };
+}
+function readSpecialties(form){
+  const rows=qa('[data-specialty]',form);
+  if(!rows.length)return config.specialtyPages;
+  return rows.map(row=>{
+    const read=name=>value(row,name);
+    function entries(name){
+      const list=lines(read(name)),steps=name==='steps';
+      if((steps?list.length!==3:!list.length||list.length>8)||list.some(line=>line.length>(steps?300:160))){
+        row.open=true;row.closest('#specialtyPagesEditor').open=true;
+        q('[name="'+name+'"]',row).focus();
+        throw Error(steps?'Use 3 steps of up to 300 characters each.':'Use 1–8 lines of up to 160 characters each.');
+      }
+      return list;
+    }
+    return {slug:row.dataset.specialty,isPublished:q('input',row).checked,
+      title:read('title'),summary:read('summary'),context:read('context'),
+      deliverables:entries('deliverables'),requirements:entries('requirements'),steps:entries('steps'),
+      faqs:[0,1].map(i=>({question:read('question'+i),answer:read('answer'+i)}))};
+  });
+}
+function hydrate(next){config={...structuredClone(defaults),...(next&&typeof next==='object'?next:{}),primaryAction:{...defaults.primaryAction,...(next?.primaryAction||{})},secondaryAction:{...defaults.secondaryAction,...(next?.secondaryAction||{})},bookingAction:next?.bookingAction||null,services:Array.isArray(next?.services)?next.services:[],processSteps:Array.isArray(next?.processSteps)?next.processSteps:[],faqs:Array.isArray(next?.faqs)?next.faqs:[]};const form=q('#studioProfileForm');if(!form)return;for(const key of ['eyebrow','headline','introduction','scopeNoteTitle','scopeNote'])q(`[name="${key}"]`,form).value=config[key]||'';q('[name="studioProjectSlugs"]',form).value=(config.featuredProjectSlugs||[]).join('\n');q('[name="studioTestimonialIds"]',form).value=(config.selectedTestimonialIds||[]).join('\n');q('[name="studioPrimaryLabel"]',form).value=config.primaryAction.label;q('[name="studioPrimaryUrl"]',form).value=config.primaryAction.url;q('[name="studioSecondaryLabel"]',form).value=config.secondaryAction.label;q('[name="studioSecondaryUrl"]',form).value=config.secondaryAction.url;q('[name="studioBookingLabel"]',form).value=config.bookingAction?.label||'';q('[name="studioBookingUrl"]',form).value=config.bookingAction?.url||'';renderRepeaters();q("#specialtyPagesEditor")?.remove();specialtyEditor(form)}
+function readConfig(){const form=q('#studioProfileForm'),services=qa('[data-studio-service]',form).map((row,index)=>({serviceId:value(row,'serviceId'),title:value(row,'serviceTitle'),summary:value(row,'serviceSummary'),deliverables:lines(value(row,'serviceDeliverables')),sortOrder:Number(value(row,'serviceSort')||index),isPublished:q('[name="servicePublished"]',row).checked})),processSteps=qa('[data-studio-process]',form).map((row,index)=>({stepId:value(row,'processId'),title:value(row,'processTitle'),summary:value(row,'processSummary'),sortOrder:Number(value(row,'processSort')||index),isPublished:q('[name="processPublished"]',row).checked})),faqs=qa('[data-studio-faq]',form).map((row,index)=>({faqId:value(row,'faqId'),question:value(row,'faqQuestion'),answer:value(row,'faqAnswer'),sortOrder:Number(value(row,'faqSort')||index),isPublished:q('[name="faqPublished"]',row).checked})),bookingLabel=value(form,'studioBookingLabel'),bookingUrl=value(form,'studioBookingUrl');if(Boolean(bookingLabel)!==Boolean(bookingUrl))throw new Error('BOOKING LABEL and BOOKING URL must either both be filled or both stay empty.');return{specialtyPages:readSpecialties(form),eyebrow:value(form,'eyebrow'),headline:value(form,'headline'),introduction:value(form,'introduction'),scopeNoteTitle:value(form,'scopeNoteTitle'),scopeNote:value(form,'scopeNote'),featuredProjectSlugs:lines(value(form,'studioProjectSlugs')),selectedTestimonialIds:lines(value(form,'studioTestimonialIds')),services,processSteps,faqs,primaryAction:{label:value(form,'studioPrimaryLabel'),url:value(form,'studioPrimaryUrl')},secondaryAction:{label:value(form,'studioSecondaryLabel'),url:value(form,'studioSecondaryUrl')},bookingAction:bookingLabel?{label:bookingLabel,url:bookingUrl}:null}}
 function responseError(data){const error=data?.error;if(typeof error==='string')return error;const fields=error?.fieldErrors||{};return Object.entries(fields).flatMap(([field,messages])=>(messages||[]).map(message=>`${field}: ${message}`)).join(' / ')||error?.formErrors?.join(' / ')||'Studio profile could not be saved.'}
 async function save(){const form=q('#studioProfileForm'),message=q('#studioProfileMsg'),saveButton=q('#saveStudioProfile');if(!form.reportValidity())return;try{saveButton.disabled=true;message.className='notice';message.textContent='Saving Client / Studio Mode...';const studioConfig=readConfig(),response=await fetch('/api/admin/maintenance/studio-profile',{method:'PATCH',credentials:'include',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({studioConfig})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(responseError(data));config=data.settings?.aboutConfig?.studioConfig||studioConfig;const about={...aboutFromTextarea(),studioConfig:config};q('#aboutConfig').value=JSON.stringify(about,null,2);hydrate(config);message.className='success';message.textContent='Client / Studio Mode saved. Public output still filters projects and testimonials by publication status.'}catch(error){message.className='error';message.textContent=error.message}finally{saveButton.disabled=false}}
 function moveRow(control){const row=control.closest('.studio-admin__row'),list=row?.parentElement;if(!row||!list)return;const action=control.dataset.studioAction;if(action==='remove')row.remove();if(action==='up'&&row.previousElementSibling?.classList.contains('studio-admin__row'))list.insertBefore(row,row.previousElementSibling);if(action==='down'&&row.nextElementSibling)list.insertBefore(row.nextElementSibling,row)}

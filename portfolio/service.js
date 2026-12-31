@@ -15,6 +15,19 @@ function renderProcess(items){const root=$('#serviceProcess');root.innerHTML=ite
 function render(data){
   const answers=document.querySelector('#serviceQuestions');
   if(answers)answers.innerHTML=(data.faqs?.length?data.faqs:HomeStructure.questions).map(item=>`<details><summary>${esc(item.question)}</summary><p>${esc(item.answer)}</p></details>`).join('');
-const service=data.service||fallbacks[slug];if(!service)return;$('#serviceEyebrow').textContent='SERVICE / '+service.title.toUpperCase();$('#serviceHeading').textContent=service.title;$('#serviceSummary').textContent=service.summary||'';$('#serviceDeliverables').innerHTML=(service.deliverables||[]).map(item=>`<li>${esc(item)}</li>`).join('');const actions=`${action(data.actions?.primary,'button-fill')}${action(data.actions?.secondary)}`;if(actions)$('#serviceActions').innerHTML=actions;$('#serviceFinalActions').innerHTML=actions||'<a class="button button-fill" href="/#contact">START A PROJECT</a><a class="button" href="/services">ALL SERVICES</a>';renderProjects(Array.isArray(data.projects)?data.projects.filter(item=>!/^test$/i.test(item.title?.trim())).slice(0,3):[]);renderProcess(Array.isArray(data.processSteps)?data.processSteps:fallbackProcess)}
-fetch(`/api/public/services/${encodeURIComponent(slug)}`,{cache:'no-store'}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||'Service unavailable');return data}).then(render).catch(()=>render({service:fallbacks[slug],processSteps:fallbackProcess,projects:[]}));
+const service=data.service||fallbacks[slug];if(!service)return;$('#serviceEyebrow').textContent='SERVICE / '+service.title.toUpperCase();$('#serviceHeading').textContent=service.title;$('#serviceSummary').textContent=service.summary||'';$('#serviceDeliverables').innerHTML=(service.deliverables||[]).map(item=>`<li>${esc(item)}</li>`).join('');const actions=`${action(data.actions?.primary,'button-fill')}${action(data.actions?.secondary)}`;if(actions)$('#serviceActions').innerHTML=actions;$('#serviceFinalActions').innerHTML=actions||'<a class="button button-fill" href="/#contact">START A PROJECT</a><a class="button" href="/services">ALL SERVICES</a>';renderProjects(Array.isArray(data.projects)?data.projects.filter(item=>!/^test$/i.test(item.title?.trim())).slice(0,3):[]);renderProcess(Array.isArray(data.processSteps)?data.processSteps:fallbackProcess);
+  if(data.requirements?.length){
+    $('#serviceEyebrow').textContent=slug==='electrical-engineering-design'?'TECHNICAL DOCUMENTATION':'SERVICE / PROJECT BRIEF';
+    $('#serviceProjectsHeading').textContent='Related work';
+    $('#serviceProjectsSection .experience-section__head p').textContent=data.context;
+    $('.service-trust-section').hidden=true;
+    const brief=$('.service-packages-section');
+    brief.innerHTML=`<div class="experience-section__head"><div><span class="kicker">YOUR BRIEF</span><h2>What to send</h2></div>
+      <ul class="service-deliverables">${data.requirements.map(item=>'<li>'+esc(item)+'</li>').join('')}</ul></div>
+      ${data.guide?'<a class="recruiter-text-link" href="/journal/'+encodeURIComponent(data.guide.slug)+'">Read · '+esc(data.guide.title)+' ↗</a>':''}`;
+    $('#serviceProcessSection').after(brief);
+    $('.experience-final h2').textContent='Request a quotation';
+  }
+}
+fetch(`/api/public/services/${encodeURIComponent(slug)}`,{cache:'no-store'}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||'Service unavailable');return data}).then(data=>{render(data);document.dispatchEvent(new CustomEvent("service:ready",{detail:data}))}).catch(()=>render({service:fallbacks[slug],processSteps:fallbackProcess,projects:[]}));
 })();

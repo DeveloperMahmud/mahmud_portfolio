@@ -6,5 +6,5 @@
     const points=$('#serviceTrustPoints');if(points)points.innerHTML=trust.map(([number,title,text])=>`<article><span>${number}</span><div><strong>${title}</strong><p>${text}</p></div></article>`).join('');
     const packages=$('#servicePackages');if(packages){const items=service.deliverables||[],groups=[{title:'Focused direction',text:'A defined creative question with a clear, useful outcome.',items:items.slice(0,2)},{title:'Complete service',text:'A connected system from direction through production handoff.',items:items.slice(0,4)}];packages.innerHTML=groups.map((group,index)=>`<article class="service-package ${index?'is-accent':''}"><span>0${index+1}</span><h3>${group.title}</h3><p>${group.text}</p><ul>${(group.items.length?group.items:['Scope and deliverables']).map(item=>`<li>${esc(item)}</li>`).join('')}</ul><a class="button ${index?'':'button-fill'}" href="/?intent=CLIENT&sourcePath=${encodeURIComponent(location.pathname)}&service=${encodeURIComponent(slug)}#contact">ASK ABOUT THIS ↗</a></article>`).join('')}
   };
-  fetch(`/api/public/services/${encodeURIComponent(slug)}`,{cache:'no-store'}).then(response=>response.ok?response.json():null).then(data=>data&&render(data)).catch(()=>{});
+  document.addEventListener('service:ready',event=>render(event.detail),{once:true});
 })();

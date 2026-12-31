@@ -1,6 +1,6 @@
 (()=>{'use strict';
 if(!document.querySelector('link[data-studio-mode]')){const link=document.createElement('link');link.rel='stylesheet';link.href='/admin-studio-mode.css?v=20261030-1';link.dataset.studioMode='';document.head.append(link)}
-if(!document.querySelector('script[data-studio-mode]')){const script=document.createElement('script');script.src='/admin-studio-mode.js?v=20261030-1';script.defer=true;script.dataset.studioMode='';document.head.append(script)}
+if(!document.querySelector('script[data-studio-mode]')){const script=document.createElement('script');script.src='/admin-studio-mode.js?v=specialties-1';script.defer=true;script.dataset.studioMode='';document.head.append(script)}
 const q=(selector,root=document)=>root.querySelector(selector),qa=(selector,root=document)=>[...root.querySelectorAll(selector)];
 const defaults={roleTitle:'Visual & E-commerce Designer',headline:'Commercial design. Structured thinking.',introduction:'A focused view of commercial design work, creative systems and production-ready visual communication.',availabilityStatement:'',featuredProjectSlugs:[],skills:[],experience:[],evidencePillars:[],primaryAction:{label:'EXPLORE SELECTED WORK',url:'/work.html'},contactAction:{label:'RECRUITER INQUIRY',url:'/#contact'}};
 let config=structuredClone(defaults),mounted=false;

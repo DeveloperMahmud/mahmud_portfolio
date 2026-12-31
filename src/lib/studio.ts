@@ -1,3 +1,4 @@
+import { specialties } from './service-specialties.js';
 import { z } from 'zod';
 
 const internalOrHttps=z.string().max(1000).refine(value=>{
@@ -24,7 +25,18 @@ export const defaultStudioProcess=[
   {stepId:'handoff',title:'Handoff',summary:'Deliver organized final assets with clear formats, versions and next-use guidance.',sortOrder:3,isPublished:true}
 ];
 
+const copy = (max:number)=>z.string().trim().min(1).max(max);
+const specialtyCopy = z.object({
+  slug:stableId.refine(s=>specialties.some(item=>item.slug===s)),
+  isPublished:z.boolean(), context:copy(500), title:copy(100), summary:copy(500),
+  deliverables:z.array(copy(160)).min(1).max(8),
+  requirements:z.array(copy(160)).min(1).max(8),
+  steps:z.array(copy(300)).length(3),
+  faqs:z.array(z.object({question:copy(200),answer:copy(700)}).strict()).length(2)
+}).strict();
+
 export const studioServiceRoutes=[
+  ...specialties.map(item=>({slug:item.slug,serviceId:item.serviceId,seoTitle:item.title,seoDescription:item.summary,keywords:[] as string[]})),
   {slug:'amazon-ecommerce',serviceId:'amazon-commerce',seoTitle:'Amazon & E-commerce Creative Services',seoDescription:'Amazon listing visuals, A+ content direction and e-commerce campaign creative built around clear product benefits.',keywords:['amazon','e-commerce','ecommerce','commerce','listing','a+','marketplace']},
   {slug:'brand-systems',serviceId:'brand-systems',seoTitle:'Brand Visual Systems',seoDescription:'Flexible brand identity, campaign and reusable visual systems for growing products and creative teams.',keywords:['brand','branding','identity','campaign','packaging']},
   {slug:'digital-experiences',serviceId:'digital-experiences',seoTitle:'Digital Experience Design',seoDescription:'Focused landing pages and responsive digital experiences with clear hierarchy and conversion paths.',keywords:['digital','web','website','landing','ui','ux','experience']}
@@ -50,6 +62,7 @@ export const studioConfigSchema=z.object({
   scopeNote:z.string().trim().max(600).default('Every engagement starts with the business need, audience and deliverables.'),
   featuredProjectSlugs:z.array(z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(6).default([]),
   selectedTestimonialIds:z.array(z.string().trim().min(1).max(120)).max(6).default([]),
+  specialtyPages:z.array(specialtyCopy).max(10).optional(),
   services:z.array(service).max(10).default(defaultStudioServices),
   processSteps:z.array(processStep).max(8).default(defaultStudioProcess),
   faqs:z.array(faq).max(12).default([]),
@@ -64,4 +77,19 @@ export function parseStudioConfig(value:unknown):StudioConfig{
   const source=value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
   const parsed=studioConfigSchema.safeParse(source.studioConfig);
   return parsed.success?parsed.data:studioConfigSchema.parse({});
+}
+
+export function specialtyPages(config:StudioConfig) {
+  return specialties.map(item=>({...item,...config.specialtyPages?.find(page=>page.slug===item.slug)}));
+}
+
+export function publishedSpecialties(config:StudioConfig) {
+  return specialtyPages(config).filter(page=>page.isPublished &&
+    config.services.some(item=>item.serviceId===page.serviceId && item.isPublished));
+}
+
+export function resolveService(config:StudioConfig, route:StudioServiceRoute) {
+  const parent=config.services.find(item=>item.serviceId===route.serviceId);
+  if(!parent?.isPublished)return;
+  return specialtyPages(config).find(item=>item.slug===route.slug) ?? parent;
 }

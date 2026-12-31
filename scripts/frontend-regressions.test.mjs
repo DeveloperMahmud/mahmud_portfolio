@@ -35,7 +35,9 @@ test('service page exposes dynamic trust, ribbon and package modules',async()=>{
   assert.match(html,/id="serviceTrustPoints"/);
   assert.match(html,/id="servicePackages"/);
   assert.match(html,/service-enhancements\.js/);
-  assert.match(script,/api\/public\/services/);
+  assert.match(script,/service:ready/);
+  assert.doesNotMatch(script,/fetch\(/);
+  assert.match(await read('portfolio/service.js'),/api\/public\/services/);
   assert.match(script,/service\.deliverables/);
   assert.match(styles,/\.service-trust-section/);
   assert.match(styles,/\.service-ribbon/);

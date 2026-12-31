@@ -1,3 +1,4 @@
+import { publishGuides } from './studio-guides.mjs';
 import { publishCollection } from './studio-collection.mjs';
 import { stories } from './studio-journal.mjs';
 import 'dotenv/config';
@@ -44,6 +45,7 @@ try {
 
   if (isProductionDeployment) {
     await publishCollection(db, behanceCaseStudies, process.env.APP_ORIGIN?.trim() || 'https://mahmudportfolio-azure.vercel.app');
+    await publishGuides(db, process.env.APP_ORIGIN?.trim() || 'https://mahmudportfolio-azure.vercel.app');
   }
   console.log(`Behance case studies complete: ${created} created, ${skipped} preserved`);
 } finally {
