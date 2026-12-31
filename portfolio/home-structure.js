@@ -31,13 +31,29 @@ if (typeof document!=='undefined' && document.currentScript?.hasAttribute('data-
 }
 (() => {
   const sections = [
-    ['hero','Hero'], ['brands','Brand / Client Strip'], ['featured_slider','Featured Project Slider'],
-    ['capabilities','Services'], ['amazon','Amazon / E-commerce'], ['selected_work','Selected Work'],
-    ['editorial_modules','Editorial collections',false], ['about','About'], ['proof','Proof cards',false],
-    ['skills','Core Skills'], ['tools','Tools'], ['creative_lab','Creative Lab'],
-    ['trust','Why work with me'], ['why_me','Additional reasons',false], ['process','Creative Process'],
-    ['statement','Designer Statement',false], ['clients','Client Testimonials'],
-    ['stacked_sliders','Latest work'], ['journal','Journal'], ['faq','FAQ'], ['contact','Contact']
+    ['hero','Hero & Personal Introduction'],
+    ['selected_work','Selected Work'],
+    ['brands','Brands & Collaborations'],
+    ['capabilities','Core Services'],
+    ['featured_case','Featured Case Study'],
+    ['trust','Why Work With Me'],
+    ['before_after','Before & After'],
+    ['process','Creative Process'],
+    ['clients','Client Testimonials'],
+    ['about','About Me'],
+    ['skills','Skills & Tools'],
+    ['tools','Tools'],
+    ['creative_lab','Creative Lab'],
+    ['journal','Latest Journal'],
+    ['faq','Frequently Asked Questions'],
+    ['contact','Contact & Project Inquiry'],
+    ['featured_slider','Featured Project Slider',false],
+    ['amazon','Amazon / E-commerce',false],
+    ['stacked_sliders','Latest Work Slider',false],
+    ['editorial_modules','Editorial collections',false],
+    ['proof','Proof cards',false],
+    ['why_me','Additional reasons',false],
+    ['statement','Designer Statement',false]
   ];
   const questions = [
     {question:'What should I include in a project brief?', answer:'Share the product or brand, where the work will appear, the deliverables you need and any deadline. A reference or existing asset is helpful, even if the brief is still taking shape.'},

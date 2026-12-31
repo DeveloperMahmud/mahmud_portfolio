@@ -7,6 +7,8 @@ const homepageEditorRoutes={
  hero:{source:'Hero image & theme',description:'Customize the homepage hero image, crop, focal point, alt text, theme, copy and motion in one place.',tab:'homepage',target:'.hero-theme-manager',action:'CUSTOMIZE HERO',live:'/#top'},
  brands:{source:'Brands collection',description:'Manage client and brand records used by the homepage strip.',tab:'brands',action:'OPEN BRANDS',live:'/#top'},
  featured_slider:{source:'Slider Control + Projects',description:'Tune slider presentation here; each slide still comes from a published project.',tab:'maintenance',panel:'slider',target:'#maintenanceSlider',action:'OPEN SLIDER CONTROL',live:'/#special'},
+ featured_case:{source:'Published project',description:'The cover, challenge and approach follow the selected public project.',tab:'projects',action:'OPEN PROJECTS',live:'/#featured-case'},
+ before_after:{source:'Published project gallery',description:'Use gallery positions from the same project. Select real before and after images in that order.',tab:'projects',action:'OPEN PROJECTS',live:'/#before-after'},
  selected_work:{source:'Published Projects',description:'Homepage work cards are generated from project visibility, order and layout settings.',tab:'projects',action:'OPEN PROJECTS',live:'/#work'},
  creative_lab:{source:'Published Creative Lab catalog',description:'Teaser copy is editable; cards always come from published public Creative Lab records.',live:'/#creative-lab-teaser'},
  amazon:{source:'Amazon Site Module',description:'Edit the structured Amazon specialization copy without duplicating project data.',tab:'homepage',target:'#amazonConfig',action:'OPEN AMAZON SETTINGS',live:'/#amazon'},
@@ -40,6 +42,26 @@ function bindJourneyControls(root){
    limit.onchange=()=>{section.config.limit=Number(limit.value)};
    field.append(limit);
    work.append(field);
+ }
+ for(const key of ['featured_case','before_after']){
+   const card=root.querySelector('[data-home-section="'+key+'"]');
+   const row=homepageSections.find(item=>item.key===key);
+   if(!card||!row)continue;
+   row.config ||= {};
+   function field(name,label,placeholder,numeric=false){
+     const wrap=document.createElement('label'),input=document.createElement('input');
+     wrap.className='form-label';wrap.textContent=label;
+     if(numeric){input.type='number';input.min='1'}else input.maxLength=160;
+     input.placeholder=placeholder;
+     input.value=row.config[name]||'';
+     input.oninput=()=>{row.config[name]=input.value.trim()};
+     wrap.append(input);card.append(wrap);
+   }
+   field('projectSlug','Published project slug',key==='featured_case'?'round-powder-brush-amazon-premium-a-plus':'xle-4040-water-filtration-amazon');
+   if(key==='before_after'){
+     field('beforeNumber','Before · gallery position (blank uses XLE sample brief only)','1',true);
+     field('afterNumber','After · gallery position','2',true);
+   }
  }
  const faq=root.querySelector('[data-home-section="faq"]');
  const record=homepageSections.find(row=>row.key==='faq');

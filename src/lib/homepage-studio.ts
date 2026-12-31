@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 export const HOMEPAGE_STUDIO_KEY='homepage_studio_state';
 export const HOMEPAGE_STUDIO_WIDGET_VERSION=1;
-export const HOMEPAGE_SECTION_KEYS=['hero','brands','featured_slider','capabilities','amazon','selected_work','about','skills','tools','creative_lab','trust','process','clients','stacked_sliders','journal','faq','contact','editorial_modules','statement','why_me'] as const;
+export const HOMEPAGE_SECTION_KEYS=['hero','selected_work','brands','capabilities','featured_case','trust','before_after','process','clients','about','skills','tools','creative_lab','journal','faq','contact','featured_slider','amazon','stacked_sliders','editorial_modules','why_me','statement'] as const;
 export const HOMEPAGE_STUDIO_BLOCKS=['HOME_SECTION','HOME_GROUP','NAVIGATION','SOCIAL_LINKS','CUSTOM_CODE','WEBSITE_EMBED','ANNOUNCEMENT','PROOF_STRIP','PROJECT_EXPLORER','BENTO_SNAPSHOT','CASE_STORY','PROCESS_STEPS','TESTIMONIAL_CAROUSEL','FAQ'] as const;
 
 export type HomepageStudioBlock={
@@ -60,7 +60,7 @@ export const homepageStudioStateSchema=z.object({
 }).strict();
 export type HomepageStudioState=z.infer<typeof homepageStudioStateSchema>;
 
-const labels:Record<(typeof HOMEPAGE_SECTION_KEYS)[number],string>={hero:'Hero',brands:'Brand / Client Strip',featured_slider:'Featured Project Slider',capabilities:'Services / Capabilities',amazon:'Amazon / E-commerce',selected_work:'Selected Work',about:'About',skills:'Core Skills',tools:'Tools I Use',creative_lab:'Creative Lab / Tools I Built',trust:'Why Work With Me',process:'Working Process',clients:'Clients / Testimonials',stacked_sliders:'Latest Work Slider',journal:'Journal',faq:'Frequently Asked Questions',contact:'Contact',editorial_modules:'Editorial Modules',statement:'Designer Statement',why_me:'Legacy Why Work With Me'};
+const labels:Record<(typeof HOMEPAGE_SECTION_KEYS)[number],string>={featured_case:'Featured Case Study',before_after:'Before & After',hero:'Hero',brands:'Brand / Client Strip',featured_slider:'Featured Project Slider',capabilities:'Services / Capabilities',amazon:'Amazon / E-commerce',selected_work:'Selected Work',about:'About',skills:'Core Skills',tools:'Tools I Use',creative_lab:'Creative Lab / Tools I Built',trust:'Why Work With Me',process:'Working Process',clients:'Clients / Testimonials',stacked_sliders:'Latest Work Slider',journal:'Journal',faq:'Frequently Asked Questions',contact:'Contact',editorial_modules:'Editorial Modules',statement:'Designer Statement',why_me:'Legacy Why Work With Me'};
 
 export type HomepageResolvedSection={
   source:string;
@@ -87,6 +87,8 @@ export function resolveHomepageStudioSections(siteSettings:Record<string,any>,ho
   return {
     hero:{source:'SITE SETTINGS / HERO',managerLabel:'OPEN SITE SETTINGS',managerUrl,fields:{eyebrow:textValue(hero.eyebrow,'AMAZON A+ / E-COMMERCE / BRANDING / WEB / MOTION'),leadText:textValue(siteSettings.heroLeadText,'I DESIGN'),phrases:(phrases.length?phrases:['BRANDS THAT SELL.','I CREATE E-COMMERCE EXPERIENCES.','CREATIVE THINKING. TECHNICAL PRECISION.']).join('\n'),description:textValue(hero.supportingCopy,'Creative design focused on Amazon, e-commerce and visual communication - backed by a technical, detail-driven mindset.'),primaryLabel:textValue(primary.label,'EXPLORE WORK'),primaryUrl:textValue(primary.url,'#work'),secondaryLabel:textValue(secondary.label,"LET'S WORK TOGETHER"),secondaryUrl:textValue(secondary.url,'#contact'),image:textValue(hero.desktopImage,textValue(siteSettings.heroImage,'/assets/home-hero-default.png'))}},
     brands:{source:'BRAND LIBRARY',managerLabel:'MANAGE BRANDS',managerUrl,fields:{eyebrow:'SELECTED BRANDS / CLIENT WORK'}},
+    featured_case:{source:'PUBLISHED PROJECT',managerLabel:'MANAGE PROJECTS',managerUrl,fields:{eyebrow:'Featured Case Study',heading:'A closer look at the work.'}},
+    before_after:{source:'PROJECT GALLERY',managerLabel:'MANAGE PROJECTS',managerUrl,fields:{eyebrow:'Before & After',heading:'From brief to finished graphic.'}},
     featured_slider:{source:'PUBLISHED PROJECTS / SLIDER SETTINGS',managerLabel:'MANAGE PROJECTS & SLIDER',managerUrl,fields:{eyebrow:textValue(slider.eyebrow,'SELECTED WORK'),heading:textValue(slider.headline,'Top work.\nMade to move.')}},
     selected_work:{source:'PUBLISHED PROJECTS',managerLabel:'MANAGE PROJECTS',managerUrl,fields:{eyebrow:'SELECTED WORK',heading:'Selected work.\nBuilt with intent.',description:'A focused mix of Amazon, e-commerce, branding, digital, motion and technical work. Each project can become a full case study.',primaryLabel:'VIEW FULL ARCHIVE',primaryUrl:'/work.html'}},
     creative_lab:{source:'HOMEPAGE MANAGER / PUBLISHED CREATIVE LAB',managerLabel:'EDIT TEASER IN HOMEPAGE MANAGER',managerUrl,fields:{eyebrow:textValue(creativeLab.eyebrow,'TOOLS I BUILT / CREATIVE LAB'),heading:textValue(creativeLab.title,'Small tools for clearer creative work.'),description:textValue(creativeLab.summary,'Explore practical concept tools for e-commerce visuals, creative planning and production workflows.'),primaryLabel:textValue(creativeLab.ctaLabel,'EXPLORE ALL TOOLS'),primaryUrl:textValue(creativeLab.ctaUrl,'/creative-lab')}},
@@ -109,7 +111,7 @@ export function resolveHomepageStudioSections(siteSettings:Record<string,any>,ho
 }
 
 export function defaultHomepageStudioLayout():HomepageStudioLayout{
-  const optional=new Set(['editorial_modules','statement','why_me']);
+  const optional=new Set(['featured_slider','stacked_sliders','amazon','editorial_modules','statement','why_me']);
   const blocks:HomepageStudioBlock[]=HOMEPAGE_SECTION_KEYS.flatMap(key=>[{
     id:`home-${key}`,
     type:'HOME_SECTION' as const,
@@ -117,7 +119,7 @@ export function defaultHomepageStudioLayout():HomepageStudioLayout{
     enabled:!optional.has(key),
     data:{sectionKey:key,label:labels[key]},
     children:key==='about'?[{id:'home-about-socials',type:'SOCIAL_LINKS' as const,widgetVersion:HOMEPAGE_STUDIO_WIDGET_VERSION,enabled:true,data:{heading:'Find me online',style:'BUTTONS'},children:[]}]:[]
-  },...(key==='brands'?[{id:'home-proof-strip',type:'PROOF_STRIP' as const,widgetVersion:HOMEPAGE_STUDIO_WIDGET_VERSION,enabled:true,data:{eyebrow:'HOW I WORK',heading:'Clear systems. Focused creative.',mode:'OUTCOMES',speed:28,items:[{value:'05',label:'CREATIVE DISCIPLINES',detail:'Amazon, brand, web, motion and technical.'},{value:'01',label:'CONNECTED PROCESS',detail:'From a focused brief to production-ready delivery.'},{value:'READY',label:'STRUCTURED HANDOFF',detail:'Clear files, reusable systems and documented delivery.'}]},children:[]}]:[])]);
+  },...(key==='brands'?[{id:'home-proof-strip',type:'PROOF_STRIP' as const,widgetVersion:HOMEPAGE_STUDIO_WIDGET_VERSION,enabled:false,data:{eyebrow:'HOW I WORK',heading:'Clear systems. Focused creative.',mode:'OUTCOMES',speed:28,items:[{value:'05',label:'CREATIVE DISCIPLINES',detail:'Amazon, brand, web, motion and technical.'},{value:'01',label:'CONNECTED PROCESS',detail:'From a focused brief to production-ready delivery.'},{value:'READY',label:'STRUCTURED HANDOFF',detail:'Clear files, reusable systems and documented delivery.'}]},children:[]}]:[])]);
   return {version:1,blocks};
 }
 

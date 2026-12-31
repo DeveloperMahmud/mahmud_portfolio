@@ -89,3 +89,16 @@ dialog.work-compare {
 #services .home-specialties{display:flex;gap:.5rem;flex-wrap:wrap;grid-column:1/-1;margin-block:1rem}
 #services .home-specialties a{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:.6rem 1rem;border:1px solid var(--line);border-radius:24px;font-size:.9rem;letter-spacing:normal;text-transform:none;text-decoration:none}
 #services .home-specialties a:is(:hover,:focus-visible){border-color:currentColor;color:var(--accent)}
+
+.home-showcase[hidden],.home-showcase:not(:has(.case-layout>div)){display:none!important}
+.case-layout{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,4vw,5rem);align-items:center}
+.case-layout>*{min-width:0;overflow-wrap:anywhere}
+.case-layout img{display:block;width:100%;height:auto;border-radius:20px}
+.case-layout small,.case-layout strong{display:block;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0 0 .7rem;font-size:.8rem}
+.case-layout h3{font-size:clamp(1.6rem,2.7vw,3.2rem);line-height:1.07;letter-spacing:-.045em;margin:0 0 1.5rem;text-wrap:balance}
+.case-layout p{line-height:1.6;margin:0 0 1.5rem;max-width:56ch;opacity:.8}
+#before-after .case-layout{padding:clamp(1.2rem,3vw,3rem);background:color-mix(in srgb,currentColor 4%,transparent);border:1px solid var(--line);border-radius:24px}
+#before-after img{margin-block:1rem}
+#skills:has(+ #tools:not([hidden])){padding-bottom:2rem}
+#skills:not([hidden]) + #tools{padding-top:2rem}
+@media(max-width:800px){.case-layout{grid-template-columns:1fr;gap:1.75rem}}

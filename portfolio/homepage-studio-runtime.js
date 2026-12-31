@@ -5,7 +5,7 @@ function sectionPalette(data){
   }
   return data;
 }
-const selectors={hero:['.hero'],brands:['.brand-strip'],featured_slider:['#special'],stacked_sliders:['#stackedSliderModules'],selected_work:['#work'],creative_lab:['#creative-lab-teaser'],editorial_modules:['#editorialModules'],amazon:['#amazon'],capabilities:['#services'],trust:['#trust'],tools:['#tools'],skills:['#skills'],process:['#process'],statement:['.statement'],about:['#about'],why_me:['#why-work'],journal:['#journal-preview'],faq:['#faq'],clients:['#testimonials'],contact:['#contact']};
+const selectors={featured_case:['#featured-case'],before_after:['#before-after'],hero:['.hero'],brands:['.brand-strip'],featured_slider:['#special'],stacked_sliders:['#stackedSliderModules'],selected_work:['#work'],creative_lab:['#creative-lab-teaser'],editorial_modules:['#editorialModules'],amazon:['#amazon'],capabilities:['#services'],trust:['#trust'],tools:['#tools'],skills:['#skills'],process:['#process'],statement:['.statement'],about:['#about'],why_me:['#why-work'],journal:['#journal-preview'],faq:['#faq'],clients:['#testimonials'],contact:['#contact']};
 const officialOrigins=['https://www.youtube.com','https://youtube.com','https://www.youtube-nocookie.com','https://player.vimeo.com','https://www.figma.com'];
 const proofFallback=[{value:'05',label:'CREATIVE DISCIPLINES',detail:'Amazon, brand, web, motion and technical.'},{value:'01',label:'CONNECTED PROCESS',detail:'From a focused brief to production-ready delivery.'},{value:'READY',label:'STRUCTURED HANDOFF',detail:'Clear files, reusable systems and documented delivery.'}];
 let applying=false,studioApplied=false,lastSocialTemplate=null,lastPayload=null;
@@ -38,6 +38,7 @@ function applySectionOverrides(node,data={},key=''){
     if(owns('phrases')){const phrases=String(data.phrases??'').split(/\r?\n/).map(value=>value.trim()).filter(Boolean),element=target('.hero-typewriter');if(element&&phrases.length){element.dataset.texts=phrases.join(' || ');if(window.setHeroTypewriterConfig)window.setHeroTypewriterConfig({phrases});else element.textContent=phrases[0]}}
     if(owns('image')){const image=target('.hero-visual img'),url=safeExternalUrl(data.image)||(/^(\/|assets\/)/.test(String(data.image||''))?String(data.image):'');if(image&&url){if(window.setHeroSource)window.setHeroSource(image,url);else image.src=url}}
   }else if(key==='brands')text('.brand-strip-head span:first-child','eyebrow');
+  else if(key==='before_after'||key==='featured_case'){text('.kicker','eyebrow');heading('h2')}
   else if(key==='featured_slider'){text('.special-head .kicker','eyebrow');heading('.special-head h2')}
   else if(key==='stacked_sliders'){text('.stack-slider-copy > span','eyebrow');heading('.stack-slider-copy h2')}
   else if(key==='selected_work'){text('.section-head .kicker','eyebrow');heading('.section-head h2');text('.section-head>p','description');link('.work-library-tools > a, .work-view-actions > a','primaryLabel','primaryUrl')}

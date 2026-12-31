@@ -576,11 +576,12 @@ async function loadHomepageLayout(){try{
   const config=key=>sections.find(row=>row.key===key)?.config||{};
   workLimit=Math.max(1,Math.min(12,Math.floor(Number(config('selected_work').limit)||6)));
   window.HomeJourney.questions(config('faq').items);
+  window.HomeJourney.showcase(config('featured_case'),config('before_after'));
   const creativeLab=sections.find(section=>section.key==='creative_lab')||defaults.find(row=>row.key==='creative_lab');
   if(creativeLab.enabled!==false&&!disabledKeys.includes('creative_lab')){
     fetch('/api/public/creative-lab',{cache:'no-store'}).then(r=>r.ok?r.json():{}).then(data=>renderCreativeLabTeaser(creativeLab,data.tools||[])).catch(()=>renderCreativeLabTeaser(null,[]));
   }
-  const map={hero:'.hero',brands:'.brand-strip',featured_slider:'#special',stacked_sliders:'#stackedSliderModules',selected_work:'#work',creative_lab:'#creative-lab-teaser',editorial_modules:'#editorialModules',amazon:'#amazon',statement:'.statement',capabilities:'#services',trust:'#trust',tools:'#tools',skills:'#skills',process:'#process',why_me:'#why-work',clients:'#testimonials',testimonials:'#testimonials',about:'#about',journal:'#journal-preview',faq:'#faq',contact:'#contact'};
+  const map={featured_case:'#featured-case',before_after:'#before-after',hero:'.hero',brands:'.brand-strip',featured_slider:'#special',stacked_sliders:'#stackedSliderModules',selected_work:'#work',creative_lab:'#creative-lab-teaser',editorial_modules:'#editorialModules',amazon:'#amazon',statement:'.statement',capabilities:'#services',trust:'#trust',tools:'#tools',skills:'#skills',process:'#process',why_me:'#why-work',clients:'#testimonials',testimonials:'#testimonials',about:'#about',journal:'#journal-preview',faq:'#faq',contact:'#contact'};
   const find=key=>Object.hasOwn(map,key)?main.querySelector(':scope > '+map[key]):null;
   const ordered=[];
   for(const section of sections){

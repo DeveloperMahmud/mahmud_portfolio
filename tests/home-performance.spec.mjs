@@ -107,3 +107,33 @@ test('product story intro and service links',async({page,baseURL},info)=>{
  await page.screenshot({path:info.outputPath('services.png')});
  expect(errors).toEqual([]);
 });
+
+import {behanceCaseStudies} from '../scripts/behance-case-studies.mjs';
+test('homepage journey with public project artwork and no invented testimonial',async({page,baseURL},info)=>{
+ const projects=[1,14].map(i=>({...behanceCaseStudies[i].project,id:String(i)}));
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ await page.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin!==baseURL)return route.abort();
+   if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects,content:[],testimonials:[],brands:[{name:'Preview',logoAsset:projects[0].coverImage}],settings:{}}});
+   return route.continue();
+ });
+ await page.goto('/');
+ const list=await page.evaluate(()=>window.HomeStructure.defaults().filter(x=>x.enabled).map(x=>x.key));
+ expect(list).toEqual(['hero','selected_work','brands','capabilities','featured_case','trust','before_after','process','clients','about','skills','tools','creative_lab','journal','faq','contact']);
+ for(const id of ['featured-case','before-after']){
+   const section=page.locator('#'+id);
+   await expect(section).toBeVisible();
+   await section.locator('img').first().evaluate(img=>{img.scrollIntoView({block:'center',behavior:'instant'});return img.decode()});
+   await section.screenshot({path:info.outputPath(id+'.png')});
+ }
+ await expect(page.locator('#before-after small').first()).toContainText('Sample brief');
+ const order=await page.evaluate(()=>[...document.querySelectorAll('main > section')].filter(node=>node.offsetHeight).map(node=>node.id||'hero'));
+ expect(order.filter(id=>['hero','work','brandSamples','services','featured-case','trust','before-after','about','skills','tools','faq','contact'].includes(id))).toEqual(['hero','work','brandSamples','services','featured-case','trust','before-after','about','skills','tools','faq','contact']);
+ await expect(page.locator('#testimonials')).toBeHidden();
+ await expect(page.locator('#special')).toBeHidden();
+ await expect(page.locator('#stackedSliderModules')).toBeHidden();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+ expect(errors).toEqual([]);
+});
