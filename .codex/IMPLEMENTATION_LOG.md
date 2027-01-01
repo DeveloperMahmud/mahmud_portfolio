@@ -3,6 +3,8 @@
 <a id="current-log"></a>
 ## Current log
 
+044d5f7 live LIGHTHOUSE 87/78, 551 KiB, CLS .024/0. Third pass home-journey.js + app.js uses observer size records for numbering and intro, defers header measurement. 50 focused tests and 9 browser tests passed, 390 fixture CLS .033. Next repeat production measurement and inspect visual results.
+
 c15e02a live verified bundle 200 but Lighthouse 65 / 2.4s LCP / 1240ms TBT. Second pass IN_PROGRESS. Preserved mounted homepage sections, skipped inactive slider rendering, mobile offscreen containment with anchor exception and self-hosted Latin variable fonts (Fontsource 6.0.2 DM Sans + Space Grotesk OFL). 50 focused tests, budget 535107 bytes and 9 browser checks passed. Empty-project fixture CLS .264 at 390px, verify live with real content. Next push and repeat mobile audit.
 
 Mobile performance TESTED. npm run release:check (loopback validation URL) and 396/396 scripts tests passed. Next check production bundle response, browser layouts and Lighthouse against live main.

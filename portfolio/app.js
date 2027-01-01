@@ -31,8 +31,20 @@
   const write=value=>{output.textContent=value;};
   const renderStatic=()=>{const list=phrases();write(list[0]||'');};
   // Reserve the tallest configured phrase once, never on individual keystrokes.
+  let pendingProbe;
+  const measureIntro=new ResizeObserver(([entry])=>{
+    if(entry.target!==pendingProbe)return;
+    const height=Math.ceil(entry.contentRect.height);
+    measureIntro.unobserve(entry.target);
+    pendingProbe.remove();
+    pendingProbe=null;
+    if(height)el.style.setProperty('--phrase-height',height+'px');
+  });
   function sizeIntro(){
-    if(!el.clientWidth)return;
+    if(pendingProbe){
+      measureIntro.unobserve(pendingProbe);
+      pendingProbe.remove();
+    }
     const probe=document.createElement('span');
     probe.className='intro-measure';
     probe.setAttribute('aria-hidden','true');
@@ -43,8 +55,8 @@
       probe.append(line);
     }
     el.append(probe);
-    el.style.setProperty('--phrase-height',probe.offsetHeight+'px');
-    probe.remove();
+    pendingProbe=probe;
+    measureIntro.observe(probe);
   }
   // Writing height during ResizeObserver delivery can trigger another layout pass.
   let introWidth=-1, introFrame=0;
@@ -352,7 +364,7 @@ if(cursor&&matchMedia('(pointer:fine)').matches){
   document.addEventListener('mouseout',e=>{const from=e.target.closest('a,button,.project-card,.amazon-row,.filter,.magnetic,.image-viewer-image,.image-viewer-close,.image-viewer-nav');if(from&&!from.contains(e.relatedTarget))cursor.classList.remove('hover')});
 }
 const progress=$('.progress'),header=$('#header');
-function scrollUI(){const max=document.documentElement.scrollHeight-innerHeight;progress.style.width=(max?scrollY/max*100:0)+'%';header.classList.toggle('scrolled',scrollY>15)}
+function scrollUI(){const max=scrollY?document.documentElement.scrollHeight-innerHeight:0;progress.style.width=(max?scrollY/max*100:0)+'%';header.classList.toggle('scrolled',scrollY>15)}
 addEventListener('scroll',scrollUI,{passive:true});scrollUI();
 let last=scrollY;addEventListener('scroll',()=>{if(!document.body.classList.contains('nav-always-visible')&&innerWidth>800&&scrollY>last&&scrollY>180)header.classList.add('hidden');else header.classList.remove('hidden');last=scrollY},{passive:true});
 const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -8% 0px'});$$('.reveal').forEach(e=>obs.observe(e));

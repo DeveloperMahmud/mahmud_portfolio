@@ -15,7 +15,7 @@
     new ResizeObserver(dock).observe(menu.closest('header'));
     window.addEventListener('resize',dock,{passive:true});
     document.fonts.ready.then(dock);
-    dock();
+
   }
   function questions(items){
     const list=document.querySelector('#homeQuestions');
@@ -107,18 +107,32 @@
     show('before-after',left,right,footer);
   }
   // Only number visible headings. Hide inactive modules without changing CMS order.
+  // ResizeObserver reports visible section sizes after the browser has laid out
+  // the page. Numbering must not force layout while CMS content is mounting.
+  const sized=new WeakSet();
+  const sizes=new ResizeObserver(entries=>{
+    let changed=false;
+    for(const entry of entries){
+      const visible=(entry.borderBoxSize?.[0]?.blockSize??entry.contentRect.height)>0;
+      if(visible===sized.has(entry.target))continue;
+      if(visible)sized.add(entry.target);else sized.delete(entry.target);
+      changed=true;
+    }
+    if(changed)refresh();
+  });
   function renumber(){
     let index=0;
     const updates=[];
     for(const el of main.children){
+      sizes.observe(el);
       if((el.dataset.homeDefaultOff==='true'&&!el.dataset.homeStudioBlock) || el.dataset.homeDisabled==='true'||el.dataset.studioHidden==='true')continue;
-      if(el.matches('.hero,.brand-strip')){if(el.offsetHeight||el.id==='brandSamples')index++;continue}
-      if(el.id==='testimonials'&&!el.offsetHeight){index++;continue}
-      if(!el.offsetHeight)continue;
+      if(el.matches('.hero,.brand-strip')){if(sized.has(el)||el.id==='brandSamples')index++;continue}
+      if(el.id==='testimonials'&&!sized.has(el)){index++;continue}
+      if(!sized.has(el))continue;
       const label=el.querySelector(':scope > .special-head .kicker, :scope > .amazon-intro .kicker, :scope > .section-head .kicker, :scope > .contact-inner > .kicker, :scope > .kicker, #creativeLabTeaserEyebrow');
       if(!label||label.hidden||label.children.length)continue;
       const value=label.textContent.replace(/^\s*\d+\s*\/\s*/,'').trim();
-      const joined=el.id==='tools'&&el.previousElementSibling?.id==='skills'&&el.previousElementSibling.offsetHeight;
+      const joined=el.id==='tools'&&el.previousElementSibling?.id==='skills'&&sized.has(el.previousElementSibling);
       const title=joined?value:String(++index).padStart(2,'0')+' / '+value;
       if(label.textContent!==title)updates.push([label,title]);
     }
@@ -130,7 +144,7 @@
   let frame;
   function refresh(){
     if(frame)return;
-    frame=requestAnimationFrame(()=>requestAnimationFrame(()=>{frame=null;renumber()}));
+    frame=requestAnimationFrame(()=>{frame=null;renumber()});
   }
   // Wait for visibility/order changes to settle before measuring sections.
   const observer=new MutationObserver(records=>{
@@ -139,5 +153,6 @@
   observer.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-home-disabled','data-home-device']});
   for(const event of ['homepage:base-ready','homepage-studio:applied','portfolio:content-ready'])document.addEventListener(event,refresh);
   window.addEventListener('resize',refresh,{passive:true});
+  refresh();
   window.HomeJourney={questions,showcase};
 })();
