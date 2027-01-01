@@ -3,7 +3,7 @@
 if (typeof document!=='undefined' && document.currentScript?.hasAttribute('data-home-reads') &&
     !new URLSearchParams(location.search).has('client') && !location.pathname.startsWith('/share/')) {
   const reads = new Map();
-  const allowed = new Set(['/api/public/settings','/api/public/projects','/api/public/testimonials']);
+  const allowed = new Set(['/api/public/settings','/api/public/projects','/api/public/testimonials','/api/public/brands']);
   window.homePublicRead = async (url, options = {}) => {
     if (!allowed.has(url) || options.method || options.headers || options.body ||
         (options.credentials && options.credentials !== 'same-origin')) return fetch(url,options);
@@ -28,6 +28,9 @@ if (typeof document!=='undefined' && document.currentScript?.hasAttribute('data-
     options.signal?.throwIfAborted();
     return new Response(body || null,{status,headers:{'Content-Type':'application/json'}});
   };
+  // Start independent reads together. Rendering still waits for CMS visibility
+  // rules, and failures are evicted by the shared reader before a retry.
+  for(const url of allowed)window.homePublicRead(url).catch(()=>{});
 }
 (() => {
   const sections = [

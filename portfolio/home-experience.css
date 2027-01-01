@@ -147,3 +147,12 @@ body.home-chat-docked:has(.mobile-menu.open) :is(.ai-assistant-launcher,.whatsap
   #services, #trust { --home-estimate: 1280px }
   #before-after, #faq { --home-estimate: 560px }
 }
+
+/* The hero is already visible before observer activation. Avoid fading it
+   back out on touch devices while fonts and the saved layout settle. */
+@media (max-width: 800px) and (pointer: coarse) {
+  html body main#top .hero .hero-copy > .reveal.visible,
+  html body main#top .hero .hero-prints[data-motion="ONCE"] {
+    animation: none;
+  }
+}

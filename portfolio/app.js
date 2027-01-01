@@ -290,7 +290,7 @@ async function loadSiteExtras(){try{const [s,t]=await Promise.all([(window.homeP
   if(x.availabilityLabel)document.querySelector('#availabilityLabel')?.replaceChildren(document.createTextNode(x.availability?x.availabilityLabel:'CURRENTLY BOOKED'));if(x.siteName){document.title=x.metaTitle||x.siteName+' — '+(x.title||'Creative Designer');const md=document.querySelector('meta[name=description]');if(md&&x.metaDescription)md.setAttribute('content',x.metaDescription);const og=document.querySelector('meta[property="og:image"]');if(og&&x.ogImage&&!document.querySelector('meta[name="twitter:image"]'))og.setAttribute('content',x.ogImage)}}if(t.ok){const d=await t.json();const root=document.querySelector('#testimonialPublic'),rows=(d.testimonials||[]).length?d.testimonials:(DEMO_PREVIEW?demoTestimonials:[]);if(root)root.innerHTML=rows.map(x=>`<article class="testimonial-card reveal">${x.photo?`<img src="${escapeHtml(x.photo)}" alt="${escapeHtml(x.client)}" loading="lazy">`:''}<blockquote>“${escapeHtml(x.quote)}”</blockquote><small>${escapeHtml(x.client)}${x.company?' · '+escapeHtml(x.company):''}${x.role?' · '+escapeHtml(x.role):''}</small></article>`).join('')||'<p class="empty">Client notes will appear here.</p>'}}catch(e){console.warn('Site extras unavailable',e)}}
 async function loadProductionContent(){
   try{
-    const [pr,br]=await Promise.all([(window.homePublicRead||fetch)('/api/public/projects',{credentials:'same-origin',cache:'no-store'}),fetch('/api/public/brands',{credentials:'same-origin',cache:'no-store'})]);
+    const [pr,br]=await Promise.all([(window.homePublicRead||fetch)('/api/public/projects',{credentials:'same-origin',cache:'no-store'}),(window.homePublicRead||fetch)('/api/public/brands',{credentials:'same-origin',cache:'no-store'})]);
     if(!pr.ok)throw new Error('Public projects request failed');
     const pd=await pr.json(); const bd=br.ok?await br.json():{brands:[]};
     projects=(Array.isArray(pd.projects)?pd.projects.map(normalizeProject):[]);
@@ -365,7 +365,7 @@ if(cursor&&matchMedia('(pointer:fine)').matches){
 }
 const progress=$('.progress'),header=$('#header');
 function scrollUI(){const max=scrollY?document.documentElement.scrollHeight-innerHeight:0;progress.style.width=(max?scrollY/max*100:0)+'%';header.classList.toggle('scrolled',scrollY>15)}
-addEventListener('scroll',scrollUI,{passive:true});scrollUI();
+addEventListener('scroll',scrollUI,{passive:true});if(location.hash)requestAnimationFrame(scrollUI);
 let last=scrollY;addEventListener('scroll',()=>{if(!document.body.classList.contains('nav-always-visible')&&innerWidth>800&&scrollY>last&&scrollY>180)header.classList.add('hidden');else header.classList.remove('hidden');last=scrollY},{passive:true});
 const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -8% 0px'});$$('.reveal').forEach(e=>obs.observe(e));
 if(matchMedia('(pointer:fine)').matches){
