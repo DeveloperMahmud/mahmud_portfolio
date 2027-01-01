@@ -64,3 +64,28 @@ test('friendly recruiter editor preserves the advanced About source and role saf
   assert.match(admin,/#recruiterProfileForm input/);
   assert.match(css,/@media\(max-width:580px\)/);
 });
+
+test('personal branding links four published portfolio examples and respects custom profiles',async()=>{
+  const {parseRecruiterConfig}=await import('../dist/src/lib/recruiter.js');
+  const {behanceCaseStudies}=await import('./behance-case-studies.mjs');
+  const config=parseRecruiterConfig({});
+  assert.equal(config.featuredProjectSlugs.length,4);
+  assert.equal(config.experience.length,0);
+  for(const slug of config.evidencePillars.flatMap(p=>p.evidenceProjectSlugs)){
+    assert.ok(config.featuredProjectSlugs.includes(slug));
+    assert.ok(behanceCaseStudies.some(({project})=>project.slug===slug));
+  }
+  const saved=parseRecruiterConfig({recruiterConfig:{headline:'My headline',skills:['Drawing'],featuredProjectSlugs:[]}});
+  assert.equal(saved.headline,'My headline');
+  assert.deepEqual(saved.skills,['Drawing']);
+  assert.deepEqual(saved.featuredProjectSlugs,[]);
+});
+
+test('blank upload fallback never replaces a new CV or re-enables a removed CV',async()=>{
+  const {publicProfileDocument}=await import('../dist/src/lib/recruiter.js');
+  const blank={cvUrl:'https://mlu9eh7wzxfdj4wf.public.blob.vercel-storage.com/portfolio/documents/1791809719746-test.pdf'};
+  const profile=publicProfileDocument(blank);
+  assert.equal(profile.cvUrl,'/Mahmudul-Hassan-Profile.pdf');
+  assert.equal((await read('portfolio'+profile.cvUrl)).slice(0,5),'%PDF-');
+  for(const config of [{},{cvUrl:''},{cvUrl:'https://example.org/test.pdf'}])assert.equal(publicProfileDocument(config),config);
+});
