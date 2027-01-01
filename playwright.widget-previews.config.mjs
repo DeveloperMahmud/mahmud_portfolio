@@ -1,6 +1,7 @@
 import {defineConfig} from '@playwright/test';
 
 export default defineConfig({
+  outputDir:'test-results/widget-previews',
   testDir:'./tests',
   testMatch:'studio-widget-previews.spec.mjs',
   timeout:20_000,

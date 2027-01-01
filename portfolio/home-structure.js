@@ -56,6 +56,8 @@ if (typeof document!=='undefined' && document.currentScript?.hasAttribute('data-
     ['statement','Designer Statement',false]
   ];
   const questions = [
+    {question:'Do I need finished product photos to start?',answer:'A product link and a few sample shots are enough for an initial review. I can flag missing angles, scale references or close-ups before you plan a shoot.'},
+    {question:'Can you adapt a listing for another product variant?',answer:'Send the original listing and identify what changes between variants. I’ll separate shared artwork from details like shade, dimensions and packaging that need a fresh check.'},
     {question:'What should I include in a project brief?', answer:'Share the product or brand, where the work will appear, the deliverables you need and any deadline. A reference or existing asset is helpful, even if the brief is still taking shape.'},
     {question:'How do I request a quote?', answer:'Use the contact form to describe the scope and timeline. Include the number of products, pages or formats so I can prepare a relevant quote.'},
     {question:'Can we work with an existing brand identity?', answer:'Yes. Share your guidelines, logo files and a few examples of the current design so the new work fits alongside it.'},

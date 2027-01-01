@@ -1,5 +1,7 @@
 # Mahmud Portfolio • Documentation hub
 
+[ছবি, সার্চ ও হোস্টিং বদলের গাইড](HOSTING_AND_DISCOVERY_BN.md)
+
 [প্রোডাকশন সেটআপের ৫টি ধাপ](PRODUCTION_SETUP_BN.md) · Google Search Console, ডোমেইন, Resend, ব্যাকআপ, Turnstile ও আসল কনটেন্ট
 
 [Repository home](../README.md) · [Current handoff](../.codex/SESSION_HANDOFF.md) · [Development guide](DEVELOPMENT.md) · [System map](SYSTEM_MAP.md)

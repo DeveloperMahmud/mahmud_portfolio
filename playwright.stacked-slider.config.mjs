@@ -3,6 +3,7 @@ import {defineConfig} from '@playwright/test';
 const port=process.env.STACKED_SLIDER_TEST_PORT||'8841';
 
 export default defineConfig({
+  outputDir:'test-results/stacked-slider',
   testDir:'./tests',
   testMatch:'stacked-slider.spec.mjs',
   timeout:60_000,

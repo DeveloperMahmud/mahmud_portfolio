@@ -1,5 +1,16 @@
 # Portfolio release history
 
+[ছবি, সার্চ ও হোস্টিং বদলের গাইড](docs/HOSTING_AND_DISCOVERY_BN.md)
+
+## Content phases 7–14
+
+- Home shows counts from published projects and journal entries. Case studies link to their original Behance presentations and eligible related reading.
+- Project inquiries have a guided brief and service-specific prompts. The WhatsApp shortcut on case studies prepares a reference to the current project.
+- Project and article pages include breadcrumb JSON-LD. Journal cards use a smaller cached response and stop rotating offscreen, during keyboard reading and on request.
+- Ask MH ranks public projects and journal summaries before requesting a reply. Recommendation links use local paths from public records.
+- Updated visual checks for the current homepage order, CMS section identifiers, quote navigation and assistant links. Isolated browser suite output directories.
+- [বাংলা ব্যবহার নির্দেশিকা](docs/CMS_GUIDE_BN.md)
+
 ## Settings and navigation follow-up
 
 - Activity lists scroll independently. Settings tabs stay in place on hover and inquiry status has a dedicated field.

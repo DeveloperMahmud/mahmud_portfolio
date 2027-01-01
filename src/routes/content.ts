@@ -39,7 +39,12 @@ router.patch('/admin/content/:id', requireAuth, async(req,res)=>{
 router.delete('/admin/content/:id', requireAuth, async(req,res)=>{const id=routeParam(req.params.id);if(!id)return res.status(400).json({error:'A valid content ID is required'});const item=await db.content.update({where:{id},data:{deletedAt:new Date(),deletedBy:res.locals.user?.sub}});await db.activityLog.create({data:{action:'TRASH',entity:'CONTENT',entityId:item.id,label:item.title}});res.status(204).end()});
 router.post('/admin/content/reorder', requireAuth, async(req,res)=>{const role=String(res.locals.currentUser?.role||res.locals.user?.role||'').toUpperCase();if(!['ADMIN','EDITOR'].includes(role))return res.status(403).json({error:'Administrator or editor access is required to reorder content.'});const parsed=z.object({contentIds:z.array(z.string().min(1)).min(1).max(500)}).safeParse(req.body);if(!parsed.success)return res.status(400).json({error:parsed.error.flatten()});const ids=parsed.data.contentIds;if(new Set(ids).size!==ids.length)return res.status(400).json({error:'Content order contains duplicate IDs.'});const existing=await db.content.findMany({where:{id:{in:ids},deletedAt:null},select:{id:true}});if(existing.length!==ids.length)return res.status(400).json({error:'Content order contains an unavailable item.'});await db.$transaction(ids.map((id,sortOrder)=>db.content.update({where:{id},data:{sortOrder}})));await db.activityLog.create({data:{action:'REORDER',entity:'CONTENT',actorId:res.locals.user?.sub,label:`${ids.length} content items reordered`}});res.json({ok:true})});
 
-router.get('/public/content', async(_req,res)=>{const content=await db.content.findMany({where:{deletedAt:null,status:'PUBLISHED',OR:[{scheduledAt:null},{scheduledAt:{lte:new Date()}}]},orderBy:[{publishedAt:'desc'},{sortOrder:'asc'}]});res.json({content})});
+router.get('/public/content', async(req,res)=>{
+  const cards=req.query.view==='cards';
+  if(cards)res.set('Cache-Control','public, max-age=30, s-maxage=120, stale-while-revalidate=180');
+  const content=await db.content.findMany({
+    ...(cards?{select:{slug:true,status:true,title:true,excerpt:true,coverImage:true,category:true,type:true,publishedAt:true}}:{}),
+    where:{deletedAt:null,status:'PUBLISHED',OR:[{scheduledAt:null},{scheduledAt:{lte:new Date()}}]},orderBy:[{publishedAt:'desc'},{sortOrder:'asc'}]});res.json({content})});
 router.get('/public/content/:slug', async(req,res)=>{const content=await db.content.findFirst({where:{deletedAt:null,slug:req.params.slug,status:'PUBLISHED',OR:[{scheduledAt:null},{scheduledAt:{lte:new Date()}}]}});if(!content)return res.status(404).json({error:'Content not found'});res.json({content})});
 
 router.post('/admin/content/bulk', requireAuth, async (req,res) => {

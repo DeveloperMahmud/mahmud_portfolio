@@ -3,6 +3,20 @@
 <a id="current-handoff"></a>
 ## Current handoff
 
+Content 7–14 local release gate TESTED. npm run release:check passed using loopback validation URL. node --test --test-concurrency=2 scripts/*.test.mjs passed 395/395. Next main deployment and public checks, including external speed tools.
+
+Content plan 12–14 (separate from V2) IN_PROGRESS. Studio 63 passed, admin editors 84 passed, public 208 passed with 2 desktop-only skips including focused reruns. Access 9, assistant controls 9 and related links 1 passed. Updated test fixtures and isolated output paths (older temporary test-results captures may be unavailable). src/lib/portfolio-relevance.ts and ai-assistant.js use public portfolio links. Added responsive media control, 28 portable card.webp files, recruiter preferences, ProfilePage and discovery guide docs/HOSTING_AND_DISCOVERY_BN.md. Latest site-audit subset 21 passed on 390/820/1440 layouts, documentation-map + responsive-media 6 passed, performance-budget 534481 bytes. Two shell version tests required restoring v first. Next verify full suite then authorized main push, live browser and Lighthouse. No live CMS mutation, AI provider or restore rehearsal.
+
+Content 10–11 IMPLEMENTED — case reading styles, shared focus and narrow layouts, journal pause, offscreen/reduced motion controls and compact /api/public/content?view=cards. Performance budget passed 534052 measured bytes. npm audit --omit=dev found zero vulnerabilities. Next studio regression and assistant grounding.
+
+Content 9 IMPLEMENTED — linked published journal from related case studies, added CreativeWork and BlogPosting breadcrumbs. 5 SEO checks passed. Next presentation, sitemap crawl and regression.
+
+Content 8 IMPLEMENTED — optional three-step project brief, discipline checklist and project WhatsApp prefill in home-experience, production-navigation and responsive loader. Six inquiry checks passed. Next validate interaction and SEO links.
+
+Content roadmap 7 IMPLEMENTED — proof links from public counts, source mapping, expanded process and FAQ, removed unsupported fallback count. Four focused tests passed. Next brief and production checks. Separate from V2.
+
+Content Phase 1 live 970ef70 — Chrome screenshots reviewed at 390/1440 for /#about and /hire, no horizontal overflow. Public recruiter 4 projects, 3 pillars, 8 skills. /api/public/cv 200 exact reviewed PDF bytes. External LinkedIn/Behance identity and formal career history remain unverified. Await owner confirmation. Include evidence at next authorized sync.
+
 Content Phase 1 TESTED — homepage About, Hire and recruiter CMS defaults, src/lib/recruiter.ts, public.ts and portfolio/Mahmudul-Hassan-Profile.pdf. Only the known blank CV gets the one-page project profile. CMS replacements win. Local Chrome http://127.0.0.1:8832/index.html#about and /hire.html with public fixtures, 390 and 1440 screenshots in test-results/p4, no overflow, 4 examples, PDF visually reviewed. Preview stopped. npm run release:check passed. Random loopback bad port in ai-review first run, focused 8 and full 393 tests passed on rerun. Next main and production checks. External social pages inaccessible. Await confirmed professional links, chronology and final CV.
 
 Content Phase 4 VERIFIED — main 3a45d25 deployed. 28/28 live project API entries, HTML titles, editorial fields, related order and archive data matched. Headless Chrome checked all 28 live detail routes split across 390/1440 widths, hero decode/alt, solution, links, quote context and width passed. 27 pages show three related, one shows two plus separate Next. Quote form prefill checked at both widths, no submission. Next owner review, client logos and testimonials deferred. Include this post-deploy evidence at next authorized sync.

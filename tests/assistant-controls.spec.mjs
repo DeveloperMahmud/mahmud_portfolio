@@ -172,3 +172,20 @@ for(const width of [390,820,1440])test('review-first drafting, lead classificati
   expect(errors).toEqual([]);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
 });
+
+test('public recommendations link only to internal case studies and articles',async({page,baseURL})=>{
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname==='/assistant-test')return route.fulfill({contentType:'text/html',body:'<body><script src="/ai-assistant.js"></script></body>'});
+    if(url.pathname==='/api/public/assistant')return route.fulfill({json:{answer:'Explore these',links:[
+      {title:'Brush & tools',path:'/work/brush'},{title:'How to choose',path:'/journal/choose'},{title:'Untrusted',path:'https://example.org'}]}});
+    return route.continue();
+  });
+  await page.goto('/assistant-test');
+  await page.locator('.ai-assistant-launcher').click();
+  await page.locator('#aiAssistantInput').fill('What kind of brush?');
+  await page.locator('#aiAssistantInput').press('Enter');
+  await expect(page.locator('.ai-assistant-message a')).toHaveCount(2);
+  await expect(page.locator('.ai-assistant-message a').first()).toHaveAttribute('href','/work/brush');
+});

@@ -1,6 +1,7 @@
 import {defineConfig,devices} from '@playwright/test';
 
 export default defineConfig({
+  outputDir:'test-results/v2',
   testDir:'./tests',
   testMatch:'v2-visual.spec.mjs',
   timeout:30_000,

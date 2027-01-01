@@ -13,7 +13,45 @@
       RECRUITER: ['Hiring', 'Share the role, team and how you’d like to connect.']
     };
     const recruiterDefault = projectType?.value === 'Recruiter / career conversation';
+    const service=form.elements.service;
+    const helper=document.createElement('details');
+    helper.className='brief-helper';
+    helper.innerHTML='<summary>Build a project brief</summary><div><label>1 · Choose a service<select></select></label><p role="status"></p><label>2 · What do you need?<input maxlength="220" placeholder="For example, six images for one product"></label><label>3 · Available material and timing<input maxlength="300" placeholder="Product link, photos, guidelines or deadline"></label><button type="button">Add to my message ↓</button><span role="status"></span></div>';
+    const picker=helper.querySelector('select');
+    for(const option of service.options)picker.append(option.cloneNode(true));
+    const hints={
+      'Amazon / E-commerce':'Include the marketplace, number of products, image types and available product photos.',
+      'Web / Digital':'List the pages, platform, content and one example of a site you like.',
+      'Branding / Graphic':'Include your audience, brand guidelines, formats and where the artwork will appear.',
+      'Video / Motion':'Include duration, aspect ratio, storyboard and preferred export format.',
+      Engineering:'Include drawings, dimensions, intended use and the required file format.'
+    };
+    const hint=helper.querySelector('p');
+    const status=helper.querySelector('span');
+    function updateBrief(){
+      if(service.selectedOptions[0]?.hasAttribute('data-custom-service')){
+        picker.querySelector('[data-custom-service]')?.remove();
+        picker.append(service.selectedOptions[0].cloneNode(true));
+      }
+      picker.value=service.value;
+      hint.textContent=hints[service.value]||'List the audience, deliverables, reference material and target date.';
+    }
+    picker.onchange=()=>{service.value=picker.value;service.dispatchEvent(new Event('change',{bubbles:true}))};
+    helper.querySelector('button').onclick=()=>{
+      const [what,when]=helper.querySelectorAll('input');
+      if(!what.value.trim()){status.textContent='Add a deliverable to start your brief.';what.focus();return}
+      const parts=[service.value,what.value.trim(),when.value.trim()].filter(Boolean);
+      const next=[message.value.trim(),parts.join(' — ')].filter(Boolean).join('\n');
+      if(next.length>message.maxLength){status.textContent='Shorten your message before adding the brief.';return}
+      message.value=next;
+      message.dispatchEvent(new Event('input',{bubbles:true}));
+      what.value=when.value=status.textContent='';
+      helper.open=false;
+      message.focus();
+    };
     function syncPurpose() {
+      helper.hidden=intent.value!=='CLIENT';
+      updateBrief();
       for (const button of choices.querySelectorAll('button')) {
         button.setAttribute('aria-pressed', String(button.value === intent.value));
       }
@@ -33,7 +71,7 @@
       });
       choices.append(button);
     }
-    form.prepend(choices);
+    form.prepend(choices,helper);
     // The assistant sets intent before dispatching input on the message field.
     message.addEventListener('input', () => {
       if (choices.querySelector('[aria-pressed=true]')?.value !== intent.value) syncPurpose();
@@ -41,7 +79,7 @@
     form.elements.service?.addEventListener('change', syncPurpose);
     const initialIntent = intent.value;
     form.addEventListener('reset', () => queueMicrotask(() => {
-      intent.value = initialIntent;
+      helper.open=false;status.textContent='';intent.value = initialIntent;
       syncPurpose();
     }));
     syncPurpose();

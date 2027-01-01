@@ -32,7 +32,17 @@
   close.addEventListener('click',()=>setOpen(false));
   root.querySelectorAll('[data-ai-prompt]').forEach(button=>button.addEventListener('click',()=>submitPrompt(button.dataset.aiPrompt||'')));
   input.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){event.preventDefault();form.requestSubmit()}});
-  form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:history.map(x=>({...x,content:x.content.slice(0,1200)})),...(consent.firstChild.checked?{shareThread:thread}:{})})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');pending.remove();if(data.answer)window.portfolioAnalytics?.track?.('ask_mh_reply');addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;if(!panel.hidden)input.focus()}});
+  form.addEventListener('submit',async event=>{event.preventDefault();if(busy)return;const message=input.value.trim();if(!message)return;busy=true;input.value='';addMessage(message,'user');const pending=addMessage('Thinking…','bot');send.disabled=true;try{const response=await fetch('/api/public/assistant',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,history:history.map(x=>({...x,content:x.content.slice(0,1200)})),...(consent.firstChild.checked?{shareThread:thread}:{})})}),data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'The assistant is temporarily unavailable.');pending.remove();if(data.answer)window.portfolioAnalytics?.track?.('ask_mh_reply');const bubble=addMessage(data.answer||'Please use the contact form or WhatsApp to continue.','bot');
+    for(const item of Array.isArray(data.links)?data.links.slice(0,3):[]){
+      if(!/^\/(work|journal)\/[a-zA-Z0-9_-]+$/.test(item?.path)||!item.title)continue;
+      const link=document.createElement('a');
+      link.href=item.path;
+      link.textContent=(item.path.startsWith('/work/')?'Project · ':'Journal · ')+item.title+' ↗';
+      link.style.cssText='display:block;padding:.7rem 0;border-top:1px solid #ffffff30;margin-top:.5rem;color:var(--lime,#cbff52);overflow-wrap:anywhere';
+      bubble.append(link);
+    }
+    scrollMessages();
+    history=[...history,{role:'user',content:message},{role:'assistant',content:data.answer||''}].slice(-8)}catch(error){pending.textContent=error.message||'The assistant is temporarily unavailable. Please use the contact form or WhatsApp.';pending.classList.add('ai-assistant-error')}finally{busy=false;send.disabled=false;if(!panel.hidden)input.focus()}});
   const create=document.createElement('button');
   create.type='button';
   create.textContent='REQUEST QUOTE ↗';

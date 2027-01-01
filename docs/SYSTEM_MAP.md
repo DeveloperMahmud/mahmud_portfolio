@@ -1,5 +1,9 @@
 # System map • Mahmud Portfolio
 
+[ছবি, সার্চ ও হোস্টিং বদলের গাইড](HOSTING_AND_DISCOVERY_BN.md)
+
+[Ask MH retrieval](../src/lib/portfolio-relevance.ts) ranks public records selected by [public routes](../src/routes/public.ts). [Journal routes](../src/routes/content.ts) support a card-only response at /api/public/content?view=cards.
+
 [Production setup](PRODUCTION_SETUP_BN.md) · [Contact verification client](../portfolio/inquiry-submit.js) loads on submit. [Public routes](../src/routes/public.ts) expose the site key via GET /api/public/inquiry-verification and verify the inquiry action on POST /api/public/inquiries. Keys are configured together.
 
 [Documentation hub](INDEX.md) · [Stack](#stack) · [Request flow](#flow) · [Features](#features) · [API](#api) · [Database](#database) · [Integrations](#integrations) · [Development](DEVELOPMENT.md)

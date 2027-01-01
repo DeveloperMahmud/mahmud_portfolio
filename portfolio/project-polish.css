@@ -33,3 +33,8 @@
 @media(prefers-reduced-motion:reduce){.next-project img{transition:none}}
 
 .project-detail .project-detail-hero-frame:has(img[src*="demo-"]) figcaption{display:none}
+
+.case-reading{display:grid;gap:.45rem;border-top:1px solid #ffffff29;margin-block:clamp(2rem,6vw,5rem);padding-top:2rem}
+.case-reading h2{margin:0 0 .65rem;font-size:clamp(1.7rem,3vw,2.6rem)}
+.case-reading a{display:flex;align-items:center;min-height:48px;padding:.7rem 0;line-height:1.45;border-bottom:1px solid #ffffff21;text-wrap:pretty}
+.case-reading a:is(:hover,:focus-visible){color:var(--lime,#cbff52)}

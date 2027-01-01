@@ -3,6 +3,7 @@ import { db, retryConnectionRead } from './db.js';
 
 export const featureFlagsSchema=z.object({
   productionNavigation:z.boolean().default(false),
+  imageOptimization:z.boolean().default(true),
   analytics:z.boolean().default(true),
   demoContent:z.boolean().default(false),
   seoAudit:z.boolean().default(true),
@@ -22,6 +23,7 @@ export type FeatureFlags=z.infer<typeof featureFlagsSchema>;
 
 export const DEFAULT_FEATURE_FLAGS:FeatureFlags={
   productionNavigation:false,
+  imageOptimization:true,
   analytics:true,
   demoContent:process.env.ENABLE_DEMO_CONTENT==='true',
   seoAudit:process.env.SEO_AUDIT_ENABLED!=='false',

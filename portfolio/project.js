@@ -286,7 +286,122 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     return urls;
   }
 
-  function render(project, nextProject, recommendations) {
+  // Original publication links, independent of the optional client website.
+  const originals=new Map([
+  [
+    "tmnt-face-body-glitter-jelly-amazon-listing",
+    "https://www.behance.net/gallery/253245669/Amazon-Listing-Images-Face-Body-Glitter-Jelly-Set"
+  ],
+  [
+    "round-powder-brush-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/227302865/Makeup-Powder-Brush-EBC-Premium-A-Content-For-Amazon"
+  ],
+  [
+    "divine-face-perfecting-kit-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/231897445/Foundation-Face-Kit-EBC-Premium-A-Design"
+  ],
+  [
+    "color-changing-lip-cheek-tint-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/232057561/Color-Changing-Lip-tint-Premium-A-Design-for-Amazon"
+  ],
+  [
+    "makeup-setting-spray-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/244658335/Makeup-Setting-Spray-EBC-Premium-A-Design"
+  ],
+  [
+    "face-body-shimmer-powder-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/231669555/Face-Body-Shimmer-Powder-EBC-Amazon-Premium-A-Design"
+  ],
+  [
+    "candy-crush-lip-oil-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/226871509/Design-Amazon-Premium-A-Content"
+  ],
+  [
+    "nude-bliss-eyeshadow-palette-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/244657553/Eyeshadow-Palette-EBC-Premium-A-Design"
+  ],
+  [
+    "makeup-products-social-listing-images",
+    "https://www.behance.net/gallery/244658991/Makeup-Products-Social-Post-Listing-Image-Amazon"
+  ],
+  [
+    "bottom-feeder-makeup-brushes-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/232913329/Amazon-EBC-Premium-A-Design-for-makeup-Brushes"
+  ],
+  [
+    "gothic-handheld-mirror-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/244656411/Handheld-Mirror-EBC-Premium-A-Design"
+  ],
+  [
+    "matcha-break-eyeshadow-palette-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/244657351/Eyeshadow-Palette-EBC-Premium-A-Design"
+  ],
+  [
+    "casper-eyelash-set-amazon-premium-a-plus",
+    "https://www.behance.net/gallery/232913427/Amazon-EBC-Premium-A-ContentDesign-for-Eyelash"
+  ],
+  [
+    "shopisbd-wordpress-woocommerce-website",
+    "https://www.behance.net/gallery/232411473/WordPress-Ecommerce-Website-WooCommerce"
+  ],
+  [
+    "xle-4040-water-filtration-amazon",
+    "https://www.behance.net/gallery/231672203/Water-Filtration-Product-RO-Membrane-A-Content-Design"
+  ],
+  [
+    "atlanta-legal-wordpress-design",
+    "https://www.behance.net/gallery/116176885/Wordpress-Landing-Page-Design-for-a-Lawyer-service"
+  ],
+  [
+    "seasonal-social-campaigns",
+    "https://www.behance.net/gallery/231672169/Social-Design-Mothers-day-EID-May-Day-Fathers-Day"
+  ],
+  [
+    "web-services-lottie-animation",
+    "https://www.behance.net/gallery/227304711/Making-Custom-Lottie-Animation-for-Web-Services"
+  ],
+  [
+    "petal-perfect-blush",
+    "https://www.behance.net/gallery/244658669/Makeup-Blush-EBC-Premium-A-Design"
+  ],
+  [
+    "parallaxy-marketing-interface",
+    "https://www.behance.net/gallery/98589663/Its-a-Corporate-design-for-companys"
+  ],
+  [
+    "holiday-goodnight-set",
+    "https://www.behance.net/gallery/231671775/Christmas-Gift-Bundle-for-sleeping-Makeup"
+  ],
+  [
+    "gothic-beauty-travel-bag",
+    "https://www.behance.net/gallery/226968707/EBC-for-a-bag-Product"
+  ],
+  [
+    "hedwig-pouch-and-balm",
+    "https://www.behance.net/gallery/244188969/Amazon-EBC-Designfor-a-Makeup-Pouch-lip-balm"
+  ],
+  [
+    "soft-depth-login-ui",
+    "https://www.behance.net/gallery/95817297/Neumorphic-Login-Page"
+  ],
+  [
+    "euphoria-eye-palette",
+    "https://www.behance.net/gallery/244659515/Makeup-Palettes-Basic-A-Content-Design-Amazon"
+  ],
+  [
+    "jurassic-park-highlighter",
+    "https://www.behance.net/gallery/232515673/EBC-AmazonPremium-A-ContentDesign-Highlighter"
+  ],
+  [
+    "spark-a-move-glitter",
+    "https://www.behance.net/gallery/231671955/Amazon-Premium-A-Content-EBC-Face-Body-Glitter"
+  ],
+  [
+    "feel-good-foundation",
+    "https://www.behance.net/gallery/231671847/EBC-Premium-A-Content-Amazon-Foundation"
+  ]
+]);
+  function render(project, nextProject, recommendations, reading) {
     setMeta(project);
     const blocks = Array.isArray(project.projectBlocks) ? project.projectBlocks.filter(block => block.enabled !== false).sort((a, b) => a.sortOrder - b.sortOrder) : [];
     const style = normalizeCaseStudyStyle(project.caseStudyStyle);
@@ -300,10 +415,11 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     const presentation = `data-hero-aspect="${style.heroAspect}" data-hero-fit="${style.heroFit}" data-hero-focal="${style.heroFocalPoint === 'AUTO' ? 'AUTO' : 'CUSTOM'}" data-gallery-columns="${style.galleryColumns}" data-gallery-preset="${style.galleryPreset}" data-image-shape="${style.imageShape}" style="--case-hero-focal:${focal};--case-gallery-max:${style.galleryMaxWidth}px;--case-long-board-max:${style.longBoardMaxWidth}px;--case-gallery-gap:${style.galleryGap}px;--case-masonry-columns:${style.masonryColumns}"`;
     root.innerHTML = `<article class="project-detail" ${presentation}><a class="article-back" href="/${demoPreview?'work.html?demo=1':'work.html'}">← BACK TO WORK</a><div class="project-detail-kicker">${esc(project.category || 'PROJECT')} / ${esc(project.type || 'CASE STUDY')} / ${esc(project.year || '')}</div><h1>${esc(project.title)}</h1>${project.projectSubtitle ? `<p class="project-detail-subtitle">${esc(project.projectSubtitle)}</p>` : ''}${project.client ? `<p class="project-detail-client">${esc(project.client)}${project.role ? ` · ${esc(project.role)}` : ''}</p>` : ''}<figure class="project-detail-hero-frame">${image(project.coverImage, (project.sliderImage===project.coverImage && project.sliderImageAlt) || project.title, 'project-detail-hero')}<figcaption><span>PROJECT PREVIEW</span><small>${blockUrls.size || remainingGallery.length ? 'Full presentation below' : 'Project artwork'}</small></figcaption></figure>${blocks.length ? `<div class="case-blocks">${blocks.map(block=>renderBlock(block,galleryMap)).join('')}${renderGallery(remainingGallery, project.title)}</div>` : `${renderLegacy(project)}${renderGallery(project.gallery, project.title)}`}${nextProject ? `<a class="next-project" href="/work/${encodeURIComponent(nextProject.slug)}${demoPreview?'?demo=1':''}"><span>NEXT PROJECT</span><strong>${esc(nextProject.title)} →</strong>${image(nextProject.coverImage, '')}</a>` : ''}</article>`;
     const article=root.querySelector('.project-detail');
-    if (blocks.length && /^https:\/\/www\.behance\.net\/gallery\/\d+\//.test(project.liveUrl || '')) {
+    const publication=project.liveUrl?.startsWith('https://www.behance.net/gallery/')?project.liveUrl:originals.get(project.slug);
+    if (blocks.length && /^https:\/\/www\.behance\.net\/gallery\/\d+\//.test(publication || '')) {
       const source = document.createElement('a');
       source.className = 'button button-fill';
-      source.href = project.liveUrl;
+      source.href = publication;
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
       source.textContent = project.service === 'Lottie Animation' ? 'Watch animation on Behance ↗' : 'View on Behance ↗';
@@ -322,6 +438,21 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     finish.className = 'case-inquiry';
     finish.innerHTML = '<h2>Have a similar project in mind?</h2>';
     finish.append(contact);
+    if(Array.isArray(reading)&&reading.length){
+      const nav=document.createElement('nav');
+      nav.className='case-reading';
+      nav.setAttribute('aria-label','Related journal articles');
+      const heading=document.createElement('h2');
+      heading.textContent='Behind the work';
+      nav.append(heading);
+      for(const story of reading){
+        const link=document.createElement('a');
+        link.href='/journal/'+encodeURIComponent(story.slug);
+        link.textContent=story.title+' ↗';
+        nav.append(link);
+      }
+      article.insertBefore(nav,next);
+    }
     article.insertBefore(finish, next);
     if (!hasResultBlock) finish.insertAdjacentHTML('beforebegin', renderResults({}, 'Project results'));
     classifyProjectMedia(root);
@@ -366,19 +497,20 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     try {
       const response = await fetch(`/api/public/projects/${encodeURIComponent(slug)}`, { cache: 'no-store' });
       let nextProject = null;
-      let recommendations = [];
+      let recommendations = [], reading=[];
       if (response.ok) {
         const data = await response.json();
         project = data.project;
         nextProject = data.nextProject;
         recommendations = data.relatedProjects;
+        reading = data.reading;
       } else {
         const listing = await fetch('/api/public/projects', { cache: 'no-store' });
         const data = listing.ok ? await listing.json() : {};
         if (data.demoEnabled || demoPreview) project = demoProject(slug);
       }
       if (!project) throw new Error('Project not found');
-      render(project, nextProject, recommendations);
+      render(project, nextProject, recommendations, reading);
       window.portfolioAnalytics?.setProject(project.id);
       window.portfolioAnalytics?.track('project_view',{projectId:project.id,sourceContext:'project'});
     } catch {

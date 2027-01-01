@@ -1,7 +1,7 @@
 import {defineConfig} from '@playwright/test';
 
 export default defineConfig({
-  testDir:'./tests',
+  testDir:'./tests',outputDir:'test-results/assistant-controls',
   testMatch:'assistant-controls.spec.mjs',
   timeout:20_000,
   workers:1,

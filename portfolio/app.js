@@ -132,14 +132,14 @@
   const grid=bg.querySelector('.ambient-grid'), a=bg.querySelector('.orb-a'), b=bg.querySelector('.orb-b');
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   let mx=0,my=0,scrollY=0,raf=0;
-  window.addEventListener('pointermove',e=>{mx=(e.clientX/innerWidth-.5);my=(e.clientY/innerHeight-.5);},{passive:true});
-  window.addEventListener('scroll',()=>{scrollY=window.scrollY||0;},{passive:true});
+  window.addEventListener('pointermove',e=>{mx=(e.clientX/innerWidth-.5);my=(e.clientY/innerHeight-.5);if(!raf)raf=requestAnimationFrame(tick);},{passive:true});
+  window.addEventListener('scroll',()=>{scrollY=window.scrollY||0;if(!raf)raf=requestAnimationFrame(tick);},{passive:true});
   const tick=()=>{
     const sy=Math.min(scrollY/1600,1);
     if(grid) grid.style.transform=`perspective(900px) rotateX(58deg) translateY(calc(18% + ${sy*7}%)) translateX(${mx*-70 + sy*-45}px)`;
     if(a) a.style.transform=`translate3d(${mx*-2.8}vw,${my*-2.8 + sy*2}vh,0) scale(${1.02+sy*.04})`;
     if(b) b.style.transform=`translate3d(${mx*2.5}vw,${my*2.2 - sy*2}vh,0) scale(${.98+sy*.02})`;
-    raf=requestAnimationFrame(tick);
+    raf=0;
   };
   tick();
 })();
@@ -302,7 +302,7 @@ function render(active='all'){
   const list=available.filter(project=>matches(project,active)).sort((a,b)=>(Number(a.homepageOrder)||0)-(Number(b.homepageOrder)||0)).slice(0,workLimit);
   const count=document.querySelector('#workResultCount');
   if(count)count.textContent=list.length+' '+(list.length===1?'project':'projects')+(active!=='all'&&labels[active]?' · '+labels[active]:'');
-  grid.innerHTML=list.length?list.map(p=>`<a class="project-card" data-id="${escapeHtml(p.id)}" href="/work/${encodeURIComponent(p.slug)}${DEMO_PREVIEW?'?demo=1':''}" aria-label="View ${escapeHtml(p.title)}"><div class="project-media-wrap">${p.demo?'<span class="demo-image-badge">DEMO PROJECT</span>':''}<img class="project-image" src="${escapeHtml(p.img)}" ${window.mhVariants?.(p.img,'card')||''} alt="${escapeHtml(p.title)}" loading="lazy" decoding="async"></div><div class="project-info"><div><h3>${escapeHtml(p.title)}</h3><p>${[p.type,p.year].filter(Boolean).map(escapeHtml).join(' · ') }</p></div><span class="tag">${p.demo?'DEMO · ':''}${escapeHtml(p.category||labels[p.cat]||p.type)} ↗</span></div></a>`).join(''):'<div class="public-empty-state"><span>WORK LIBRARY</span><strong>No published projects in this category yet.</strong><p>Try another filter, or return soon for newly published work.</p></div>';
+  grid.innerHTML=list.length?list.map(p=>`<a class="project-card" data-id="${escapeHtml(p.id)}" href="/work/${encodeURIComponent(p.slug)}${DEMO_PREVIEW?'?demo=1':''}"><div class="project-media-wrap">${p.demo?'<span class="demo-image-badge">DEMO PROJECT</span>':''}<img class="project-image" src="${escapeHtml(p.img)}" ${window.mhVariants?.(p.img,'card')||''} alt="${escapeHtml(p.title)}" loading="lazy" decoding="async"></div><div class="project-info"><div><h3>${escapeHtml(p.title)}</h3><p>${[p.type,p.year].filter(Boolean).map(escapeHtml).join(' · ') }</p></div><span class="tag">${p.demo?'DEMO · ':''}${escapeHtml(p.category||labels[p.cat]||p.type)} ↗</span></div></a>`).join(''):'<div class="public-empty-state"><span>WORK LIBRARY</span><strong>No published projects in this category yet.</strong><p>Try another filter, or return soon for newly published work.</p></div>';
 }
 function updateProjectMeta(p){
   const desc=(p?.seoDescription||p?.desc||'Amazon A+, e-commerce creative, branding and digital design by Mahmudul Hassan.').slice(0,160);
@@ -474,6 +474,9 @@ function renderHeroPrints(){
     card.setAttribute('aria-label','Open project: '+project.title);
     const image=new Image();
     image.alt='';
+    image.decoding='async';
+    image.fetchPriority='low';
+    if(window.mhCardSource&&!printSettings.printCards?.[prints.childElementCount]?.image&&window.mhCardSource(project.thumbnail)!==project.thumbnail){image.srcset=window.mhCardSource(project.thumbnail)+' 1x';image.dataset.mhOptimized=''}
     const slot=prints.childElementCount;
     if(window.heroCardStyle)window.heroCardStyle.apply(card,image,project.thumbnail,printSettings.printCards?.[slot],slot);
     else image.src=project.thumbnail;
@@ -645,6 +648,7 @@ inquiry?.addEventListener('submit',async e=>{e.preventDefault();const form=e.cur
   const root=document.querySelector('#stackedSliderModules');
   if(!root||window.self!==window.top)return;
   try{
+    if(Number(localStorage.getItem('mh:editor-until')||0)<=Date.now())return;
     const response=await fetch('/api/auth/me',{credentials:'same-origin',cache:'no-store'});
     if(!response.ok||(await response.json()).user?.role!=='ADMIN')return;
     function addLinks(){

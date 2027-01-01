@@ -31,11 +31,14 @@
   });
   function count(){const target=state.cfg.density*(coarse?.72:1)*(saveData?.55:1);return Math.round(clamp(target,saveData?10:16,90));}
   function makeNode(){return {x:(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:.18+Math.random()*.95,vx:(Math.random()-.5)*.000075,vy:(Math.random()-.5)*.000075,vz:(Math.random()-.5)*.000025,r:.65+Math.random()*1.15,phase:Math.random()*Math.PI*2,seed:Math.random(),orbit:Math.random()*Math.PI*2,orbitR:.15+Math.random()*.7};}
-  function resize(){state.dpr=Math.min(devicePixelRatio||1,2);state.w=preview?host.clientWidth:innerWidth;state.h=preview?host.clientHeight:innerHeight;canvas.width=Math.floor(state.w*state.dpr);canvas.height=Math.floor(state.h*state.dpr);canvas.style.width=state.w+'px';canvas.style.height=state.h+'px';ctx.setTransform(state.dpr,0,0,state.dpr,0,0);const needed=count();while(state.nodes.length<needed)state.nodes.push(makeNode());if(state.nodes.length>needed)state.nodes.length=needed;}
+  function resize(){state.dpr=Math.min(devicePixelRatio||1,!preview&&innerWidth<800?1.25:2);state.w=preview?host.clientWidth:innerWidth;state.h=preview?host.clientHeight:innerHeight;canvas.width=Math.floor(state.w*state.dpr);canvas.height=Math.floor(state.h*state.dpr);canvas.style.width=state.w+'px';canvas.style.height=state.h+'px';ctx.setTransform(state.dpr,0,0,state.dpr,0,0);const needed=count();while(state.nodes.length<needed)state.nodes.push(makeNode());if(state.nodes.length>needed)state.nodes.length=needed;}
   function reset(n){Object.assign(n,makeNode());}
   function project(n){const depth=(1/(n.z+.45))*state.cfg.depth;return {x:state.w*.5+n.x*state.w*.44*depth,y:state.h*.5+n.y*state.h*.44*depth,z:depth,n};}
   function drawConstellation(points,dist,opacity){for(let i=0;i<points.length;i++){const a=points[i];for(let j=i+1;j<points.length;j++){const b=points[j],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy);if(d<dist){const alpha=(1-d/dist)*opacity*(.55+a.z*.45);ctx.strokeStyle=`rgba(199,255,61,${alpha.toFixed(3)})`;ctx.lineWidth=.45+(1-d/dist)*.7;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}}}}
   function frame(ts){
+    if(!preview && !state.paused && state.cfg.enabled && !reduce && !saveData && state.last && ts-state.last<(innerWidth<800?32:15)){
+      state.raf=requestAnimationFrame(frame);return;
+    }
     const dt=Math.min(34,state.last?ts-state.last:16);state.last=ts;ctx.clearRect(0,0,state.w,state.h);
     const speed=state.cfg.speed*(reduce&&!preview?0:1), mouseX=(state.mx-.5)*state.cfg.mouseStrength, mouseY=(state.my-.5)*state.cfg.mouseStrength;
     const points=[];

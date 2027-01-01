@@ -120,3 +120,11 @@ body.home-chat-docked:has(.mobile-menu.open) :is(.ai-assistant-launcher,.whatsap
 
 #brandSamples[hidden]{display:none!important}
 #brandSamples.sample-only .brand-logo img{width:52px;height:52px;max-height:52px}
+
+#inquiryForm .brief-helper{border:1px solid #ffffff30;border-radius:14px;padding:0 1rem;min-width:0}
+#inquiryForm .brief-helper[hidden]{display:none}
+.brief-helper summary{cursor:pointer;color:var(--accent,#cbff52);padding:1rem 0;font-weight:650}
+#inquiryForm .brief-helper>div{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;padding-bottom:1rem}
+#inquiryForm .brief-helper p{margin:0;line-height:1.55}
+.brief-helper button{min-height:46px;border-radius:10px;background:var(--accent,#cbff52);color:#101510;font-weight:700}
+.brief-helper span:empty{display:none}

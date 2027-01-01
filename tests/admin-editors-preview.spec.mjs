@@ -70,7 +70,9 @@ for(const width of [390,1440])test('batch templates and editable journey '+width
   expect(gap).toBeGreaterThan(10);
   await page.locator('[data-tab="homepage"]').first().evaluate(el=>el.click());
   const root=page.locator('#homepageSections');
-  await expect(root.locator('[data-home-drag]')).toHaveCount(21);
+  const expected=await page.evaluate(()=>HomeStructure.sections.map(([key])=>key));
+  expect(expected).toEqual(expect.arrayContaining(['featured_case','before_after','journal','faq']));
+  await expect(root.locator('[data-home-drag]')).toHaveCount(expected.length);
   const actions=root.locator('.homepage-section-actions').first();
   await actions.scrollIntoViewIfNeeded();
   await page.screenshot({path:info.outputPath('controls.png')});
@@ -86,7 +88,8 @@ for(const width of [390,1440])test('batch templates and editable journey '+width
     saved=route.request().postDataJSON();return route.fulfill({json:saved});
   });
   await page.locator('#saveHomepage').click();
-  await expect.poll(()=>saved?.sections.length).toBe(21);
+  await expect.poll(()=>saved?.sections.length).toBe(expected.length);
+  expect(saved.sections.map(row=>row.key).sort()).toEqual([...expected].sort());
   const rows=saved.sections;
   expect(rows.find(row=>row.key==='selected_work').config.limit).toBe(4);
   expect(rows.find(row=>row.key==='faq').config.items[0].answer).toBe('Edited answer');

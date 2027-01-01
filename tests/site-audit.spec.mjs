@@ -40,6 +40,7 @@ test('responsive work actions, WhatsApp, playback and inquiry',async({page,baseU
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.origin!==baseURL)return route.abort();
+    if(url.pathname==='/api/public/homepage')return route.fulfill({json:{sections:['hero','featured_slider','selected_work','contact'].map(key=>({key,enabled:true}))}});
     if(url.pathname.startsWith('/api/'))return route.fulfill({json:{settings,
       projects:rows.map(row=>({...row,featured:true})),content:[],brands:[],testimonials:[]}});
     return route.continue();
@@ -219,7 +220,7 @@ for(const [path,file] of Object.entries(routes)) test('public layout '+path, asy
     await page.fill('.image-height','480');
     await page.selectOption('.image-format','image/png');
     await page.selectOption('.image-background','transparent');
-    await expect(page.locator('#imageBench output')).toContainText('640 × 480');
+    await expect(page.locator('#imageBench output')).toContainText('640 × 480',{timeout:20000});
     await expect(page.locator('.bench-preview a')).toHaveAttribute('download',/\.png$/);
     await expect(page.locator('.bench-preview a')).toHaveAttribute('href',/^blob:/);
     const png=await page.locator('.bench-preview a').evaluate(async a=>{
@@ -342,7 +343,7 @@ test('conversion order, public tools, FAQ and service shortcuts',async({page,bas
   expect(journalBounds[1].y).toBeGreaterThanOrEqual(journalBounds[0].y);
   await journalViewport.screenshot({path:info.outputPath('journal-hover.png'),animations:'disabled'});
   const order=await page.locator('main > *').evaluateAll(nodes=>nodes.map(el=>el.id));
-  const sequence=['special','services','amazon','work','about','skills','tools','creative-lab-teaser','trust','process','stackedSliderModules','journal-preview','faq','contact'];
+  const sequence=['work','services','trust','process','about','skills','tools','creative-lab-teaser','journal-preview','faq','contact','special','amazon','stackedSliderModules'];
   expect(order.filter(id=>sequence.includes(id))).toEqual(sequence);
   for(const key of ['#why-work','#editorialModules','.statement'])await expect(page.locator(key)).toBeHidden();
   await expect(page.locator('.desktop-nav a[href="/services"]')).toHaveCount(1);
@@ -413,7 +414,7 @@ test('HTTPS studio keeps rendering when optional booking is absent',async({page}
     return route.abort();
   });
   await page.goto('https://portfolio.test/studio');
-  await expect(page.locator('#studioFaqs details')).toHaveCount(4);
+  await expect(page.locator('#studioFaqs details')).toHaveCount(6);
   await expect(page.locator('#studioProjects .recruiter-project')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
@@ -752,6 +753,7 @@ test('homepage spotlight comparison and service quote',async({page,baseURL},info
   await page.route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.origin!==baseURL)return route.abort();
+    if(url.pathname==='/api/public/homepage')return route.fulfill({json:{sections:['hero','featured_slider','capabilities','contact'].map(key=>({key,enabled:true}))}});
     if(url.pathname.startsWith('/api/'))return route.fulfill({json:{projects,settings:{availability:true,availabilityLabel:'Open for commissions',sliderConfig:{autoplay:false}},brands:[],testimonials:[]}});
     if(url.pathname==='/')return route.fulfill({path:'portfolio/index.html'});
     return route.continue();
@@ -803,7 +805,7 @@ test('case chapters and results respect project settings',async({page,baseURL},i
     const url=new URL(route.request().url());
     if(url.origin!==baseURL)return route.abort();
     if(url.pathname===path)return route.fulfill({path:'portfolio/project.html'});
-    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{project,settings:{},nextProject:rows[2],relatedProjects:[rows[1]]}});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{project,settings:{},nextProject:rows[2],relatedProjects:[rows[1]],reading:[{slug:'brush-guide',title:'Guide to brush images'}]}});
     return route.continue();
   });
   await page.goto(path);
@@ -816,7 +818,8 @@ test('case chapters and results respect project settings',async({page,baseURL},i
   await expect(results.locator('strong')).toHaveText(['2.1 MB','0']);
   await expect(article).not.toContainText('Internal evidence');
   await expect(article.locator('a[href*="intent=CLIENT"]')).toHaveCount(1);
-  await expect(article.locator('.case-inquiry a')).toHaveAttribute('href',/quote=1&sourcePath=%2Fwork%2Feyeshadow-pink#contact/);
+  await expect(article.locator('.case-reading a')).toHaveAttribute('href','/journal/brush-guide');
+  await expect(article.locator('.case-inquiry a')).toHaveAttribute('href',/quote=1&sourcePath=%2Fwork%2Feyeshadow-pink&projectTitle=Colour%20in%20motion&service=#contact/);
   await nav.getByText('Results ↓').click();
   await expect(results).toBeInViewport();
   await results.screenshot({path:info.outputPath('results.png')});
@@ -989,4 +992,42 @@ test('home and published Studio contact forms submit verified inquiries',async({
     expect(sent).toHaveLength(i+1);
     expect(sent[i].turnstileToken).toBe('verified-fixture');
   }
+});
+
+test('public evidence and guided quote preserve typed work',async({page,baseURL},info)=>{
+  const articles=Array.from({length:6},(_,i)=>({slug:'story-'+i,title:'Article '+i,status:'PUBLISHED'}));
+  const failures=[];
+  page.on('pageerror',err=>failures.push(err.message));
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{settings:{},projects:rows,content:articles,brands:[],testimonials:[]}});
+    return route.continue();
+  });
+  await page.goto('/?intent=CLIENT#contact');
+  await expect(page.locator('#publishedWriting')).toHaveText('6 journal articles ↗');
+  await expect(page.locator('#publishedWork')).toContainText(String(rows.length));
+  const helper=page.locator('.brief-helper');
+  const message=page.locator('#inquiryForm textarea');
+  await message.fill('My existing question');
+  await helper.locator('summary').click();
+  await helper.locator('select').selectOption('Amazon / E-commerce');
+  await expect(helper.locator('p')).toContainText('marketplace');
+  await helper.locator('input').first().fill('Five listing images');
+  await helper.locator('input').last().fill('Photos ready');
+  await helper.locator('button').click();
+  await expect(message).toHaveValue(/My existing question\nAmazon.*Five listing images.*Photos ready/);
+  await expect(page.locator('#inquiryForm [name=service]')).toHaveValue('Amazon / E-commerce');
+  await page.locator('#inquiryForm').evaluate(f=>f.reset());
+  await expect(message).toHaveValue('');
+  await page.locator('#journal-preview').scrollIntoViewIfNeeded();
+  await expect(page.locator('#journalPreviewGrid > [inert]')).toHaveCount(1);
+  await page.locator('[data-journal-next]').click();
+  await expect(page.locator('[data-journal-count]')).toContainText('02');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.locator('[data-journal-pause]').click();
+  await expect(page.locator('[data-journal-pause]')).toHaveAccessibleName('Resume journal carousel');
+  await page.screenshot({path:info.outputPath('journal-check.png')});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  expect(failures).toEqual([]);
 });

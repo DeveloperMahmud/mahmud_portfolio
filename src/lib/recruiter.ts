@@ -13,6 +13,7 @@ export const recruiterConfigSchema=z.object({
   roleTitle:z.string().trim().min(1).max(160).default('Amazon & E-commerce Creative Designer'),
   headline:z.string().trim().min(1).max(240).default('Product stories. Built for Amazon.'),
   introduction:z.string().trim().min(1).max(900).default('I’m Mahmudul Hassan, a designer based in Bangladesh. I turn product photos, specifications and brand guidelines into Amazon listing images and Premium A+ Content. My engineering background helps me spot the detail a shopper needs to make a choice.'),
+  workPreferences:z.string().trim().max(360).default(''),
   availabilityStatement:z.string().trim().max(500).default(''),
   featuredProjectSlugs:z.array(z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(6).default([]),
   skills:z.array(z.string().trim().min(1).max(100)).max(24).default([]),
@@ -28,7 +29,8 @@ export function parseRecruiterConfig(value:unknown):RecruiterConfig{
   const source=value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
   const parsed=recruiterConfigSchema.safeParse(source.recruiterConfig);
   if(source.recruiterConfig==null)return recruiterConfigSchema.parse({
-    "featuredProjectSlugs": [
+    "workPreferences": "Based in Bangladesh. I’m interested in on-site design roles abroad, especially with teams working on e-commerce and consumer brands.",
+  "featuredProjectSlugs": [
       "round-powder-brush-amazon-premium-a-plus",
       "xle-4040-water-filtration-amazon",
       "shopisbd-wordpress-woocommerce-website",

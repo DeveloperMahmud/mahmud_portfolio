@@ -37,6 +37,11 @@
     if(!response?.ok)return;
     const {projects}=await response.json().catch(()=>({}));
     if(!Array.isArray(projects))return;
+    const published=document.getElementById('publishedWork');
+    if(published && projects.length){
+      published.textContent=projects.length+' published project'+(projects.length===1?'':'s')+' ↗';
+      published.hidden=false;
+    }
     function element(tag,text){
       const node=document.createElement(tag);
       node.textContent=text||'';

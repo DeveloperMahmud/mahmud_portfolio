@@ -14,3 +14,7 @@
     ::-webkit-scrollbar-thumb:hover { background: #bcdf79 }
   }
 }
+
+:where(.archive-page,.experience-main,.project-detail,.article-page,main) :where(a,button,summary,select):focus-visible{outline:2px solid var(--lime,#cbff52);outline-offset:3px}
+:where(.archive-page,.experience-main,.project-detail,.article-page) :where(h1,h2,h3){text-wrap:balance;overflow-wrap:anywhere}
+@media (max-width:700px){:where(.archive-page,.experience-main,.project-detail,.article-page) :where(.button){min-height:44px;white-space:normal;text-align:center}}

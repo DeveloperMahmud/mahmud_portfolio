@@ -12,7 +12,8 @@ test('Ask MH provider fallback, pause and settings remain isolated from public r
     $executeRaw:async()=>1,
     siteSettings:{findFirst:async()=>({siteName:'Demo',aboutConfig:{servicesLanding:{heroTitle:'Services',estimator:{packages:[{unitPrice:200}]}}},securityConfig:{assistant:config}})},
     navigationPreset:{findMany:async()=>[]},
-    project:{findMany:async()=>[]},
+    project:{findMany:async({where})=>{assert.equal(where.clientOnly,false);assert.equal(where.visibility,'PUBLIC');return []}},
+    content:{findMany:async({where})=>{assert.equal(where.status,'PUBLISHED');assert.equal(where.deletedAt,null);assert.equal(where.OR[0].scheduledAt,null);return [{title:'User research',slug:'user-research'}]}},
     systemCheck:{create:async({data})=>data.service==='Assistant request'?records.push(data):keyEvents.push(data)}
   };
   const {default:router}=await import('../src/routes/public.ts');
@@ -48,7 +49,9 @@ test('Ask MH provider fallback, pause and settings remain isolated from public r
   assert.doesNotMatch(await unavailable.text(),/Private|fixture|Vercel|GEMINI_MODEL/);
   assert.deepEqual(attempts.splice(0),['primary-fixture']);
   for(primaryStatus of [401,403,429]){
-    assert.equal((await (await ask()).json()).answer,'Test answer');
+    const reply=await (await ask()).json();
+    assert.equal(reply.answer,'Test answer');
+    assert.deepEqual(reply.links,[{title:'User research',path:'/journal/user-research'}]);
     assert.deepEqual(attempts.splice(0),['primary-fixture','secondary-fixture']);
   }
   assert.equal((await (await ask()).json()).answer,'Test answer');

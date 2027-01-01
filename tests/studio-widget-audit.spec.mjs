@@ -654,10 +654,10 @@ for(const [name,viewport] of Object.entries(sizes))test(`public homepage renders
   await page.goto('/',{waitUntil:'domcontentloaded'});
   await expect(page.locator('#header')).toBeVisible();
   await expect(page.locator('#header .brand')).toHaveAccessibleName(/Mahmudul Hassan home/i);
-  await expect(page.locator('.hero-title')).toContainText('I DESIGN');
+  await expect(page.locator('.hero-title')).toContainText('I turn products');
   await expect(page.locator('#work h2')).toContainText('Selected work');
-  await expect(page.locator('#services h2')).toContainText('One creative');
-  await expect(page.locator('#contact h2')).toContainText('Have a question');
+  await expect(page.locator('#services h2')).toContainText('What do you');
+  await expect(page.locator('#contact h2')).toContainText('working on?');
   await expectNoPageOverflow(page,`public homepage ${name}`);
   expect(failures).toEqual([]);
 });

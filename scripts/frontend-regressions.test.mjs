@@ -879,7 +879,7 @@ test('Gemini portfolio assistant stays server-keyed and context-limited',async()
   assert.match(assistant,/AI answers are based on published portfolio information/);
   assert.match(assistant,/history=.*slice\(-8\)/);
   assert.match(assistant,/event\.key==='Enter'/);
-  assert.match(runtime,/ai-assistant\.js\?v=20261229-metrics/);
+  assert.match(runtime,/ai-assistant\.js\?v=public-evidence/);
   assert.match(assistant,/track\?\.\('ask_mh_reply'\)/);
   assert.match(env,/GEMINI_API_KEY=/);
   assert.match(env,/GEMINI_API_KEY_PRIMARY=/);
