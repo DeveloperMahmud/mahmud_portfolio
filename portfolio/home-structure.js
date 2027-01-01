@@ -1,8 +1,3 @@
-// Apply web fonts without blocking the first paint on the external stylesheet.
-if(typeof document!=='undefined'){
-  const font=document.querySelector('link[data-home-font]');
-  if(font)font.media='all';
-}
 // Shared by the public homepage and the CMS structure editor.
 // Share only the initial public GETs. Editors, private previews and writes bypass this.
 if (typeof document!=='undefined' && document.currentScript?.hasAttribute('data-home-reads') &&

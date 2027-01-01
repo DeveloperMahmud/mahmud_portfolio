@@ -116,7 +116,7 @@
       if(el.id==='testimonials'&&!el.offsetHeight){index++;continue}
       if(!el.offsetHeight)continue;
       const label=el.querySelector(':scope > .special-head .kicker, :scope > .amazon-intro .kicker, :scope > .section-head .kicker, :scope > .contact-inner > .kicker, :scope > .kicker, #creativeLabTeaserEyebrow');
-      if(!label||!label.offsetHeight||label.children.length)continue;
+      if(!label||label.hidden||label.children.length)continue;
       const value=label.textContent.replace(/^\s*\d+\s*\/\s*/,'').trim();
       const joined=el.id==='tools'&&el.previousElementSibling?.id==='skills'&&el.previousElementSibling.offsetHeight;
       const title=joined?value:String(++index).padStart(2,'0')+' / '+value;
@@ -130,8 +130,9 @@
   let frame;
   function refresh(){
     if(frame)return;
-    frame=requestAnimationFrame(()=>{frame=null;renumber()});
+    frame=requestAnimationFrame(()=>requestAnimationFrame(()=>{frame=null;renumber()}));
   }
+  // Wait for visibility/order changes to settle before measuring sections.
   const observer=new MutationObserver(records=>{
     if(records.some(({target})=>target===main||target.parentNode===main||target.matches?.('.kicker')&&target.dataset.numbered!==target.textContent))refresh();
   });

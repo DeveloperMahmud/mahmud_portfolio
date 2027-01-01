@@ -1,3 +1,9 @@
+/* Fontsource Variable 6.0.2, SIL OFL licenses beside the font files. */
+@font-face{font-family:"Space Grotesk";font-weight:300 700;font-display:swap;src:url("/assets/fonts/space-grotesk/files/space-grotesk-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:100 1000;font-display:swap;src:url("/assets/fonts/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2")}
+@media(max-width: 600px){
+  main#top > .hero.hero-cinematic-preview {min-height:min(100svh, 860px)}
+}
 /* Homepage actions and the on-demand project comparison */
 .hero .hero-availability {
   color:var(--white,#eee); font-size:11px; font-weight:650; letter-spacing:.08em;
@@ -128,3 +134,16 @@ body.home-chat-docked:has(.mobile-menu.open) :is(.ai-assistant-launcher,.whatsap
 #inquiryForm .brief-helper p{margin:0;line-height:1.55}
 .brief-helper button{min-height:46px;border-radius:10px;background:var(--accent,#cbff52);color:#101510;font-weight:700}
 .brief-helper span:empty{display:none}
+
+/* Keep offscreen sections in the accessibility tree and let the browser
+   remember their actual height. Hash destinations need exact geometry. */
+@media (max-width: 800px) {
+  body:not(.slider-preview-only):not([data-nav-section]:not([data-nav-section=""])) main#top:not(:has(:target)) >
+  :is(#services,#featured-case,#trust,#before-after,#process,#about,#skills,#tools,#creative-lab-teaser,#journal-preview,#faq) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--home-estimate, 900px);
+  }
+  #skills { --home-estimate: 1650px }
+  #services, #trust { --home-estimate: 1280px }
+  #before-after, #faq { --home-estimate: 560px }
+}

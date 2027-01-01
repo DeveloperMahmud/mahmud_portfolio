@@ -494,6 +494,11 @@ function renderFeatured(){
   featuredItems=featuredPool();
   const section=root.closest('.featured-slider-section');
   if(section)section.classList.toggle('slider-disabled',!sliderConfig.enabled);
+  if(section?.matches('[data-home-disabled="true"],[data-home-default-off="true"]:not([data-home-studio-block])') &&
+     !document.body.classList.contains('slider-preview-only')){
+    clearInterval(featuredTimer);
+    return;
+  }
   const count=$('#featuredCount');
   const prev=$('#featuredPrev'),next=$('#featuredNext');
   [prev,next].forEach(b=>b?.classList.toggle('slider-control-hidden',!sliderConfig.arrows||(isMobileSlider()&&!sliderConfig.mobileArrows)));
@@ -555,6 +560,10 @@ function goFeatured(dir,method='autoplay'){
 $('#featuredPrev')?.addEventListener('click',()=>goFeatured(-1,'click'));$('#featuredNext')?.addEventListener('click',()=>goFeatured(1,'click'));
 $('#featuredSlider')?.addEventListener('keydown',e=>{if(!sliderConfig.keyboard)return;if(e.key==='ArrowLeft'){e.preventDefault();goFeatured(-1,'keyboard')}if(e.key==='ArrowRight'){e.preventDefault();goFeatured(1,'keyboard')}});
 (function bindFeaturedInteractions(){const root=$('#featuredSlider');if(!root)return;let sx=0,sy=0,dragging=false;root.addEventListener('pointerenter',e=>{featuredHover=e.pointerType!=='touch';restartFeaturedTimer()});root.addEventListener('pointerleave',()=>{featuredHover=false;restartFeaturedTimer()});root.addEventListener('focusin',()=>{featuredFocus=true;restartFeaturedTimer()});root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget)){featuredFocus=false;queueMicrotask(restartFeaturedTimer)}});root.addEventListener('pointerdown',e=>{if(e.target.closest('a,button')||(!sliderConfig.drag&&!sliderConfig.swipe))return;sx=e.clientX;sy=e.clientY;dragging=true});root.addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)&&(sliderConfig.swipe||(isMobileSlider()&&sliderConfig.mobileSwipe)))goFeatured(dx<0?1:-1,'swipe')});root.addEventListener('wheel',e=>{if(!sliderConfig.wheel)return;if(Math.abs(e.deltaY)<8)return;e.preventDefault();goFeatured(e.deltaY>0?1:-1,'wheel')},{passive:false});const io=new IntersectionObserver(es=>{const was=featuredVisible;featuredVisible=es.some(e=>e.isIntersecting);if(featuredVisible&&!was&&!featuredAnnounced)runFeaturedReflection(root.querySelector('.featured-slide.active'),featuredItems[featuredIndex]);restartFeaturedTimer()},{threshold:.25});io.observe(root)})();
+document.addEventListener('homepage-studio:applied',()=>{
+  const root=$('#featuredSlider');
+  if(root && !root.childElementCount && featuredItems.length)renderFeatured();
+});
 document.addEventListener('visibilitychange',restartFeaturedTimer);addEventListener('resize',()=>{renderFeatured()});
 function normalizeSocialUrl(item){const raw=String(item?.url||'').trim();if(!raw)return'';if(/^https?:\/\//i.test(raw))return raw;const slug=String(item?.icon||item?.label||'').toLowerCase().replace(/[^a-z0-9]/g,''),clean=raw.replace(/^@/,'').replace(/^\/+/,''),platforms={linkedin:['https://www.linkedin.com/in/',['linkedin/','linkedin.com/in/','www.linkedin.com/in/']],instagram:['https://www.instagram.com/',['instagram/','instagram.com/','www.instagram.com/']],github:['https://github.com/',['github/','github.com/','www.github.com/']],behance:['https://www.behance.net/',['behance/','behance.net/','www.behance.net/']],dribbble:['https://dribbble.com/',['dribbble/','dribbble.com/','www.dribbble.com/']]};if(platforms[slug]){const [base,prefixes]=platforms[slug];let handle=clean;for(const prefix of prefixes)if(handle.toLowerCase().startsWith(prefix))handle=handle.slice(prefix.length);return handle?base+handle.replace(/^\/+|\/+$/g,''):''}return /^[\w.-]+\.[a-z]{2,}(?:\/|$)/i.test(clean)?'https://'+clean:''}
 function socialItems(settings){const configured=Array.isArray(settings.socialLinks)?settings.socialLinks.filter(x=>x&&x.visible!==false).map(item=>({...item,url:normalizeSocialUrl(item)})).filter(item=>item.url).sort((a,b)=>(Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)):[],fallback=[['LinkedIn',settings.linkedin,'linkedin'],['Instagram',settings.instagram,'instagram'],['GitHub',settings.github,'github'],['Behance',settings.behance,'behance'],['Dribbble',settings.dribbble,'dribbble']].map(([label,url,icon],sortOrder)=>({label,url:normalizeSocialUrl({label,url,icon}),icon,color:'#c6ff4c',size:18,sortOrder})).filter(item=>item.url),source=configured.length?configured:fallback.length?fallback:DEMO_PREVIEW?demoSocialLinks:[];const seen=new Set;return source.filter(item=>{const key=String(item.url||'').toLowerCase();if(!key||seen.has(key))return false;seen.add(key);return true})}
@@ -625,9 +634,12 @@ async function loadHomepageLayout(){try{
       ordered.splice(ordered.indexOf(featured)+1,0,stack);
     }
   }
-  const fragment=document.createDocumentFragment();
-  ordered.forEach(el=>fragment.appendChild(el));
-  main.appendChild(fragment);
+  // Keep mounted sections (especially the portrait) attached when already in order.
+  let cursor=main.firstElementChild;
+  for(const section of ordered){
+    if(section!==cursor)main.insertBefore(section,cursor);
+    cursor=section.nextElementSibling;
+  }
 }catch(error){document.querySelector('#creative-lab-teaser')?.setAttribute('hidden','');console.warn('Homepage configuration unavailable.',error)}}
 async function loadShare(token){try{const r=await fetch('/api/public/share/'+encodeURIComponent(token),{cache:'no-store'});if(!r.ok)throw new Error();const d=await r.json();if(d.project){projects=[normalizeProject(d.project)];render();renderFeatured();openProject(d.project.id)}}catch{modalContent.innerHTML='<div class="modal-meta">CLIENT LINK</div><h2>Link unavailable.</h2><div class="modal-body"><div class="modal-block"><p>This private or unlisted project link is invalid or expired.</p></div></div>';modal.classList.add('open');modal.setAttribute('aria-hidden','false')}}
 const clientToken=new URLSearchParams(location.search).get('client');const sharePath=location.pathname.startsWith('/share/');const shareToken=sharePath?location.pathname.split('/').filter(Boolean).pop():null;if(clientToken||shareToken){loadShare(clientToken||shareToken)}else{(async()=>{try{await authorizeDemoPreview();await Promise.allSettled([loadSiteExtras(),loadHomepageLayout(),loadStructuredModules()]);await loadPublicExperience();await loadProductionContent()}finally{document.documentElement.dataset.homeBaseReady='true';document.dispatchEvent(new Event('homepage:base-ready'))}})();

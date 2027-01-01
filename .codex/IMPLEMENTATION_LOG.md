@@ -3,6 +3,8 @@
 <a id="current-log"></a>
 ## Current log
 
+c15e02a live verified bundle 200 but Lighthouse 65 / 2.4s LCP / 1240ms TBT. Second pass IN_PROGRESS. Preserved mounted homepage sections, skipped inactive slider rendering, mobile offscreen containment with anchor exception and self-hosted Latin variable fonts (Fontsource 6.0.2 DM Sans + Space Grotesk OFL). 50 focused tests, budget 535107 bytes and 9 browser checks passed. Empty-project fixture CLS .264 at 390px, verify live with real content. Next push and repeat mobile audit.
+
 Mobile performance TESTED. npm run release:check (loopback validation URL) and 396/396 scripts tests passed. Next check production bundle response, browser layouts and Lighthouse against live main.
 
 Mobile performance IN_PROGRESS (post-content plan). Baseline test-results/lh-final.json 62 performance, 4.3s LCP and 540ms TBT. Batched home-journey numbering, touch mobile still particle layer, deferred homepage scripts and async font activation, production CSS bundling with original markup fallback (src/lib/home-styles.ts, src/app.ts). 54 Playwright site checks passed at http://127.0.0.1:8832/ widths 390/820/1440, isolated local fixtures via playwright.site.config.mjs and server closed. Focused scripts/home-styles.test.mjs passed. Next full gate, main and live Lighthouse.
