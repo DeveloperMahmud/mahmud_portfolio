@@ -1,3 +1,4 @@
+import {homeStyles} from './lib/home-styles.js';
 import { renderHeroImage } from './lib/hero-image.js';
 import express from 'express';
 import cookieParser from 'cookie-parser';
@@ -112,8 +113,19 @@ app.get('/client-portal-admin.html',(_req,res)=>res.set({'X-Robots-Tag':'noindex
 app.get('/creative-review.html',(_req,res)=>res.set({'X-Robots-Tag':'noindex,nofollow,noarchive','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; img-src 'self' https: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}).sendFile(path.join(frontend,'creative-review.html')));
 app.get('/preview/:token',(_req,res)=>res.set({'X-Robots-Tag':'noindex,nofollow,noarchive','Cache-Control':'private, no-store'}).sendFile(path.join(frontend,'preview.html')));
 app.use(async(req,res,next)=>{if(/\.(?:js|css|woff2?)$/i.test(req.path)||req.path.startsWith('/api/')||['/robots.txt','/sitemap.xml','/health'].includes(req.path))return next();try{const rule=await db.redirectRule.findUnique({where:{sourcePath:req.path}});if(rule?.enabled){void db.redirectRule.update({where:{id:rule.id},data:{hitCount:{increment:1}}}).catch(()=>{});return res.redirect(rule.statusCode,rule.destination)}}catch{}next()});
+// Share the same immutable files across requests in a production instance.
+let styleBundle: ReturnType<typeof homeStyles> | undefined;
+function readStyles(){
+  return styleBundle ??= homeStyles(frontend).catch(error=>{styleBundle=undefined; throw error});
+}
+app.get('/home-delivery.css',async(req,res)=>{
+  const {css,version}=await readStyles();
+  res.set('Cache-Control',req.query.v===version?'public, max-age=31536000, immutable':'no-store').type('css').send(css);
+});
 async function staticSeo(file:string,input:{title:string;description:string;route:string}){const [ctx,source,hero]=await Promise.all([
-    seoContext(),fs.readFile(path.join(frontend,file),'utf8'),
+    seoContext(),file==='index.html'&&(process.env.NODE_ENV==='production'||process.env.VERCEL==='1')
+      ?readStyles().then(b=>b.template).catch(()=>fs.readFile(path.join(frontend,file),'utf8'))
+      :fs.readFile(path.join(frontend,file),'utf8'),
     ['index.html','work.html','blog.html'].includes(file)?retryConnectionRead(()=>db.siteSettings.findFirst({select:{heroConfig:file==='index.html',heroImage:file==='index.html',featureFlags:true}})).catch(()=>null):null
   ]);
   const optimized=parseFeatureFlags(hero?.featureFlags).imageOptimization;

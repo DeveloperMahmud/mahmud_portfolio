@@ -109,6 +109,7 @@
   // Only number visible headings. Hide inactive modules without changing CMS order.
   function renumber(){
     let index=0;
+    const updates=[];
     for(const el of main.children){
       if((el.dataset.homeDefaultOff==='true'&&!el.dataset.homeStudioBlock) || el.dataset.homeDisabled==='true'||el.dataset.studioHidden==='true')continue;
       if(el.matches('.hero,.brand-strip')){if(el.offsetHeight||el.id==='brandSamples')index++;continue}
@@ -119,7 +120,11 @@
       const value=label.textContent.replace(/^\s*\d+\s*\/\s*/,'').trim();
       const joined=el.id==='tools'&&el.previousElementSibling?.id==='skills'&&el.previousElementSibling.offsetHeight;
       const title=joined?value:String(++index).padStart(2,'0')+' / '+value;
-      if(label.textContent!==title)label.textContent=title;
+      if(label.textContent!==title)updates.push([label,title]);
+    }
+    for(const [label,title] of updates){
+      label.textContent=title;
+      label.dataset.numbered=title;
     }
   }
   let frame;
@@ -128,7 +133,7 @@
     frame=requestAnimationFrame(()=>{frame=null;renumber()});
   }
   const observer=new MutationObserver(records=>{
-    if(records.some(({target})=>target===main||target.parentNode===main||target.matches?.('.kicker')))refresh();
+    if(records.some(({target})=>target===main||target.parentNode===main||target.matches?.('.kicker')&&target.dataset.numbered!==target.textContent))refresh();
   });
   observer.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-home-disabled','data-home-device']});
   for(const event of ['homepage:base-ready','homepage-studio:applied','portfolio:content-ready'])document.addEventListener(event,refresh);

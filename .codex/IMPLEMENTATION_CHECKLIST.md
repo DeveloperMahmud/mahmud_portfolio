@@ -3,6 +3,12 @@
 <a id="current-checklist"></a>
 ## Current checklist
 
+Mobile performance TESTED. npm run release:check (loopback validation URL) and 396/396 scripts tests passed. Next check production bundle response, browser layouts and Lighthouse against live main.
+
+Mobile performance IN_PROGRESS (post-content plan). Baseline test-results/lh-final.json 62 performance, 4.3s LCP and 540ms TBT. Batched home-journey numbering, touch mobile still particle layer, deferred homepage scripts and async font activation, production CSS bundling with original markup fallback (src/lib/home-styles.ts, src/app.ts). 54 Playwright site checks passed at http://127.0.0.1:8832/ widths 390/820/1440, isolated local fixtures via playwright.site.config.mjs and server closed. Focused scripts/home-styles.test.mjs passed. Next full gate, main and live Lighthouse.
+
+a789f87 pushed main and live VERIFIED for footer CSS 390/1440 (test-results/footer-390.png and footer-1440.png), Lighthouse 12.8.2 final mobile performance 62, accessibility/best practices/SEO 100, LCP 4.3s TBT 540ms CLS .074 transfer 832 KiB. PSI web URL resolution failed and API 429 BLOCKED. Next sync this evidence, profile remaining render-blocking resources and main-thread work, retry PSI when available. Authenticated production CMS saves, provider billing, real AI response and staging migration NOT VERIFIED.
+
 066b6ba live TESTED. 91 sitemap pages HTTP OK with title + canonical, 58 breadcrumbs, /hire ProfilePage, 28 projects + 30 journal cards, /llms.txt disabled. Browser 390/820/1440 x900 no overflow on /hire, /?intent=CLIENT#contact, /work.html, /work/round-powder-brush-amazon-premium-a-plus. Hire + brief reviewed in test-results/grid.png. Local preview http://127.0.0.1:8832/ via playwright.site.config.mjs. GTmetrix Seattle CGoNCMob 76 performance/98 structure LCP 2.4s TBT119ms CLS .04. Lighthouse mobile 50→56, 1689→832 KiB, TBT 940→460ms, LCP 4.6→4.8s. Footer contrast follow-up styles.css and index.html 49 frontend tests, 6 browser tests and budget passed. Next verify contrast deployment.
 
 Content 7–14 local release gate TESTED. npm run release:check passed using loopback validation URL. node --test --test-concurrency=2 scripts/*.test.mjs passed 395/395. Next main deployment and public checks, including external speed tools.
