@@ -6,7 +6,8 @@ const inferredIntent=sourcePath==='/hire'?'RECRUITER':sourcePath==='/services'||
 const boundedPath=/^\/[a-zA-Z0-9/_-]{0,299}$/.test(sourcePath)?sourcePath:'/';
 for(const [name,value] of [['intent',intent],['sourcePath',boundedPath]]){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.append(input)}
 if(boundedPath.startsWith('/work/') && form.elements.message && !form.elements.message.value){
-  form.elements.message.value='I am interested in a project similar to '+boundedPath+'. ';
+  const reference=query.get('projectTitle')?.trim().slice(0,180)||boundedPath;
+  form.elements.message.value='I am interested in a project similar to '+reference+'. ';
 }
 if(boundedPath==='/services' && query.get('quote')==='1' && form.elements.message && !form.elements.message.value){
   form.elements.message.value='I would like a quote for ';
@@ -22,7 +23,7 @@ if(query.get('brief')==='review' && form.elements.message){
     if(draft?.expires>Date.now() && typeof draft.brief==='string')form.elements.message.value=draft.brief.slice(0,1200);
   }catch{}
 }
-const serviceMap={'amazon-ecommerce':'Amazon / E-commerce','brand-systems':'Branding / Graphic','digital-experiences':'Web / Digital'},requestedService=serviceMap[query.get('service')]||'';
+const serviceMap={motion:'Video / Motion','amazon-ecommerce':'Amazon / E-commerce','brand-systems':'Branding / Graphic','digital-experiences':'Web / Digital'},requestedService=serviceMap[query.get('service')]||'';
 if(requestedService){const select=form.elements.service;if(select)select.value=requestedService}
 if(intent==='RECRUITER'){const field=form.elements.projectType;if(field&&!field.value)field.value='Recruiter / career conversation'}
 })();

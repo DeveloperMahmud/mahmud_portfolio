@@ -128,3 +128,38 @@ test('specialty pages edit and retain saved CMS overrides',async({page,baseURL},
   await expect(row.locator('summary')).toHaveText('New title');
   expect(errors).toEqual([]);
 });
+
+import {planEditorial} from '../scripts/publish-project-editorial.mjs';
+
+test('phase four portfolio stories',async({page,baseURL},info)=>{
+  test.setTimeout(240000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const projects=planEditorial(behanceCaseStudies.map(({project})=>({...project,id:project.slug})))
+    .map(({row,data})=>({...row,...data}));
+  let project;
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.origin!==baseURL)return route.abort();
+    if(url.pathname.startsWith('/work/'))return route.fulfill({path:'portfolio/project.html'});
+    if(url.pathname.startsWith('/api/'))return route.fulfill({json:{project,settings:{},
+      relatedProjects:project.relatedProjectIds.map(id=>projects.find(p=>p.id===id))}});
+    return route.continue();
+  });
+  for(const item of projects){
+    project=item;
+    await page.goto('/work/'+item.slug);
+    await expect(page.locator('h1')).toHaveText(item.title);
+    const blocks=page.locator('.case-blocks');
+    for(const text of [item.challenge,item.approach,item.results,...item.deliverables])await expect(blocks).toContainText(text);
+    await expect(page.locator('.related-work a')).toHaveCount(3);
+    const quote=new URL(await page.locator('.case-inquiry a').getAttribute('href'),baseURL);
+    expect(quote.searchParams.get('projectTitle')).toBe(item.title);
+    await expect(page.locator('.project-detail-hero-frame img')).toHaveAttribute('alt',item.sliderImageAlt);
+    await page.locator('.project-detail img').evaluateAll(nodes=>Promise.all(nodes.map(node=>{node.loading='eager';return node.decode()})));
+    await page.evaluate(()=>document.fonts.ready);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),item.slug).toBeLessThanOrEqual(1);
+    if(item===projects[0])await page.screenshot({path:info.outputPath('hero.png')});
+    expect(errors).toEqual([]);
+  }
+});

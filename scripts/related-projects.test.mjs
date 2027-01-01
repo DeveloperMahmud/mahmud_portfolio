@@ -12,3 +12,8 @@ test('related work prioritizes matches, respects CMS order for ties and omits cu
 test('empty services and categories do not match by accident',()=>{
   assert.deepEqual(relatedProjects(row('one','',null),[row('two',' ',null)]),[]);
 });
+
+test('explicit links keep their order and exclude unpublished or next projects',()=>{
+  const page={...row('current'),relatedProjectIds:['hidden','next','y','z']};
+  assert.deepEqual(relatedProjects(page,[row('fallback'),row('next'),row('z'),row('y','Web','UX')],'next').map(p=>p.slug),['y','z','fallback']);
+});

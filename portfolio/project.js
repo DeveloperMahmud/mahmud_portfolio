@@ -294,11 +294,11 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     const blockUrls = blockMediaUrls(blocks);
     const remainingGallery = Array.isArray(project.gallery) ? project.gallery.filter(item => {
       const url = typeof item === 'string' ? item : item?.url;
-      return url && !blockUrls.has(mediaUrlKey(url));
+      return url && !(url===project.coverImage && project.gallery.length>1 && blockUrls.size) && !blockUrls.has(mediaUrlKey(url));
     }) : [];
     const focal = style.heroFocalPoint === 'AUTO' ? '50% 50%' : style.heroFocalPoint;
     const presentation = `data-hero-aspect="${style.heroAspect}" data-hero-fit="${style.heroFit}" data-hero-focal="${style.heroFocalPoint === 'AUTO' ? 'AUTO' : 'CUSTOM'}" data-gallery-columns="${style.galleryColumns}" data-gallery-preset="${style.galleryPreset}" data-image-shape="${style.imageShape}" style="--case-hero-focal:${focal};--case-gallery-max:${style.galleryMaxWidth}px;--case-long-board-max:${style.longBoardMaxWidth}px;--case-gallery-gap:${style.galleryGap}px;--case-masonry-columns:${style.masonryColumns}"`;
-    root.innerHTML = `<article class="project-detail" ${presentation}><a class="article-back" href="/${demoPreview?'work.html?demo=1':'work.html'}">← BACK TO WORK</a><div class="project-detail-kicker">${esc(project.category || 'PROJECT')} / ${esc(project.type || 'CASE STUDY')} / ${esc(project.year || '')}</div><h1>${esc(project.title)}</h1>${project.projectSubtitle ? `<p class="project-detail-subtitle">${esc(project.projectSubtitle)}</p>` : ''}${project.client ? `<p class="project-detail-client">${esc(project.client)}${project.role ? ` · ${esc(project.role)}` : ''}</p>` : ''}<figure class="project-detail-hero-frame">${image(project.coverImage, project.title, 'project-detail-hero')}<figcaption><span>PROJECT PREVIEW</span><small>Full presentation below</small></figcaption></figure>${blocks.length ? `<div class="case-blocks">${blocks.map(block=>renderBlock(block,galleryMap)).join('')}${renderGallery(remainingGallery, project.title)}</div>` : `${renderLegacy(project)}${renderGallery(project.gallery, project.title)}`}${nextProject ? `<a class="next-project" href="/work/${encodeURIComponent(nextProject.slug)}${demoPreview?'?demo=1':''}"><span>NEXT PROJECT</span><strong>${esc(nextProject.title)} →</strong>${image(nextProject.coverImage, '')}</a>` : ''}</article>`;
+    root.innerHTML = `<article class="project-detail" ${presentation}><a class="article-back" href="/${demoPreview?'work.html?demo=1':'work.html'}">← BACK TO WORK</a><div class="project-detail-kicker">${esc(project.category || 'PROJECT')} / ${esc(project.type || 'CASE STUDY')} / ${esc(project.year || '')}</div><h1>${esc(project.title)}</h1>${project.projectSubtitle ? `<p class="project-detail-subtitle">${esc(project.projectSubtitle)}</p>` : ''}${project.client ? `<p class="project-detail-client">${esc(project.client)}${project.role ? ` · ${esc(project.role)}` : ''}</p>` : ''}<figure class="project-detail-hero-frame">${image(project.coverImage, (project.sliderImage===project.coverImage && project.sliderImageAlt) || project.title, 'project-detail-hero')}<figcaption><span>PROJECT PREVIEW</span><small>${blockUrls.size || remainingGallery.length ? 'Full presentation below' : 'Project artwork'}</small></figcaption></figure>${blocks.length ? `<div class="case-blocks">${blocks.map(block=>renderBlock(block,galleryMap)).join('')}${renderGallery(remainingGallery, project.title)}</div>` : `${renderLegacy(project)}${renderGallery(project.gallery, project.title)}`}${nextProject ? `<a class="next-project" href="/work/${encodeURIComponent(nextProject.slug)}${demoPreview?'?demo=1':''}"><span>NEXT PROJECT</span><strong>${esc(nextProject.title)} →</strong>${image(nextProject.coverImage, '')}</a>` : ''}</article>`;
     const article=root.querySelector('.project-detail');
     if (blocks.length && /^https:\/\/www\.behance\.net\/gallery\/\d+\//.test(project.liveUrl || '')) {
       const source = document.createElement('a');
@@ -312,7 +312,9 @@ async function applyPageExperience(){if(demoRequested){try{demoPreview=(await fe
     const contact=document.createElement('a');
     contact.className='button button-fill';
     contact.textContent='Request a quote ↗';
-    contact.href='/?intent=CLIENT&quote=1&sourcePath='+encodeURIComponent(location.pathname)+'#contact';
+    const discipline=(project.category||'').split(' / ')[0];
+    const service=({Amazon:'amazon-ecommerce',Branding:'brand-systems',Web:'digital-experiences',Video:'motion'})[discipline]||'';
+    contact.href='/?intent=CLIENT&quote=1&sourcePath='+encodeURIComponent(location.pathname)+'&projectTitle='+encodeURIComponent(project.title||'')+'&service='+encodeURIComponent(service)+'#contact';
     const hasResultBlock = Array.isArray(project.projectBlocks) &&
       project.projectBlocks.some(block => ['RESULTS','METRICS'].includes(block.type));
     const next = article.querySelector('.next-project');
