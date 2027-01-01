@@ -5,10 +5,13 @@
   if(!el) return;
   // Keep the caret inside the animated inline flow. A sibling caret drops to
   // the next line when the headline wraps, which makes it look disconnected.
-  const output=document.createElement('span');
-  output.className='typewriter-output';
-  output.textContent=el.textContent.trim();
-  el.replaceChildren(output);
+  let output=el.querySelector('.typewriter-output');
+  if(!output){
+    output=document.createElement('span');
+    output.className='typewriter-output';
+    output.textContent=el.textContent.trim();
+    el.replaceChildren(output);
+  }
   if(caret)el.append(caret);
   const preference=matchMedia('(prefers-reduced-motion: reduce)');
   const quiet=()=>preference.matches||document.documentElement.dataset.motion==='off';
@@ -28,7 +31,7 @@
   };
   const clear=()=>{if(timer){clearTimeout(timer);timer=null;}};
   const phrases=()=>Array.isArray(config.phrases)&&config.phrases.length?config.phrases.filter(Boolean):fallback();
-  const write=value=>{output.textContent=value;};
+  const write=value=>{if(output.textContent!==value)output.textContent=value;};
   const renderStatic=()=>{const list=phrases();write(list[0]||'');};
   // Reserve the tallest configured phrase once, never on individual keystrokes.
   let pendingProbe;
@@ -96,7 +99,10 @@
         };
         back();
       };
-      timer=setTimeout(type,phraseIndex?0:config.startDelay);
+      // Keep the complete first line legible on touch screens before cycling.
+      if(!phraseIndex && matchMedia('(pointer:coarse)').matches && output.textContent===text){
+        if(config.loop||list.length>1)timer=setTimeout(erase,config.pause+config.startDelay);
+      }else timer=setTimeout(type,phraseIndex?0:config.startDelay);
     };
     clear(); runPhrase();
   };
@@ -366,7 +372,7 @@ if(cursor&&matchMedia('(pointer:fine)').matches){
 const progress=$('.progress'),header=$('#header');
 function scrollUI(){const max=scrollY?document.documentElement.scrollHeight-innerHeight:0;progress.style.width=(max?scrollY/max*100:0)+'%';header.classList.toggle('scrolled',scrollY>15)}
 addEventListener('scroll',scrollUI,{passive:true});if(location.hash)requestAnimationFrame(scrollUI);
-let last=scrollY;addEventListener('scroll',()=>{if(!document.body.classList.contains('nav-always-visible')&&innerWidth>800&&scrollY>last&&scrollY>180)header.classList.add('hidden');else header.classList.remove('hidden');last=scrollY},{passive:true});
+let last=0;addEventListener('scroll',()=>{if(!document.body.classList.contains('nav-always-visible')&&innerWidth>800&&scrollY>last&&scrollY>180)header.classList.add('hidden');else header.classList.remove('hidden');last=scrollY},{passive:true});
 const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}}),{threshold:.12,rootMargin:'0px 0px -8% 0px'});$$('.reveal').forEach(e=>obs.observe(e));
 if(matchMedia('(pointer:fine)').matches){
   $$('.magnetic').forEach(el=>{el.onpointermove=e=>{const r=el.getBoundingClientRect();el.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.1}px,${(e.clientY-r.top-r.height/2)*.1}px)`};el.onpointerleave=()=>el.style.transform=''});

@@ -3,6 +3,8 @@
 <a id="current-checklist"></a>
 ## Current checklist
 
+45162d3 visual review 390/820/1440 test-results/mob.png, menu + anchors exercised. Lighthouse 78/67/84; one run robots.txt fetch failed. Touch polish app.js, homepage-theme-modules.js, neural-bg.js, home-experience.css, index.html keeps initial headline mounted and replaces canvas with gradient on small coarse screens. 50 code checks + 21 site browser tests passed. Next push and verify production with same mobile preset.
+
 de858be mobile 79/89/81, all CLS zero, 551 KiB. Fourth pass parallelized shared public reads in home-structure.js + app.js, skipped editorial-upgrade.js text-only DOM mutations, prevented replaying touch hero entrance via home-experience.css. 50 focused tests + 9 browser tests passed, one request per shared endpoint. Next authorized main push, live performance and visual review.
 
 044d5f7 live LIGHTHOUSE 87/78, 551 KiB, CLS .024/0. Third pass home-journey.js + app.js uses observer size records for numbering and intro, defers header measurement. 50 focused tests and 9 browser tests passed, 390 fixture CLS .033. Next repeat production measurement and inspect visual results.

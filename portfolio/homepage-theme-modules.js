@@ -14,7 +14,8 @@
     hero.style.setProperty('--profile-accent',/^#[0-9a-f]{6}$/i.test(config.accentColor||'')?config.accentColor:'#c6ff4c');hero.style.setProperty('--hero-focal-point',config.focalPoint||'50% 50%');
     hero.classList.toggle('hero-profile-preview',theme==='profile');hero.classList.toggle('hero-cinematic-preview',theme!=='profile');hero.hidden=config.enabled===false;
     const lead=config.leadText||config.namePrefix,phrase=config.phrases?.[0]||config.name;
-    if(lead)hero.querySelector('.hero-title>span')?.replaceChildren(document.createTextNode(lead));
+    const titleLead=hero.querySelector('.hero-title>span');
+    if(lead&&titleLead&&titleLead.textContent!==lead)titleLead.textContent=lead;
     if(phrase){const type=hero.querySelector('[data-typewriter]');if(type){const phrases=config.phrases?.length?config.phrases:[phrase];
       type.dataset.texts=phrases.join(' || ');
       if(window.setHeroTypewriterConfig)window.setHeroTypewriterConfig({phrases});else type.textContent=phrase;}}

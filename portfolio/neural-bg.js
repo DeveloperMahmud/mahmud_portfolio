@@ -10,6 +10,12 @@
     host.dataset.ambientStatic='true';
     return;
   }
+  // Keep the CSS gradient on handheld screens without allocating a canvas.
+  if(!preview && document.querySelector('main#top > .hero') &&
+     matchMedia('(pointer:coarse) and (max-width:799px)').matches){
+    host.dataset.ambientStatic='true';
+    return;
+  }
   if(preview)host.replaceChildren();
   const canvas=document.createElement('canvas');
   canvas.className='neural-canvas';
