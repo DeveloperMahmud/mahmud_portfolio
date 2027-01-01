@@ -74,8 +74,8 @@
     "db:seed-demo": "tsx scripts/seed-demo.ts"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.911.0",
-    "@aws-sdk/s3-request-presigner": "^3.911.0",
+    "@aws-sdk/client-s3": "^3.1198.0",
+    "@aws-sdk/s3-request-presigner": "^3.1198.0",
     "@prisma/client": "^6.17.0",
     "@vercel/blob": "^2.8.1",
     "bcryptjs": "^3.0.2",
@@ -83,15 +83,15 @@
     "cors": "^2.8.5",
     "dotenv": "^17.2.2",
     "exceljs": "^4.4.0",
-    "express": "^5.1.0",
-    "express-rate-limit": "^8.2.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "helmet": "^8.1.0",
     "jsonwebtoken": "^9.0.2",
     "morgan": "^1.10.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "^1.66.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
@@ -100,7 +100,7 @@
     "@types/node": "^24.7.0",
     "pdfjs-dist": "^6.5.438",
     "prisma": "^6.17.0",
-    "tsx": "^4.19.2",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.2"
   },
   "overrides": {
