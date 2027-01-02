@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## Private recovery notes
+
+Added local encrypted recovery notes, offline reader, export, lock timer and device recovery instructions to Migration Center.
+
 ## Unreleased · Discovery and hosting
 
 Added AI index preview, crawler settings, usage and migration checks, optional billing alerts, encrypted source export, local media remapping and Docker deployment. See the hosting guide for setup and rehearsal requirements.

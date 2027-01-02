@@ -55,6 +55,8 @@
   }
   function migration(d){
     return heading('RECOVERY','Migration center','Prepare a verified package before switching hosts. These checks do not change your live data.')+
+      '<h3>Private recovery notes</h3><p>Save your passphrase under a separate notes password on this device. Export the encrypted file and keep the offline reader outside this site.</p>'+
+      actions(link('/recovery-notes.html','Open private notes')+'<a class="admin-btn" href="/recovery-notes.html" download="recovery-notes.html">Download offline reader ↓</a>')+
       grid(tile('Runtime',d.host,d.node)+tile('Commit',d.commit||'Unknown')+tile('Last CMS backup',instant(d.backup?.completedAt)))+
       '<h3>Environment checks</h3>'+Object.entries(d.checks).map(([k,v])=>'<div class="center-row">'+esc(k)+'<b>'+(v?'Detected':'Review')+'</b></div>').join('')+
       '<h3>Media inventory</h3>'+grid(d.media.map(r=>tile(r.provider,r._count+' files',((r._sum.size||0)/1048576).toFixed(1)+' MiB')).join('')||tile('Registry','Empty','Check Blob separately'))+

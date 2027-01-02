@@ -128,3 +128,6 @@ All models below use the PostgreSQL datasource in [schema.prisma](../prisma/sche
 | Recovery | [Off-site workflow](../.github/workflows/offsite-recovery.yml) · [Bengali runbook](OFFSITE_BACKUP_RUNBOOK_BN.md) | Keep code, database, original media and separately managed secrets recoverable. Rehearse restores on an isolated target. A BackupRecord alone cannot demonstrate disaster recovery. |
 
 [Back to documentation](INDEX.md) · [How to change this system](DEVELOPMENT.md)
+
+### Private recovery notes
+The Migration panel in portfolio/admin-centers.js links to portfolio/recovery-notes.html. The standalone reader uses browser Web Crypto, PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM with random salt and IV. It stores encrypted JSON on-device only. No database table or server API receives notes. Retain the reader and export separately from the notes password. When changing the inline script, refresh its CSP hash and rerun the encrypted recovery notes browser tests.

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9d0t606x+kdBH18Z3QEPJgdZwmQcZTA3qDS1zw89OCk='; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>Recovery notes · MH</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{color-scheme:dark;--lime:#ceff48;--line:#354236}
+body{margin:0;background:radial-gradient(ellipse at top right,#1c2a12,transparent 53%),#090c0a;color:#f3f6ef;font:16px/1.55 system-ui,sans-serif;min-height:100vh}
+main{width:min(740px,92%);margin:auto;padding:clamp(24px,6vh,70px) 0}
+header,.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:15px}
+header b,small{color:var(--lime);font-size:13px;text-transform:uppercase;letter-spacing:.1em}
+h1{font-size:clamp(36px,6vw,62px);line-height:1.04;letter-spacing:-.055em;margin:32px 0 16px}
+p{color:#bec9bc;margin:10px 0 20px}section{padding:clamp(16px,4vw,30px);border:1px solid var(--line);border-radius:20px;background:#101611;margin-top:20px}
+label{display:block;font-weight:600;margin:16px 0 8px}input,textarea,button,a{font:inherit;border:1px solid #455444;border-radius:10px;color:inherit;background:#0a0e0b;padding:11px 14px;max-width:100%}
+input,textarea{display:block;width:100%;min-width:0;margin:7px 0 12px;font-weight:400}textarea{resize:vertical}
+button,a{display:inline-flex;justify-content:center;align-items:center;cursor:pointer;text-decoration:none;font-size:15px;font-weight:650;min-height:46px}
+button:hover,a:hover,:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.primary{background:var(--lime);color:#0c1207}button:disabled{opacity:.55;cursor:wait}
+#status{color:var(--lime);margin:15px 0;overflow-wrap:anywhere}
+#status[data-error=true]{color:#ffbc90}summary{cursor:pointer;font-weight:600}details{margin-top:18px}footer{margin-top:24px}
+@media(max-width:510px){.row>*{flex:1 1 135px}header a{font-size:13px;padding:8px}}
+</style></head>
+<body><main>
+<header><b>MH / Recovery</b><a href="recovery-notes.html" download="recovery-notes.html" id="reader">Download offline reader ↓</a></header>
+<h1>Private notes.</h1>
+<p>Keep your backup passphrase and recovery instructions together. This tool works inside your browser. It does not send your notes to the CMS or GitHub.</p>
+<section id="locked">
+<small id="state">Locked</small>
+<label for="source">Open an encrypted copy (.json)</label>
+<input id="source" type="file" accept=".json,application/json">
+<label for="master">Notes password</label>
+<input type="password" id="master" autocomplete="off" maxlength="256" placeholder="Separate from your backup passphrase">
+<div class="row"><button class="primary" id="open">Unlock notes</button><button id="create">Create notes</button><button id="download">Download saved copy</button></div>
+</section>
+<section id="editor" hidden>
+<div class="row"><small>Private workspace</small><button id="lock">Lock now</button></div>
+<p>Locks after 5 minutes of inactivity. Download a copy before closing. Changes are not saved automatically.</p>
+<label for="phrase">Backup passphrase · optional</label>
+<input type="password" autocomplete="off" id="phrase" maxlength="2048" spellcheck="false" placeholder="Exact passphrase used for this backup">
+<div class="row"><button id="show">Show</button><button id="copy">Copy passphrase</button><button id="generate">Generate new</button></div>
+<p>Generate only for a new backup. For an existing backup, enter its original passphrase. Never paste it in chat.</p>
+<label for="notes">Personal notes</label>
+<textarea rows="5" id="notes" placeholder="Backup date, archive location, restore instructions…" maxlength="32000" spellcheck="false" autocomplete="off"></textarea>
+<div id="setup">
+<label for="newKey">Create a separate notes password · 16+ characters</label>
+<input type="password" id="newKey" maxlength="256" autocomplete="new-password">
+<label for="repeat">Confirm notes password</label>
+<input type="password" id="repeat" maxlength="256" autocomplete="new-password">
+<p>Keep this password in a trusted password manager. Losing it locks you out of these notes.</p>
+</div>
+<div class="row"><button class="primary" id="save">Save on this device</button><button id="export">Export encrypted copy</button></div>
+</section>
+<div role="status" id="status" aria-live="polite"></div>
+<footer><details><summary>How to recover without the site</summary>
+<p>Download the offline reader and export the encrypted JSON. Keep both away from the site and your notes password separately. Open the downloaded HTML file in a trusted browser, choose the JSON and unlock it. Test your copy before relying on it.</p>
+<p>Clearing browser data removes the local copy. Only open this tool on a trusted device. The clipboard can retain copied text. A new passphrase cannot unlock an older backup.</p></details></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), slot='mh.recovery.notes.v1', enc=new TextEncoder();
+let key,salt,timer,dirty=false,epoch=0;
+const say=(msg,error=false)=>{$('status').textContent=msg;$('status').dataset.error=String(error)};
+const b64=bytes=>{let out='';for(let b of bytes)out+=String.fromCharCode(b);return btoa(out)};
+const bytes=str=>Uint8Array.from(atob(str),c=>c.charCodeAt(0));
+const random=n=>crypto.getRandomValues(new Uint8Array(n));
+function saved(){try{return localStorage.getItem(slot)}catch{return null}}
+function state(){
+ const exists=!!saved(),file=$('source').files.length>0;
+ $('state').textContent=file?'File selected':exists?'Encrypted copy on this device':'No saved copy here';
+ $('download').hidden=!exists;
+ $('open').hidden=$('master').hidden=document.querySelector('label[for=master]').hidden=!file&&!exists;
+ $('create').hidden=file;
+}
+async function derive(password,s){
+ const raw=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:s},raw,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+function reset(){clearTimeout(timer);timer=setTimeout(()=>lock('Locked after inactivity. Unsaved edits were cleared.'),300000)}
+function lock(message){
+ epoch++;clearTimeout(timer);key=salt=null;dirty=false;
+ for(const el of document.querySelectorAll('input,textarea'))el.value='';
+ $('phrase').type='password';$('show').textContent='Show';
+ $('editor').hidden=true;$('locked').hidden=false;state();say(message);
+}
+function edit(){ $('editor').hidden=false;$('locked').hidden=true;$('setup').hidden=!!key;reset();say('') }
+function download(text){
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));
+ link.download='recovery-notes-'+Date.now()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+}
+$('reader').hidden=location.protocol==='file:';
+$('source').onchange=()=>{state();say('')};
+$('download').onclick=()=>{const text=saved();if(text)download(text)};
+$('lock').onclick=()=>{if(!dirty||confirm('Discard unsaved changes and lock?'))lock('Locked.')};
+$('create').onclick=()=>{lock('');edit()};
+$('generate').onclick=()=>{if($('phrase').value)return say('Keep the existing passphrase. Start a new note to generate another.',true);
+ $('phrase').value=b64(random(36)).replaceAll('+','-').replaceAll('/','_');dirty=true;reset();say('Generated locally. Export and verify before using this for a new backup.')};
+$('show').onclick=()=>{const masked=$('phrase').type==='password';$('phrase').type=masked?'text':'password';$('show').textContent=masked?'Hide':'Show'};
+$('copy').onclick=async()=>{if(!$('phrase').value)return say('Enter a passphrase first.',true);
+ try{await navigator.clipboard.writeText($('phrase').value);say('Copied. Clear the clipboard after use.')}catch{say('Clipboard unavailable. Use Show and copy manually.',true)}};
+async function run(fn){
+ const token=epoch;
+ const buttons=[...document.querySelectorAll('button:not(#lock),input,textarea')];
+ buttons.forEach(el=>el.disabled=true);
+ try{await fn(token)}catch{if(token===epoch)say('Could not complete this step. Check the password, encrypted file or browser storage. No saved notes were changed.',true)}
+ finally{buttons.forEach(el=>el.disabled=false)}
+}
+$('open').onclick=()=>run(async token=>{
+ const file=$('source').files[0],password=$('master').value;
+ $('master').value='';
+ if(file&&file.size>500000)throw Error();
+ const data=JSON.parse(file?await file.text():saved());
+ if(data.version!==1||data.salt.length!==24||data.iv.length!==16||data.data.length>490000)throw Error();
+ const s=bytes(data.salt),iv=bytes(data.iv);
+ if(s.length!==16||iv.length!==12)throw Error();
+ const k=await derive(password,s);
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv},k,bytes(data.data));
+ const obj=JSON.parse(new TextDecoder().decode(plain));
+ if(typeof obj.phrase!=='string'||typeof obj.notes!=='string')throw Error();
+ if(token!==epoch)return;
+ key=k;salt=s;$('phrase').value=obj.phrase;$('notes').value=obj.notes;edit();
+ say(file?'File unlocked. Your device copy has not changed.':'Unlocked on this device.');
+});
+function persist(exportOnly){return run(async token=>{
+ const phrase=$('phrase').value,notes=$('notes').value,pw=$('newKey').value;
+ if(!notes.trim()&&!phrase)return say('Add a note or backup passphrase first.',true);
+ if(phrase&&phrase.length<32)return say('Backup passphrases need at least 32 characters.',true);
+ if(!key&&(pw.trim().length<16||pw!==$('repeat').value||pw===phrase))return say('Use a separate 16+ character password and confirm it exactly.',true);
+ const s=salt||random(16),k=key||await derive(pw,s),iv=random(12);
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify({phrase,notes})));
+ if(token!==epoch)return;
+ const text=JSON.stringify({version:1,salt:b64(s),iv:b64(iv),data:b64(new Uint8Array(encrypted))});
+ if(exportOnly)download(text);
+ else{
+   if(saved()&&!confirm('Replace the saved device copy? Keep an encrypted export of the previous version first.'))return;
+   localStorage.setItem(slot,text);
+ }
+ key=k;salt=s;dirty=false;$('newKey').value=$('repeat').value='';$('setup').hidden=true;
+ say(exportOnly?'Encrypted download requested. Open the file offline to verify it.':'Saved in this browser. Export an encrypted copy for recovery.');
+})}
+$('save').onclick=()=>persist(false);$('export').onclick=()=>persist(true);
+$('editor').oninput=()=>{dirty=true;reset()};
+$('editor').onclick=()=>{if(!$('editor').hidden)reset()};
+window.addEventListener('pagehide',()=>lock(''));
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=true}});
+state();
+if(!window.crypto?.subtle){document.querySelectorAll('button').forEach(el=>el.disabled=true);say('Use HTTPS or open the downloaded reader in a modern browser.',true)}
+</script></body></html>

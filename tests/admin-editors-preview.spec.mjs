@@ -546,3 +546,52 @@ for(const width of [390,820,1440])test('discovery hosting and migration centers 
     await panel.screenshot({path:'test-results/'+name+'-'+width+'.png'});
   }
 });
+
+for(const width of [390,1440])test('encrypted recovery notes '+width,async({page},info)=>{
+  const {pathToFileURL}=await import('node:url');
+  const {readFile}=await import('node:fs/promises');
+  const key='Example-only-123456789',note='Private message for test only';
+  await page.setViewportSize({width,height:860});
+  const traffic=[];
+  page.on('request',r=>{if(!r.isNavigationRequest())traffic.push(r.url())});
+  await page.goto('/recovery-notes.html');
+  const tap=id=>page.locator('#'+id).click({timeout:3000});
+  const file=async(id,name)=>{
+    const wait=page.waitForEvent('download',{timeout:5000});
+    await tap(id);
+    const path=info.outputPath(name);
+    await (await wait).saveAs(path);
+    return path;
+  };
+  const reader=await file('reader','reader.html');
+  await tap('create');await tap('generate');
+  const phrase=await page.locator('#phrase').inputValue();
+  expect(phrase).toHaveLength(48);
+  await page.fill('#notes',note);
+  await page.fill('#newKey',key);await page.fill('#repeat','incorrect');
+  await tap('save');await expect(page.locator('#status')).toContainText('confirm');
+  await page.fill('#repeat',key);await tap('save');
+  await expect(page.locator('#status')).toContainText('Saved in this browser');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await page.screenshot({path:'test-results/vault-'+width+'.png',fullPage:true});
+  const encrypted=await file('export','notes.json');
+  for(const data of [await readFile(encrypted,'utf8'),await page.evaluate(()=>JSON.stringify(localStorage))]){
+    for(const v of [key,note,phrase])expect(data).not.toContain(v);
+  }
+  await tap('lock');await expect(page.locator('#phrase')).toHaveValue('');
+  await page.reload();
+  await page.fill('#master','wrong');await tap('open');
+  await expect(page.locator('#status')).toContainText('Could not');
+  await page.fill('#master',key);await tap('open');await expect(page.locator('#notes')).toHaveValue(note);
+  await page.goto(pathToFileURL(reader).href);
+  await page.context().setOffline(true);
+  const raw=JSON.parse(await readFile(encrypted,'utf8'));
+  raw.data=(raw.data[0]==='Q'?'A':'Q')+raw.data.slice(1);
+  await page.setInputFiles('#source',{name:'altered.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(raw))});
+  await page.fill('#master',key);await tap('open');
+  await expect(page.locator('#status')).toContainText('Could not');
+  await page.setInputFiles('#source',encrypted);await page.fill('#master',key);await tap('open');
+  await expect(page.locator('#phrase')).toHaveValue(phrase);
+  await expect(page.locator('#notes')).toHaveValue(note);
+  expect(traffic.filter(url=>!url.startsWith('blob:'))).toEqual([]);
+});
