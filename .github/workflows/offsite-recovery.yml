@@ -57,6 +57,7 @@ jobs:
       - id: backup
         name: Create encrypted database and media backup
         env:
+          INCLUDE_TRACKED_SOURCE: "true"
           DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
           BLOB_READ_WRITE_TOKEN: ${{ secrets.PRODUCTION_BLOB_READ_WRITE_TOKEN }}
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}

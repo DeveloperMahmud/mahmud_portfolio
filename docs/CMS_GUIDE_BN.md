@@ -1,5 +1,7 @@
 # পোর্টফোলিও ও CMS ব্যবহারের বাংলা গাইড
 
+[AI Search ও GEO, Hosting Health, Migration Center ও Docker চালানোর ধাপ](HOSTING_AND_DISCOVERY_BN.md#hosting-health)
+
 [ছবি, সার্চ ও হোস্টিং বদলের গাইড](HOSTING_AND_DISCOVERY_BN.md)
 
 [প্রোডাকশন সেটআপের ৫টি ধাপ](PRODUCTION_SETUP_BN.md)

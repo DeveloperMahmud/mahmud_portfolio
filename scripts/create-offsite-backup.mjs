@@ -31,6 +31,11 @@ try{
   }while(cursor);
   const database={file:'database.dump',size:(await fs.stat(databaseDump)).size,sha256:await sha256File(databaseDump)};
   const manifest={version:1,createdAt:new Date().toISOString(),database,media,totals:{mediaFiles:media.length,mediaBytes}};
+  if(process.env.INCLUDE_TRACKED_SOURCE==='true'){
+    const source=path.join(plain,'source.tar');
+    await run('git',['archive','--format=tar','--output='+source,'HEAD']);
+    manifest.source={file:'source.tar',sha256:await sha256File(source),commit:process.env.GITHUB_SHA||null};
+  }
   await fs.writeFile(path.join(plain,'manifest.json'),JSON.stringify(manifest,null,2),{mode:0o600});
   await run('tar',['-czf',archive,'-C',root,path.basename(plain)]);
   await encryptFile(archive,encrypted,process.env.BACKUP_ENCRYPTION_PASSPHRASE);

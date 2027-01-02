@@ -1,5 +1,7 @@
 # System map • Mahmud Portfolio
 
+CMS discovery and hosting controls use portfolio/admin-centers.js, src/lib/discovery.ts, src/lib/hosting.ts and src/lib/hosting-admin.ts. SystemCheck stores the index settings and meter snapshot. Dockerfile, compose.yaml and scripts/start-hosting.mjs deploy the target. scripts/migrate-media.mjs rewrites a local rehearsal copy.
+
 [ছবি, সার্চ ও হোস্টিং বদলের গাইড](HOSTING_AND_DISCOVERY_BN.md)
 
 [Ask MH retrieval](../src/lib/portfolio-relevance.ts) ranks public records selected by [public routes](../src/routes/public.ts). [Journal routes](../src/routes/content.ts) support a card-only response at /api/public/content?view=cards.

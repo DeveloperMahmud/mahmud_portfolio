@@ -30,6 +30,8 @@ export function robotsText(origin:string,config:Record<string,unknown>){
     ...group('OAI-SearchBot',config.oaiSearchBot!==false),
     ...group('GPTBot',config.gptBot===true),
     ...group('Bingbot',config.bingbot!==false),
+    ...(typeof config.claudeSearch==='boolean'?group('Claude-SearchBot',config.claudeSearch):[]),
+    ...(typeof config.perplexity==='boolean'?group('PerplexityBot',config.perplexity):[]),
     'Sitemap: '+origin+'/sitemap.xml',''
   ].join('\n');
 }

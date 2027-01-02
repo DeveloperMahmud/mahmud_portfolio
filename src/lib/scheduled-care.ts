@@ -1,3 +1,4 @@
+import {dailyHosting} from './hosting.js';
 import { assistantKeys } from './assistant-keys.js';
 import {timingSafeEqual} from 'node:crypto';
 import type {Request,Response} from 'express';
@@ -17,7 +18,7 @@ export function validCron(header:string|undefined,secret:string|undefined){
 type CareObservation={status:string;message:string|null;checkedAt:Date}|null;
 export function operationsReadiness(backupEnabled=true,observed?:{daily:CareObservation;digest:CareObservation}){
   const {keys,primary,secondary}=assistantKeys();
-  const scheduled=(process.env.CRON_SECRET?.trim().length||0)>=24 && process.env.VERCEL_ENV==='production';
+  const scheduled=(process.env.CRON_SECRET?.trim().length||0)>=24 && (process.env.VERCEL_ENV==='production'||(!process.env.VERCEL&&!process.env.VERCEL_ENV&&process.env.NODE_ENV==='production'&&process.env.SELF_HOSTED_CRON==='true'));
   const alerts=Boolean(process.env.OPS_ALERT_EMAIL&&process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL);
   const digestConfigured=alerts&&scheduled&&process.env.ERROR_MONITORING_ENABLED==='true';
   const memory=process.memoryUsage(),cpu=process.cpuUsage();
@@ -99,10 +100,11 @@ async function sendDigest(failed:boolean){
 
 export async function runDailyCare(req:Request,res:Response){
   res.set('Cache-Control','private, no-store');
-  if(req.method!=='GET'||process.env.VERCEL_ENV!=='production'||!validCron(req.get('authorization'),process.env.CRON_SECRET))return res.sendStatus(401);
+  if(req.method!=='GET'||(process.env.VERCEL_ENV!=='production'&&(process.env.VERCEL||process.env.VERCEL_ENV||process.env.SELF_HOSTED_CRON!=='true'||process.env.NODE_ENV!=='production'))||!validCron(req.get('authorization'),process.env.CRON_SECRET))return res.sendStatus(401);
   await db.adminSession.deleteMany({where:{expiresAt:{lt:new Date(Date.now()-30*86400000)}}}).catch(()=>console.warn('Session cleanup failed'));
   await db.passwordResetToken.deleteMany({where:{expiresAt:{lt:new Date()}}}).catch(()=>console.warn('Recovery cleanup failed'));
   await db.assistantTurn.deleteMany({where:{createdAt:{lt:new Date(Date.now()-30*86400000)}}}).catch(()=>console.warn('Assistant history cleanup failed'));
+  const hosting=dailyHosting().then(()=>'ok',()=>{console.warn('Hosting sync or alert failed');return 'failed'});
   const {portableSnapshot}=await import('../routes/operations.js');
   let result;
   try{result=await storeRecovery(portableSnapshot,true)}
@@ -110,8 +112,8 @@ export async function runDailyCare(req:Request,res:Response){
     await recordCareCheck('Daily recovery','DEGRADED','Scheduled recovery copy failed.');
     await captureIncident(new Error('Scheduled CMS backup failed'),'daily-care');
     await sendDigest(true).catch(()=>{});
-    return res.status(503).json({stored:false});
+    return res.status(503).json({stored:false,hosting:await hosting});
   }
   const digest=await sendDigest(false).catch(()=>'failed');
-  return res.status(digest==='failed'?502:200).json({...result,digest});
+  return res.status(digest==='failed'?502:200).json({...result,digest,hosting:await hosting});
 }

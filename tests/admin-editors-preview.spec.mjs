@@ -510,3 +510,39 @@ for(const width of [390,820,1440])test('existing menu sources '+width,async({pag
   await expect(root.locator('[data-key=url]').nth(4)).toHaveValue('/services/amazon-ecommerce');
   expect(writes).toEqual([]);
 });
+
+for(const width of [390,820,1440])test('discovery hosting and migration centers '+width,async({page})=>{
+  await openSettings(page,width);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('**/api/admin/seo/discovery**',async route=>{
+    const body=route.request().postDataJSON();
+    return route.fulfill({json:body?{text:body.excluded.length?'Removed':'Preview'}:{config:{featured:[],excluded:[]},entries:[{path:'/work/x',title:'One project',group:'Projects'}],issues:[],profile:['Design'],robots:'User-agent: *',text:'Initial'}});
+  });
+  await page.route('**/api/admin/operations/hosting',route=>route.fulfill({json:{host:'Local preview',usage:{usage:{cpu:{limit:4,used:3.25}}},dbMs:9,metrics:{cpuSeconds:2,hits:7,bots:1,routes:[]},checks:{Database:true},media:[],workflow:'https://github.com/DeveloperMahmud/mahmud_portfolio/actions',canDispatch:false}}));
+  const activate=async selector=>page.locator(selector).first().evaluate(b=>b.click());
+  await activate('[data-tab="seo"]');
+  await activate('[data-seo-section="ai"]');
+  const root=page.locator('#geoCenter');
+  await expect(root).toBeVisible();
+  await root.locator('summary').filter({hasText:'Manage individual'}).click();
+  await root.locator('[data-path]').selectOption('omit');
+  await root.locator('[data-center-action="preview"]').click();
+  await expect(root.locator('[data-preview-index]')).toHaveText('Removed');
+  await root.locator('[data-center-action="save"]').click();
+  await expect(root.locator('[role=status]')).toContainText('Saved');
+  await capture(root,'discovery');
+  await activate('[data-tab="operations"]');
+  await activate('[data-ops-pane="hosting"]');
+  await expect(page.locator('#hostingCenter')).toContainText('81.3%');
+  await capture(page.locator('#hostingCenter'),'hosting');
+  await activate('[data-ops-pane="migration"]');
+  await expect(page.locator('#migrationCenter')).toContainText('Download checklist');
+  await capture(page.locator('#migrationCenter'),'migration');
+  expect(errors).toEqual([]);
+  async function capture(panel,name){
+    await expect(panel).toBeVisible();
+    expect(await panel.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(2);
+    await panel.screenshot({path:'test-results/'+name+'-'+width+'.png'});
+  }
+});

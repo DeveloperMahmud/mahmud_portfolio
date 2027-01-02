@@ -24,7 +24,18 @@ export function validateEnvironment(){
   // Preview deployments may intentionally use an isolated database without
   // access to production media. Uploads remain unavailable until a Preview-
   // scoped storage provider is configured, but public preview pages can load.
-  if(productionDeployment&&!process.env.BLOB_READ_WRITE_TOKEN?.trim())missing.push('BLOB_READ_WRITE_TOKEN');
+  const selfHostedS3=!process.env.VERCEL&&!process.env.VERCEL_ENV&&process.env.SELF_HOSTED_STORAGE==='s3'
+    &&['S3_BUCKET','S3_ACCESS_KEY_ID','S3_SECRET_ACCESS_KEY'].every(key=>process.env[key]?.trim())
+    &&validPublicBase(process.env.S3_PUBLIC_BASE_URL);
+  if(productionDeployment&&!selfHostedS3&&!process.env.BLOB_READ_WRITE_TOKEN?.trim())missing.push('BLOB_READ_WRITE_TOKEN');
   if(missing.length)throw new Error(`Required production configuration is missing or unsafe: ${missing.join(', ')}`);
   return {optional:{email:Boolean(process.env.RESEND_API_KEY&&process.env.RESEND_FROM_EMAIL),durableMedia:Boolean(process.env.BLOB_READ_WRITE_TOKEN||process.env.S3_BUCKET||process.env.GITHUB_TOKEN),errorMonitoring:process.env.ERROR_MONITORING_ENABLED==='true'&&Boolean(process.env.SENTRY_DSN),indexNow:Boolean(process.env.INDEXNOW_KEY),searchConsole:searchConsoleReady()}};
+}
+
+function validPublicBase(value?:string){
+  if(!value)return false;
+  try{
+    const url=new URL(value);
+    return url.protocol==='https:'&&!url.username&&!url.password&&!url.search&&!url.hash;
+  }catch{return false}
 }

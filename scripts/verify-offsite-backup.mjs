@@ -17,13 +17,19 @@ try{
   const dump=path.join(root,safeDatabaseFile(manifest.database?.file));
   if((await fs.stat(dump)).size!==manifest.database?.size)throw new Error('Database size mismatch.');
   if(await sha256File(dump)!==manifest.database?.sha256)throw new Error('Database checksum mismatch.');
+  if(manifest.source&&await sha256File(path.join(root,'source.tar'))!==manifest.source.sha256)throw new Error('Source checksum mismatch.');
+  const media=await verifyMediaManifest(root,manifest);
   const targetEnv={...process.env,PGDATABASE:rehearsal};
   const before=await run(process.env.PSQL_BIN||'psql',['-Atqc',`SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')`],{env:targetEnv,capture:true});
   if(Number(before.stdout.trim())!==0)throw new Error('The rehearsal database is not empty. Refusing to restore.');
   await run(process.env.PG_RESTORE_BIN||'pg_restore',['--exit-on-error','--no-owner','--no-acl','--dbname',rehearsal,dump],{env:targetEnv});
   const after=await run(process.env.PSQL_BIN||'psql',['-Atqc',`SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname='public'`],{env:targetEnv,capture:true});
   const tables=Number(after.stdout.trim());if(!Number.isSafeInteger(tables)||tables<1)throw new Error('Restore completed without application tables.');
-  const media=await verifyMediaManifest(root,manifest);
+  if(process.env.RECOVERY_EXPORT_DIR){
+    const output=path.resolve(process.env.RECOVERY_EXPORT_DIR);
+    await fs.mkdir(output,{mode:0o700});
+    await fs.cp(root,output,{recursive:true,force:false,errorOnExist:true});
+  }
   console.log(JSON.stringify({verified:true,tables,...media,createdAt:manifest.createdAt}));
 }finally{await fs.rm(work,{recursive:true,force:true})}
 

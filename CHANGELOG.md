@@ -1,5 +1,9 @@
 # Portfolio release history
 
+## Unreleased · Discovery and hosting
+
+Added AI index preview, crawler settings, usage and migration checks, optional billing alerts, encrypted source export, local media remapping and Docker deployment. See the hosting guide for setup and rehearsal requirements.
+
 [ছবি, সার্চ ও হোস্টিং বদলের গাইড](docs/HOSTING_AND_DISCOVERY_BN.md)
 
 ## Content phases 7–14

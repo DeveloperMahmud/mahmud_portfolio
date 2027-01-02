@@ -1,0 +1,14 @@
+services:
+  portfolio:
+    build: .
+    env_file: .env.hosting
+    environment:
+      NODE_ENV: production
+      PORT: "8787"
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - uploads:/srv/portfolio/uploads
+    restart: unless-stopped
+volumes:
+  uploads:

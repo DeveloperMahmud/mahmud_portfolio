@@ -1,3 +1,6 @@
+import {measure} from './lib/hosting.js';
+import hostingAdmin from './lib/hosting-admin.js';
+import {discoveryInfo,discoverySchema,type Discovery} from './lib/discovery.js';
 import {homeStyles} from './lib/home-styles.js';
 import { renderHeroImage } from './lib/hero-image.js';
 import express from 'express';
@@ -49,8 +52,30 @@ app.use('/api/auth/activity',rateLimit({windowMs:60_000,limit:30,standardHeaders
 app.use(['/api/admin/operations/backups/restore','/api/admin/maintenance/restore'],rateLimit({windowMs:15*60_000,limit:8,standardHeaders:'draft-8',legacyHeaders:false}));
 app.use('/api/auth',rateLimit({skip:req=>/^\/activity\/?$/i.test(req.path),windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/assistant',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/inquiries',rateLimit({windowMs:15*60*1000,limit:8,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/errors',rateLimit({windowMs:15*60*1000,limit:20,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/reviews',rateLimit({windowMs:15*60*1000,limit:40,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/public/share',rateLimit({windowMs:15*60*1000,limit:24,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/analytics/events',rateLimit({windowMs:15*60*1000,limit:180,standardHeaders:'draft-8',legacyHeaders:false}));app.use('/api/admin/operations',rateLimit({windowMs:15*60*1000,limit:90,standardHeaders:'draft-8',legacyHeaders:false}));
 app.use(['/api/admin','/api/auth'],(req,res,next)=>{if(['GET','HEAD','OPTIONS'].includes(req.method))return next();const origin=req.get('origin');if(origin&&!allowedOrigins().has(origin))return res.status(403).json({error:'Cross-site request blocked'});next()});
+app.use(measure);
 app.get('/api/cron/daily-care',rateLimit({windowMs:60000,limit:10}),runDailyCare);
 app.use('/api/admin',requireAuth,enforceAdminAccess);
+app.use('/api/admin/seo/discovery',rateLimit({windowMs:15*60*1000,limit:120,standardHeaders:'draft-8',legacyHeaders:false}));
+app.get('/api/admin/seo/discovery',async(_req,res)=>{
+  res.set('Cache-Control','private, no-store').json({...await buildDiscovery(),enabled:await featureEnabled('llmsTxt')});
+});
+app.post('/api/admin/seo/discovery/:action',async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const parsed=discoverySchema.safeParse(req.body);
+  if(!parsed.success)return res.status(400).json({error:'Review your introduction, career goals and selection.'});
+  const info=await buildDiscovery(parsed.data);
+  if(req.params.action==='preview')return res.json({text:info.text});
+  if(req.params.action!=='save')return res.sendStatus(404);
+  if(res.locals.user?.role!=='ADMIN')return res.sendStatus(403);
+  const data={service:'AI discovery',status:'SAVED',metadata:parsed.data,checkedAt:new Date()};
+  const id='discovery-settings';
+  await db.$transaction([
+    db.systemCheck.upsert({where:{id},create:{id,...data},update:data}),
+    db.activityLog.create({data:{action:'DISCOVERY_UPDATE',entity:'SEO',entityId:id,label:'AI discovery settings saved'}})
+  ]);
+  res.json({text:info.text});
+});
+app.use('/api/admin/operations/hosting',hostingAdmin);
 app.use('/api/admin/ai-content',cmsAi);
 const health=(_req:express.Request,res:express.Response)=>res.json({ok:true,service:'mahmudul-portfolio-v8',time:new Date().toISOString()});app.get('/api/health',health);app.get('/health',health);app.get('/:key.txt',(req,res,next)=>{const key=process.env.INDEXNOW_KEY?.trim();if(key&&req.params.key===key)return res.type('text/plain').send(key);next()});
 app.get('/robots.txt',async(_req,res)=>{
@@ -170,14 +195,23 @@ app.get('/journal/:slug',async(req,res,next)=>{try{const ctx=await seoContext(),
 app.get('/pages/:slug',sendStudioPage);
 app.use(async(req,res,next)=>{if(req.method!=='GET'||req.path.includes('.')||req.path.startsWith('/api/'))return next();return sendStudioPage(req,res,next)});
 app.get('/llms.txt',async(_req,res)=>{
-  if(!await featureEnabled('llmsTxt'))return res.status(404).type('text').send('Not enabled');
+  if(process.env.VERCEL_ENV==='preview'||!await featureEnabled('llmsTxt'))return res.set('Cache-Control','no-store').status(404).type('text').send('Not enabled');
+  const {text}=await buildDiscovery();
+  res.set('Cache-Control','public, max-age=0, must-revalidate').type('text/plain').send(text);
+});
+async function buildDiscovery(draft?:Discovery){
   const ctx=await seoContext(),now=new Date(),[projects,articles,toolRows]=await Promise.all([
     db.project.findMany({where:{deletedAt:null,status:'PUBLISHED',visibility:'PUBLIC',clientOnly:false,noIndex:false,includeSitemap:true,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},select:{title:true,slug:true,description:true}}),
     db.content.findMany({where:{deletedAt:null,status:'PUBLISHED',noIndex:false,includeSitemap:true,OR:[{scheduledAt:null},{scheduledAt:{lte:now}}]},select:{title:true,slug:true,excerpt:true}}),
     db.creativeTool.findMany({where:{deletedAt:null,status:'PUBLISHED',publishedSlug:{not:null},publishedSnapshot:{not:Prisma.JsonNull}},select:{publishedSnapshot:true,visibility:true,visible:true,scheduledAt:true}})
   ]);
   const tools=toolRows.flatMap(row=>{const published=publishedCreativeTool(row.publishedSnapshot,row,now);return published?.eligible&&published.visibility==='PUBLIC'&&!published.tool.seo.noIndex&&published.tool.seo.includeSitemap?[published.tool]:[]});
-  res.type('text/plain').send(`# ${ctx.settings?.siteName||'Mahmudul Hassan'}\n\nExperimental public-content index. Only published, indexable records are listed; tool limitations remain part of each detail page.\n\n## Portfolio experiences\n- [Services](${ctx.origin}/services)\n- [Professional profile](${ctx.origin}/hire)\n- [Client / Studio Mode](${ctx.origin}/studio)\n- [Creative Lab](${ctx.origin}/creative-lab)\n\n## Projects\n${projects.map(x=>`- [${x.title}](${ctx.origin}/work/${x.slug}): ${x.description||''}`).join('\n')}\n\n## Journal\n${articles.map(x=>`- [${x.title}](${ctx.origin}/journal/${x.slug}): ${x.excerpt||''}`).join('\n')}\n\n## Creative tools\n${tools.map(x=>`- [${x.title}](${ctx.origin}/creative-lab/${x.publishedSlug}): ${x.shortDescription||''}`).join('\n')}\n`);
-});
+  return discoveryInfo(ctx,[
+    ...[['Services','/services'],['Professional profile','/hire'],['Client / Studio Mode','/studio'],['Creative Lab','/creative-lab'],['Contact','/#contact']].map(([title,path])=>({group:'Resources',title,path,summary:''})),
+    ...projects.map(x=>({group:'Projects',title:x.title,path:'/work/'+encodeURIComponent(x.slug),summary:x.description||''})),
+    ...articles.map(x=>({group:'Journal',title:x.title,path:'/journal/'+encodeURIComponent(x.slug),summary:x.excerpt||''})),
+    ...tools.map(x=>({group:'Creative tools',title:x.title,path:'/creative-lab/'+encodeURIComponent(x.publishedSlug),summary:x.shortDescription||''}))
+  ],draft);
+}
 app.use(express.static(frontend,{etag:true,maxAge:0,setHeaders(res,file){if(file.startsWith(path.join(frontend,'assets')+path.sep)&&/\.(?:png|jpe?g|webp|avif|svg|woff2?)$/i.test(file))res.setHeader('Vercel-CDN-Cache-Control','public, max-age=86400, stale-while-revalidate=604800');if(/\.(?:png|jpe?g|webp|avif|svg|woff2?)$/i.test(file))res.setHeader('Cache-Control','public, max-age=86400, stale-while-revalidate=604800');else if(/\.(?:css|js)$/i.test(file))res.setHeader('Cache-Control','public, max-age=3600, stale-while-revalidate=86400')}}));app.use((req,res,next)=>{if(req.path.startsWith('/api/'))return next();res.status(404).sendFile(path.join(frontend,'404.html'))});app.use((err:unknown,req:express.Request,res:express.Response,_next:express.NextFunction)=>{void captureIncident(err,'SERVER',{method:req.method,path:req.path,status:500});console.error('Unhandled request error',{method:req.method,path:req.path});res.status(500).json({error:'Internal server error'})});
 export default app;
