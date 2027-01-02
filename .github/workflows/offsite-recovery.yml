@@ -85,7 +85,7 @@ jobs:
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: node scripts/verify-offsite-backup.mjs "${{ steps.backup.outputs.encrypted_file }}"
       - name: Upload verified encrypted recovery package
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: offsite-recovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ steps.backup.outputs.encrypted_file }}
