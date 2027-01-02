@@ -3,6 +3,8 @@
 <a id="current-progress"></a>
 ## Current progress
 
+032cf6c Lighthouse 79/84/86. Studio follow-up preserves existing DOM when order matches and skips redundant text updates. Home numbering waits for base layout and coalesces changes. 101/101 node frontend, home styles, Page Studio tests and 15/15 Playwright checks passed. Next deploy and verify. Public robots allows OAI Search and Bing, denies GPTBot. llms.txt off.
+
 45162d3 visual review 390/820/1440 test-results/mob.png, menu + anchors exercised. Lighthouse 78/67/84; one run robots.txt fetch failed. Touch polish app.js, homepage-theme-modules.js, neural-bg.js, home-experience.css, index.html keeps initial headline mounted and replaces canvas with gradient on small coarse screens. 50 code checks + 21 site browser tests passed. Next push and verify production with same mobile preset.
 
 de858be mobile 79/89/81, all CLS zero, 551 KiB. Fourth pass parallelized shared public reads in home-structure.js + app.js, skipped editorial-upgrade.js text-only DOM mutations, prevented replaying touch hero entrance via home-experience.css. 50 focused tests + 9 browser tests passed, one request per shared endpoint. Next authorized main push, live performance and visual review.

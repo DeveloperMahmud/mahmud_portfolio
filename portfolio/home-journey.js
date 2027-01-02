@@ -142,16 +142,24 @@
     }
   }
   let frame;
+  let ready=Boolean(document.documentElement.dataset.homeBaseReady);
   function refresh(){
-    if(frame)return;
-    frame=requestAnimationFrame(()=>{frame=null;renumber()});
+    if(!ready)return;
+    clearTimeout(frame);
+    frame=setTimeout(renumber,60);
   }
   // Wait for visibility/order changes to settle before measuring sections.
   const observer=new MutationObserver(records=>{
     if(records.some(({target})=>target===main||target.parentNode===main||target.matches?.('.kicker')&&target.dataset.numbered!==target.textContent))refresh();
   });
   observer.observe(main,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','data-home-disabled','data-home-device']});
-  for(const event of ['homepage:base-ready','homepage-studio:applied','portfolio:content-ready'])document.addEventListener(event,refresh);
+  function startNumbering(){
+    ready=true;
+    refresh();
+  }
+  for(const event of ['homepage:base-ready','homepage-studio:applied'])document.addEventListener(event,startNumbering);
+  document.addEventListener('portfolio:content-ready',refresh);
+  window.addEventListener('load',startNumbering,{once:true});
   window.addEventListener('resize',refresh,{passive:true});
   refresh();
   window.HomeJourney={questions,showcase};

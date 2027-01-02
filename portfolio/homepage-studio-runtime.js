@@ -30,9 +30,9 @@ function applyBlockLayout(node,data={}){
 }
 function applySectionOverrides(node,data={},key=''){
   const owns=name=>Object.prototype.hasOwnProperty.call(data,name),target=selector=>node.querySelector(selector);
-  const text=(selector,name)=>{const element=target(selector);if(element&&owns(name))element.textContent=String(data[name]??'')};
+  const text=(selector,name)=>{const element=target(selector);if(element&&owns(name)&&element.textContent!==String(data[name]??''))element.textContent=String(data[name]??'')};
   const heading=(selector,name='heading')=>{const element=target(selector);if(!element||!owns(name))return;const lines=String(data[name]??'').split(/\r?\n/),accented=Boolean(element.querySelector('em'));element.replaceChildren();lines.forEach((line,index)=>{if(index)element.appendChild(document.createElement('br'));const content=accented&&index===lines.length-1?document.createElement('em'):document.createTextNode('');if(content.nodeType===1){content.textContent=line;element.appendChild(content)}else element.appendChild(document.createTextNode(line))})};
-  const link=(selector,labelKey,urlKey)=>{const element=target(selector);if(!element)return;if(owns(labelKey))element.textContent=String(data[labelKey]??'');if(owns(urlKey)){const value=String(data[urlKey]??'').trim();if(value)element.setAttribute('href',value);else element.removeAttribute('href')}};
+  const link=(selector,labelKey,urlKey)=>{const element=target(selector);if(!element)return;if(owns(labelKey)&&element.textContent!==String(data[labelKey]??''))element.textContent=String(data[labelKey]??'');if(owns(urlKey)){const value=String(data[urlKey]??'').trim();if(value)element.setAttribute('href',value);else element.removeAttribute('href')}};
   if(key==='hero'){
     text('.eyebrow','eyebrow');text('.hero-title>span','leadText');text('.hero-bottom p','description');link('.actions a:nth-child(1)','primaryLabel','primaryUrl');link('.actions a:nth-child(2)','secondaryLabel','secondaryUrl');
     if(owns('phrases')){const phrases=String(data.phrases??'').split(/\r?\n/).map(value=>value.trim()).filter(Boolean),element=target('.hero-typewriter');if(element&&phrases.length){element.dataset.texts=phrases.join(' || ');if(window.setHeroTypewriterConfig)window.setHeroTypewriterConfig({phrases});else element.textContent=phrases[0]}}
@@ -163,7 +163,15 @@ function applyLayout(payload){
       const featured=ordered.findIndex(node=>node.id==='special');
       ordered.splice(featured<0?ordered.length:featured+1,0,stack);
     }
-    const fragment=document.createDocumentFragment();ordered.forEach(node=>fragment.appendChild(node));main.appendChild(fragment);
+    // Retain live hero, focus and loaded media when Studio confirms the base order.
+    // Preserve the previous append semantics for unrelated children.
+    const managedNodes=new Set(ordered);
+    const unmanaged=Array.from(main.children).filter(node=>!managedNodes.has(node));
+    let cursor=main.firstElementChild;
+    for(const node of [...unmanaged,...managedNodes]){
+      if(node!==cursor)main.insertBefore(node,cursor);
+      cursor=node.nextElementSibling;
+    }
     if(!hasSocialBlock(payload.layout.blocks)&&lastSocialTemplate){const about=document.querySelector('#about .about-copy');if(about)about.appendChild(lastSocialTemplate.cloneNode(true))}
     setTimeout(()=>{if(lastPayload!==payload)return;for(const block of payload.layout.blocks){if(block.type!=='HOME_SECTION'||block.enabled===false)continue;const key=String(block.data?.sectionKey||''),managed=payload.resolvedSections?.[key]?.fields||{},data={...managed,...(block.data||{})};sectionNodes(key,main).forEach(node=>applySectionOverrides(node,data,key))}},900);
     studioApplied=true;document.body.classList.toggle('homepage-studio-live',payload.live!==false);document.body.classList.toggle('homepage-studio-preview',Boolean(payload.preview));
