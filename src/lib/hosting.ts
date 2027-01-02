@@ -67,14 +67,38 @@ export async function saveUsage(usage:Usage,source:string){
   const data={service:'Hosting usage',status:'RECORDED',checkedAt:new Date(),metadata:usage,message:source};
   await db.systemCheck.upsert({where:{id},create:{id,...data},update:data});
 }
+export function freshManualReading(row:Awaited<ReturnType<typeof snapshot>>,now=Date.now()){
+  if(row.source!=='Manual reading'||!row.at)return false;
+  const age=now-row.at.getTime();
+  return age>=0&&age<86400000;
+}
+export function quotaWarnings(usage:Usage){
+  return (['cpu','transfer'] as const).flatMap(key=>{
+    const value=usage[key];
+    if(!value||!band(value))return [];
+    const unit=key==='cpu'?'h':'GB';
+    return [(key==='cpu'?'Active CPU':'Fast data transfer')+' ≥ '+band(value)+'% ('+(value.used*100/value.limit).toFixed(1)+'%, '+value.used+' / '+value.limit+' '+unit+')'];
+  });
+}
 export async function dailyHosting(){
-  if(!billingReady())return;
-  const usage=await billing();
-  await saveUsage(usage,'Vercel · 30 days');
-  const issues=Object.entries(usage).flatMap(([key,value])=>typeof value==='object'&&band(value)?[key+' ≥ '+band(value)+'%']:[]);
-  if(!issues.length||!alertsReady()||process.env.HOSTING_ALERTS_ENABLED!=='true')return;
+  const sync=billingReady();
+  const notify=alertsReady()&&process.env.HOSTING_ALERTS_ENABLED==='true';
+  if(!sync&&!notify)return;
+  let usage:Usage,source:string;
+  if(sync){
+    usage=await billing();
+    source='Vercel · 30 days';
+    await saveUsage(usage,source);
+  }else{
+    const row=await snapshot();
+    if(!freshManualReading(row))return;
+    usage=row.usage;
+    source='Manual reading recorded '+row.at!.toISOString();
+  }
+  const issues=quotaWarnings(usage);
+  if(!issues.length||!notify)return;
   const response=await fetch('https://api.resend.com/emails',{method:'POST',signal:AbortSignal.timeout(5000),
     headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json','Idempotency-Key':'hosting-'+new Date().toISOString().slice(0,10)},
-    body:JSON.stringify({from:process.env.RESEND_FROM_EMAIL,to:[process.env.OPS_ALERT_EMAIL],subject:'Portfolio hosting usage',text:issues.join('\n')+'\nCheck Vercel team usage for the last 30 days.'})});
+    body:JSON.stringify({from:process.env.RESEND_FROM_EMAIL,to:[process.env.OPS_ALERT_EMAIL],subject:'Portfolio hosting usage',text:source+'\n'+issues.join('\n')+'\nCheck Vercel team usage for the last 30 days.'})});
   if(!response.ok)throw Error('Alert unavailable');
 }

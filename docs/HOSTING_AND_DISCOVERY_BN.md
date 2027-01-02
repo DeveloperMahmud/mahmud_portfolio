@@ -39,7 +39,7 @@
 System Health & Recovery → Hosting-এ একই সময়সীমার ব্যবহৃত ও বরাদ্দ মান লিখুন। ৩ ঘণ্টা ১৭ মিনিট হলে 3.283 ঘণ্টা দিন। ৪ ঘণ্টার সীমায় প্রায় ৮২%। প্ল্যান বদলালে সীমাও বদলান। ডেটাবেসের সময় একটি SELECT 1-এর। API তালিকা এই সার্ভার প্রক্রিয়ার মোট সাড়া দেওয়ার সময় অনুযায়ী। বট অনুমান User-Agent থেকে। সার্ভার পুনরায় শুরু হলে এই নমুনা হারায়। এখান থেকে নির্দিষ্ট API-র বিল জানা যায় না।
 
 - স্বয়ংক্রিয় সিঙ্কের জন্য হোস্টে VERCEL_BILLING_TOKEN ও VERCEL_TEAM_ID দিন। [Billing API](https://vercel.com/docs/rest-api/sdk/billing/list-focus-billing-charges) পড়ার অনুমতি নিশ্চিত করে Sync Vercel করুন। টিমের শেষ ৩০ দিনের Active CPU এবং Fast Data Transfer-এর পরিচিত একক পড়া হয়। প্রথমবার সীমা ৪ ঘণ্টা ও ১০০ GB ধরে, নিজের প্ল্যানে মিলিয়ে নিন। সফল সিঙ্ক ম্যানুয়াল রিডিং প্রতিস্থাপন করে। স্টোরেজ ও CDN hit rate ম্যানুয়াল। অচেনা বা অনুপস্থিত ডেটা শূন্য ধরা হয় না।
-- ইমেইলের জন্য HOSTING_ALERTS_ENABLED=true, RESEND_API_KEY, RESEND_FROM_EMAIL, OPS_ALERT_EMAIL এবং দৈনিক /api/cron/daily-care-এ Bearer CRON_SECRET লাগবে। সিঙ্ক হওয়া মেট্রিকের ৭০%, ৮৫%, ৯৫% এর মধ্যে সর্বোচ্চ অতিক্রান্ত সীমা দৈনিক পাঠানো হয়। cron ফলাফলে hosting ব্যর্থ হলে অনুমতি, একক ও Resend পরীক্ষা করুন।
+- ইমেইলের জন্য HOSTING_ALERTS_ENABLED=true, RESEND_API_KEY, RESEND_FROM_EMAIL, OPS_ALERT_EMAIL এবং দৈনিক /api/cron/daily-care-এ Bearer CRON_SECRET লাগবে। সিঙ্ক না থাকলে ২৪ ঘণ্টার কম পুরোনো ম্যানুয়াল রিডিং ব্যবহার হবে। CPU ও Fast Data Transfer-এর ৭০%, ৮৫%, ৯৫% এর মধ্যে সর্বোচ্চ অতিক্রান্ত সীমা দৈনিক পাঠানো হয়। cron ফলাফলে hosting ব্যর্থ হলে অনুমতি, একক ও Resend পরীক্ষা করুন।
 
 ## Migration Center
 

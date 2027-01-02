@@ -47,7 +47,7 @@
     return heading('OPERATIONS','Hosting health','Provider readings are separate from the current server process. Confirm plan limits before using alerts.')+
       '<p>'+esc(d.usage.source||'No provider reading')+' · '+instant(d.usage.at)+'</p>'+grid(cards+tile('CDN hit rate',u.hitRate==null?'No data':u.hitRate+'%','Manual reading'))+
       actions(button('refresh','Refresh')+(d.billing?button('sync','Sync Vercel',true):'Billing API not configured')+link('https://vercel.com/dashboard','Vercel'))+
-      '<p>Alerts at 70%, 85% and 95%. Daily email for synced metrics: '+(d.alerts&&d.billing?'Configured · requires scheduler':'Not configured')+'. Sync replaces the snapshot with recognized team usage for the last 30 days. Unsupported metrics remain blank.</p>'+
+      '<p>Alerts at 70%, 85% and 95%. Daily CPU and transfer email: '+(d.alerts?(d.billing?'Synced usage':'Manual readings less than 24 hours old')+' · requires scheduler':'Not configured')+'. Sync replaces the snapshot with recognized team usage for the last 30 days. Unsupported metrics remain blank.</p>'+
       '<details><summary>Enter a manual snapshot</summary>'+inputs+'<label>CDN hit rate (%)<input name="hitRate" type="number" min="0" max="100" step="any" value="'+esc(u.hitRate)+'"></label>'+button('snapshot','Save snapshot')+'</details>'+status+
       '<h3>Current process</h3><p>Since '+instant(m.since)+'. Samples reset on restart and exclude CDN hits. Bot labels use the user agent.</p>'+
       grid(tile('Database round trip',d.dbMs+' ms')+tile('Process CPU',m.cpuSeconds.toFixed(2)+' s')+tile('Likely bot requests',m.bots,'of '+m.hits+' requests')+tile('CMS media',d.media.reduce((n,v)=>n+v._count,0), (d.media.reduce((n,v)=>n+(v._sum.size||0),0)/1048576).toFixed(1)+' MiB registered'))+
@@ -58,6 +58,7 @@
       grid(tile('Runtime',d.host,d.node)+tile('Commit',d.commit||'Unknown')+tile('Last CMS backup',instant(d.backup?.completedAt)))+
       '<h3>Environment checks</h3>'+Object.entries(d.checks).map(([k,v])=>'<div class="center-row">'+esc(k)+'<b>'+(v?'Detected':'Review')+'</b></div>').join('')+
       '<h3>Media inventory</h3>'+grid(d.media.map(r=>tile(r.provider,r._count+' files',((r._sum.size||0)/1048576).toFixed(1)+' MiB')).join('')||tile('Registry','Empty','Check Blob separately'))+
+      (d.bundled==null?'':'<p>Local files found in deployed assets: '+esc(d.bundled)+' of '+esc(d.media.find(r=>r.provider==='local')?._count||0)+'. Verify against the source archive before moving.</p>')+
       '<h3>Encrypted recovery package</h3><p>GitHub Actions packages main, PostgreSQL and Vercel Blob. Other media stores require a separate copy. Confirm repository secrets and save the passphrase securely. Download the verified artifact from the completed workflow.</p>'+
       actions(button('refresh','Recheck')+button('plan','Download checklist')+link(d.workflow,'Workflow runs')+link('https://github.com/DeveloperMahmud/mahmud_portfolio/blob/main/docs/HOSTING_AND_DISCOVERY_BN.md','Migration guide'))+
       (d.canDispatch?'<details><summary>Request package from main</summary><label>Current administrator password<input autocomplete="current-password" type="password" name="currentPassword"></label>'+button('package','Create encrypted package',true)+'</details>':'<p>CMS trigger unavailable. Configure MIGRATION_WORKFLOW_TOKEN or run the workflow manually.</p>')+status+

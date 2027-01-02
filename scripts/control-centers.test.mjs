@@ -80,3 +80,13 @@ test('host launcher only prints its plan by default',()=>{
   assert.ok(plan.indexOf('validateEnvironment')<plan.indexOf('prisma:deploy'));
   assert.match(plan,/up -d --wait portfolio/);
 });
+
+import {freshManualReading,quotaWarnings} from '../dist/src/lib/hosting.js';
+test('manual alerts expire and only report authorized usage categories',()=>{
+  const row={source:'Manual reading',at:new Date(0),usage:{cpu:{used:3.313,limit:4},storage:{used:99,limit:100}}};
+  assert.ok(freshManualReading(row,86399999));
+  assert.equal(freshManualReading(row,86400000),false);
+  assert.equal(freshManualReading({...row,source:'Vercel'},1),false);
+  assert.deepEqual(quotaWarnings(row.usage),['Active CPU ≥ 70% (82.8%, 3.313 / 4 h)']);
+  assert.deepEqual(quotaWarnings({transfer:{used:94,limit:100}}),['Fast data transfer ≥ 85% (94.0%, 94 / 100 GB)']);
+});

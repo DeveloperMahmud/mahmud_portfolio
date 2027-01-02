@@ -1,3 +1,4 @@
+import {stat} from 'node:fs/promises';
 import {Router} from 'express';
 import rateLimit from 'express-rate-limit';
 import {requireRestorePassword} from './auth.js';
@@ -22,7 +23,16 @@ router.get('/',async(_req,res)=>{
     db.backupRecord.findFirst({where:{status:'COMPLETE'},orderBy:{completedAt:'desc'},select:{completedAt:true,expiresAt:true}}),
     snapshot()
   ]);
-  res.json({usage,dbMs,media,backup,metrics:localMetrics(),billing:billingReady(),
+  const local=await db.media.findMany({where:{provider:'local'},select:{url:true},take:1000});
+  let bundled=0;
+  for(let i=0;i<local.length;i+=20){
+    await Promise.all(local.slice(i,i+20).map(async row=>{
+      if(!/^\/assets\/[a-z0-9_./-]+$/i.test(row.url)||row.url.includes('..'))return;
+      const file=await stat('portfolio'+row.url).catch(()=>null);
+      if(file?.isFile())bundled++;
+    }));
+  }
+  res.json({usage,dbMs,media,backup,bundled,metrics:localMetrics(),billing:billingReady(),
     alerts:alertsReady()&&process.env.HOSTING_ALERTS_ENABLED==='true',
     host:process.env.VERCEL?'Vercel':'Node.js',node:process.version,commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12),
     workflow:'https://github.com/'+repo+'/actions/workflows/'+workflow,canDispatch:canDispatch(),
