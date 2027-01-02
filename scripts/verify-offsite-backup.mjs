@@ -43,7 +43,13 @@ try{
       else if(url.startsWith('/uploads/'))local.missingUploads++;
       else local.other++;
     }
-    console.log(JSON.stringify({local}));
+    const tablesToCheck=['Project','Content','HomepageSection','Brand','SiteSettings','SeoSettings','CustomPage','PageTemplate','ReusableBlock','NavigationPreset','Testimonial','CreativeTool','EntityProfile'];
+    const content=tablesToCheck.map(table=>`SELECT to_jsonb(t)::text AS body FROM public."${table}" t WHERE to_jsonb(t)->>'deletedAt' IS NULL`).join(' UNION ALL ');
+    const references=await run(process.env.PSQL_BIN||'psql',['-X','-Atqc',
+      `SELECT count(*) FROM public."Media" m WHERE m.provider='local' AND m."deletedAt" IS NOT NULL
+       AND m.url LIKE '/uploads/%' AND EXISTS (SELECT 1 FROM (${content}) c WHERE strpos(c.body,m.url)>0)`],
+      {env:targetEnv,capture:true});
+    console.log(JSON.stringify({local,trashedUploadsReferenced:Number(references.stdout.trim())}));
   }
   if(process.env.RECOVERY_EXPORT_DIR){
     const output=path.resolve(process.env.RECOVERY_EXPORT_DIR);

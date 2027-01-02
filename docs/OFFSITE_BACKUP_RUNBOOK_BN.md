@@ -59,3 +59,4 @@ node scripts/verify-offsite-backup.mjs 'C:\path\to\portfolio-backup.tar.gz.enc'
 ### মিডিয়া মিলিয়ে দেখা
 
 Migration → Media inventory-তে অমিল ফাইলের নাম ও Trash অবস্থা দেখুন। GitHub-এর Restore ধাপে local.tracked হলো source.tar-এ মেলা রেকর্ডের সংখ্যা। missingInTrash অন্য অমিলের অংশ। কোনো সক্রিয় ফাইল বাদ গেলে মূল কপি Media Library-তে আপলোড করে ব্যবহারকারী পেজে লিংক বদলান। পুরোনো রেকর্ড যাচাই না করে মুছবেন না। নিজস্ব S3 বা Git-এর বাইরের uploads আলাদা রাখুন। [এনক্রিপ্টেড নোটসহ মাইগ্রেশন গাইড](HOSTING_AND_DISCOVERY_BN.md) দেখুন।
+Active local files found শুধু সক্রিয় রেকর্ড গুনবে। Trash-এ মূল ফাইল অনুপস্থিত হলে Restore বন্ধ থাকবে। রিস্টোর রিপোর্টে trashedUploadsReferenced প্রজেক্ট, পেজ, সেটিংসসহ নির্বাচিত টেবিলে পুরোনো আপলোডের URL আছে কি না গুনবে। বাইরের লিংক বা পরিবর্তিত URL এতে ধরা নাও পড়তে পারে।

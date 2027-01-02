@@ -60,8 +60,11 @@
       grid(tile('Runtime',d.host,d.node)+tile('Commit',d.commit||'Unknown')+tile('Last CMS backup',instant(d.backup?.completedAt)))+
       '<h3>Environment checks</h3>'+Object.entries(d.checks).map(([k,v])=>'<div class="center-row">'+esc(k)+'<b>'+(v?'Detected':'Review')+'</b></div>').join('')+
       '<h3>Media inventory</h3>'+grid(d.media.map(r=>tile(r.provider,r._count+' files',((r._sum.size||0)/1048576).toFixed(1)+' MiB')).join('')||tile('Registry','Empty','Check Blob separately'))+
-      (d.bundled==null?'':'<p>Local files found in deployed assets: '+esc(d.bundled)+' of '+esc(d.media.find(r=>r.provider==='local')?._count||0)+'. Verify against the source archive before moving.</p>')+
-      (d.unresolved?.length?'<details><summary>Review '+d.unresolved.length+' local files</summary>'+d.unresolved.map(r=>'<p>'+esc(r.filename)+' · '+(r.trash?'Trash':'Not found in deployment')+'</p>').join('')+'</details>':'')+
+      (d.active==null?'':'<p>Active local files found: '+esc(d.bundled)+' of '+esc(d.active)+' · Trash: '+esc(d.trashed)+' records</p>')+
+      [false,true].map(trash=>{
+        const rows=d.unresolved?.filter(r=>r.trash===trash)||[];
+        return rows.length?'<details><summary>'+rows.length+(trash?' missing originals in Trash':' missing active files')+'</summary><p>Recover the original files from a separate copy before restoring these records.</p>'+rows.map(r=>'<p>'+esc(r.filename)+'</p>').join('')+'</details>':'';
+      }).join('')+
       '<h3>Encrypted recovery package</h3><p>Includes main, PostgreSQL and Vercel Blob. Keep other media separately. Download the verified artifact from Workflow runs.</p>'+
       '<div class="recovery-plan"><label>Off-site backup frequency<select name="frequency">'+
       [['daily','Daily · keep 7 days'],['weekly','Weekly · Sunday · keep 30 days'],['manual','Manual only']].map(([key,text])=>'<option value="'+key+'" '+(key===(d.frequency||'daily')?'selected':'')+'>'+text+'</option>').join('')+

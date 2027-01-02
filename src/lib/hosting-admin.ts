@@ -1,4 +1,4 @@
-import {stat} from 'node:fs/promises';
+import {localInventory} from './local-inventory.js';
 import {Router} from 'express';
 import rateLimit from 'express-rate-limit';
 import {requireRestorePassword} from './auth.js';
@@ -27,17 +27,8 @@ router.get('/',async(_req,res)=>{
   ]);
   const frequency=(await db.systemCheck.findUnique({where:{id:frequencyId}}))?.status??'daily';
   const local=await db.media.findMany({where:{provider:'local'},select:{url:true,deletedAt:true,filename:true}});
-  const unresolved:{filename:string,trash:boolean}[]=[];
-  let bundled=0;
-  for(let i=0;i<local.length;i+=20){
-    await Promise.all(local.slice(i,i+20).map(async row=>{
-      const valid=/^\/(assets|uploads)\/[a-z0-9_ ./+-]+$/i.test(row.url)&&!row.url.includes('..');
-      const file=valid?await stat('portfolio'+row.url).catch(()=>null):null;
-      if(file?.isFile())bundled++;
-      else unresolved.push({filename:row.filename,trash:!!row.deletedAt});
-    }));
-  }
-  res.json({usage,dbMs,media,backup,bundled,unresolved,frequency,metrics:localMetrics(),billing:billingReady(),
+  const {active,bundled,unresolved,trashed}=await localInventory(local);
+  res.json({usage,dbMs,media,backup,bundled,unresolved,active,trashed,frequency,metrics:localMetrics(),billing:billingReady(),
     alerts:alertsReady()&&process.env.HOSTING_ALERTS_ENABLED==='true',
     host:process.env.VERCEL?'Vercel':'Node.js',node:process.version,commit:process.env.VERCEL_GIT_COMMIT_SHA?.slice(0,12),
     workflow:'https://github.com/'+repo+'/actions/workflows/'+workflow,canDispatch:canDispatch(),

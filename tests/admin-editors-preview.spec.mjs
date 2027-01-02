@@ -519,7 +519,7 @@ for(const width of [390,820,1440])test('discovery hosting and migration centers 
     const body=route.request().postDataJSON();
     return route.fulfill({json:body?{text:body.excluded.length?'Removed':'Preview'}:{config:{featured:[],excluded:[]},entries:[{path:'/work/x',title:'One project',group:'Projects'}],issues:[],profile:['Design'],robots:'User-agent: *',text:'Initial'}});
   });
-  await page.route('**/api/admin/operations/hosting',route=>route.fulfill({json:{host:'Local preview',usage:{usage:{cpu:{limit:4,used:3.25}}},dbMs:9,metrics:{cpuSeconds:2,hits:7,bots:1,routes:[]},checks:{Database:true},media:[],workflow:'https://github.com/DeveloperMahmud/mahmud_portfolio/actions',canDispatch:true,frequency:"daily"}}));
+  await page.route('**/api/admin/operations/hosting',route=>route.fulfill({json:{host:'Local preview',usage:{usage:{cpu:{limit:4,used:3.25}}},dbMs:9,metrics:{cpuSeconds:2,hits:7,bots:1,routes:[]},checks:{Database:true},media:[],workflow:'https://github.com/DeveloperMahmud/mahmud_portfolio/actions',canDispatch:true,frequency:"daily",active:2,bundled:2,trashed:1,unresolved:[{filename:"example.png",trash:true}]}}));
   const activate=async selector=>page.locator(selector).first().evaluate(b=>b.click());
   await activate('[data-tab="seo"]');
   await activate('[data-seo-section="ai"]');
@@ -538,6 +538,8 @@ for(const width of [390,820,1440])test('discovery hosting and migration centers 
   await capture(page.locator('#hostingCenter'),'hosting');
   await activate('[data-ops-pane="migration"]');
   await expect(page.locator('#migrationCenter')).toContainText('Download checklist');
+  await expect(page.locator('#migrationCenter')).toContainText('Active local files found: 2 of 2');
+  await expect(page.locator('#migrationCenter')).toContainText('1 missing originals in Trash');
   const plan=page.locator('#migrationCenter .recovery-plan');
   await page.route('**/operations/hosting/schedule',route=>route.fulfill({json:{frequency:route.request().postDataJSON().frequency}}));
   await page.route('**/operations/hosting/package',route=>route.fulfill({json:{queued:true}}));

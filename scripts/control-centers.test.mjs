@@ -90,3 +90,12 @@ test('manual alerts expire and only report authorized usage categories',()=>{
   assert.deepEqual(quotaWarnings(row.usage),['Active CPU ≥ 70% (82.8%, 3.313 / 4 h)']);
   assert.deepEqual(quotaWarnings({transfer:{used:94,limit:100}}),['Fast data transfer ≥ 85% (94.0%, 94 / 100 GB)']);
 });
+
+import {localInventory,localFileExists} from '../dist/src/lib/local-inventory.js';
+test('local inventory keeps missing Trash separate and rejects paths outside media roots',async()=>{
+  const active={filename:'demo.svg',url:'/assets/demo-brand.svg',deletedAt:null};
+  const trash={filename:'lost.png',url:'/uploads/lost-qa.png',deletedAt:new Date()};
+  assert.deepEqual(await localInventory([active,trash]),{active:1,bundled:1,trashed:1,unresolved:[{filename:'lost.png',trash:true}]});
+  assert.equal((await localInventory([{...trash,deletedAt:null}])).bundled,0);
+  for(const file of ['/assets/../admin.html','/assets/%2e%2e/admin.html','/admin.html','https://example.com/uploads/media.png','/uploads/%'])assert.equal(await localFileExists(file),false);
+});
