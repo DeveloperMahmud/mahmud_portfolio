@@ -31,7 +31,7 @@ jobs:
         run: npx playwright test -c playwright.site.config.mjs --grep 'case chapters|Skills and Tools retain'
       - run: npx playwright test -c playwright.visual-matrix.config.mjs
         if: success() || failure()
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         if: success() || failure()
         with:
           name: visual-review
