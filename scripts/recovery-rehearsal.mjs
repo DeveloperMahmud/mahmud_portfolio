@@ -57,7 +57,9 @@ try{
   await recover('restore',file,vault,out);
   assert.deepEqual(await readFile(join(out,'sample.svg')),image);
   const [first,second]=backup.data.brands;
-  const restore=(status=200)=>backupCall('restore',{backup,mode:'UPDATE_MATCHING',confirmation:'RESTORE VALIDATED BACKUP'},status);
+  const payload={backup,mode:'UPDATE_MATCHING',confirmation:'RESTORE VALIDATED BACKUP'};
+  await backupCall('restore',payload,400);
+  const restore=(status=200)=>backupCall('restore',{...payload,currentPassword:password},status);
   await db.brand.delete({where:{id:first.id}});
   await db.brand.delete({where:{id:second.id}});
   const conflict=await db.brand.create({data:{name:second.name}});
