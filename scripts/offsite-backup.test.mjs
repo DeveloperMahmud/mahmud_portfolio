@@ -57,8 +57,20 @@ test('manifest verification detects valid, missing and modified media',async()=>
 
 test('workflow is encrypted, isolated and retention-bounded',async()=>{
   const workflow=await fs.readFile('.github/workflows/offsite-recovery.yml','utf8'),creator=await fs.readFile('scripts/create-offsite-backup.mjs','utf8'),verifier=await fs.readFile('scripts/verify-offsite-backup.mjs','utf8');
-  assert.match(workflow,/retention-days: 30/);assert.match(workflow,/127\.0\.0\.1:5432\/rehearsal/);assert.match(workflow,/permissions:\s+contents: read/);
+  assert.match(workflow,/needs.schedule.outputs.retention/);assert.match(workflow,/127\.0\.0\.1:5432\/rehearsal/);assert.match(workflow,/permissions:\s+contents: read/);
+  assert.match(workflow,/needs.schedule.outputs.due/);
   assert.match(workflow,/postgresql-client-17/);
   assert.match(creator,/encryptFile/);assert.doesNotMatch(creator,/console\.log\([^\n]*(?:DATABASE_URL|BLOB_READ_WRITE_TOKEN|PASSPHRASE)/);
   assert.match(verifier,/assertLoopbackDatabase/);assert.doesNotMatch(verifier,/--clean|--create/);
+});
+
+import {backupPlan} from './backup-schedule.mjs';
+test('CMS schedule follows Bangladesh Sunday and keeps manual dispatch independent',()=>{
+  const sunday=new Date('2026-12-05T20:45:00Z'), monday=new Date('2026-12-06T20:45:00Z');
+  assert.deepEqual(backupPlan('weekly',false,sunday),{due:true,retention:30});
+  assert.equal(backupPlan('weekly',false,monday).due,false);
+  assert.deepEqual(backupPlan('daily',false,monday),{due:true,retention:7});
+  assert.equal(backupPlan('manual',false,sunday).due,false);
+  assert.deepEqual(backupPlan('manual',true,monday),{due:true,retention:30});
+  assert.throws(()=>backupPlan('invalid',false));
 });

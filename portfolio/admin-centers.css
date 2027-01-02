@@ -24,3 +24,4 @@
 .mh-center .center-status:empty{display:none}
 #geoCenter{margin-bottom:32px;padding-bottom:24px;border-bottom:var(--edge)}
 @container(max-width:490px){.mh-center .center-row,.mh-center .center-pair{grid-template-columns:1fr;gap:8px}.mh-center .center-actions .admin-btn{flex:1 1 145px}}
+.mh-center .recovery-plan{display:grid;gap:14px;padding:clamp(12px,2vw,24px);border:1px solid #384635;border-radius:16px;background:#101610;grid-template-columns:minmax(0,1fr)}.mh-center .recovery-plan label{display:grid;gap:8px;min-width:0}.mh-center .recovery-plan :is(input,select){width:100%;min-width:0}.mh-center .recovery-plan p{margin:0}

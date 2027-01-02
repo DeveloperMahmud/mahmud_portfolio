@@ -43,9 +43,9 @@ System Health & Recovery → Hosting-এ একই সময়সীমার ব�
 
 ## Migration Center
 
-১. System Health & Recovery → Migration থেকে তালিকা ডাউনলোড করুন। চেকগুলো কনফিগারেশনের উপস্থিতি দেখায়। ফাইল সত্যিই পড়া যায় কি না আলাদা করে পরীক্ষা করুন। GitHub Actions secrets-এ PRODUCTION_DATABASE_URL, PRODUCTION_BLOB_READ_WRITE_TOKEN ও BACKUP_ENCRYPTION_PASSPHRASE লাগবে। পাসফ্রেজ আলাদা নিরাপদ স্থানে রাখুন। শুধু এই রিপোর Actions write অনুমতিসহ MIGRATION_WORKFLOW_TOKEN প্রোডাকশন সার্ভারে রাখলে CMS থেকে বর্তমান পাসওয়ার্ড দিয়ে Create encrypted package চাপতে পারবেন। বিকল্পভাবে GitHub-এ Encrypted off-site recovery ম্যানুয়ালি চালান।
+১. System Health & Recovery → Migration থেকে তালিকা ডাউনলোড করুন। চেকগুলো কনফিগারেশনের উপস্থিতি দেখায়। ফাইল সত্যিই পড়া যায় কি না আলাদা করে পরীক্ষা করুন। GitHub Actions secrets-এ PRODUCTION_DATABASE_URL, PRODUCTION_BLOB_READ_WRITE_TOKEN ও BACKUP_ENCRYPTION_PASSPHRASE লাগবে। পাসফ্রেজ আলাদা নিরাপদ স্থানে রাখুন। শুধু এই রিপোর Actions write অনুমতিসহ MIGRATION_WORKFLOW_TOKEN প্রোডাকশন সার্ভারে রাখলে CMS থেকে বর্তমান পাসওয়ার্ড দিয়ে Back up now চাপতে পারবেন। বিকল্পভাবে GitHub-এ Encrypted off-site recovery ম্যানুয়ালি চালান।
 
-২. Workflow runs থেকে সফল হলে ৩০ দিনের মধ্যে এনক্রিপ্টেড প্যাকেজ নামিয়ে আলাদা সুরক্ষিত স্থানে রাখুন। এতে main-এর tracked source, PostgreSQL dump ও Vercel Blob আছে। অন্য S3, স্থানীয় আপলোড, বাইরের ছবির আসল ফাইল, DNS ও পরিবেশের গোপন মান আলাদাভাবে নিন। অ্যাকশন চালু হলেই মাইগ্রেশন সম্পন্ন হয় না।
+২. Workflow runs থেকে সফল হলে [সময়সূচি ও মেয়াদ](OFFSITE_BACKUP_RUNBOOK_BN.md) অনুযায়ী ৭ বা ৩০ দিনের মধ্যে এনক্রিপ্টেড প্যাকেজ নামিয়ে আলাদা সুরক্ষিত স্থানে রাখুন। এতে main-এর tracked source, PostgreSQL dump ও Vercel Blob আছে। অন্য S3, স্থানীয় আপলোড, বাইরের ছবির আসল ফাইল, DNS ও পরিবেশের গোপন মান আলাদাভাবে নিন। অ্যাকশন চালু হলেই মাইগ্রেশন সম্পন্ন হয় না।
 
 ৩. বিশ্বস্ত মেশিনে Node 22, PostgreSQL 17 client, tar ও npm ci প্রস্তুত রাখুন। BACKUP_ENCRYPTION_PASSPHRASE, খালি স্থানীয় /rehearsal ডেটাবেসের OFFSITE_REHEARSAL_DATABASE_URL ও নতুন ব্যক্তিগত RECOVERY_EXPORT_DIR সেট করুন। তারপর চালান
 

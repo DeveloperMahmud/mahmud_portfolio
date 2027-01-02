@@ -10,7 +10,7 @@ Repository → Settings → Secrets and variables → Actions-এ তিনট�
 - `PRODUCTION_BLOB_READ_WRITE_TOKEN` — Vercel Blob token। আলাদা read-only token পাওয়া গেলে সেটি অগ্রাধিকার দিন।
 - `BACKUP_ENCRYPTION_PASSPHRASE` — password manager দিয়ে তৈরি অন্তত ৩২ অক্ষরের আলাদা secret। এটি হারালে archive ফেরানো যাবে না। Repository বা Vercel environment-এ plain text হিসেবে লিখবেন না।
 
-Repository private রাখুন এবং Actions artifact পড়ার permission শুধু বিশ্বস্ত administrator-দের দিন। Workflow প্রতিদিন ২০:৪৫ UTC-তে চলে। GitHub verified encrypted artifact ৩০ দিন পরে নিজে মুছে দেয়। `workflow_dispatch` দিয়ে manual run করা যায়।
+পাবলিক রিপোর artifact অন্যরা ডাউনলোড করতে পারে। কেবল এনক্রিপ্টেড প্যাকেজ আপলোড করুন। পাসফ্রেজ কখনও Git বা লগে রাখবেন না।
 
 ## কীভাবে ফল যাচাই করবেন
 
@@ -35,4 +35,27 @@ node scripts/verify-offsite-backup.mjs 'C:\path\to\portfolio-backup.tar.gz.enc'
 - ৩০ দিনের বেশি history দরকার হলে একই encrypted file একটি versioned S3/R2 bucket-এ lifecycle lock সহ রাখার আলাদা approved step যোগ করুন।
 - প্রতি মাসে সর্বশেষ successful run দেখুন। প্রতি quarter-এ আলাদা staging environment-এ manual recovery drill করুন এবং ফল operations log-এ লিখুন।
 
-প্রথমে Run workflow দিয়ে পরীক্ষা করুন। সফল হলে Settings → Secrets and variables → Actions → Variables থেকে OFFSITE_BACKUP_ENABLED নামের repository variable-এ true লিখুন। দৈনিক কাজটি এই সুইচ ছাড়া চালু হবে না।
+প্রথমে Run workflow দিয়ে পরীক্ষা করুন। সফল হলে Settings → Secrets and variables → Actions → Variables থেকে OFFSITE_BACKUP_ENABLED নামের repository variable-এ true লিখুন। স্বয়ংক্রিয় কাজটি এই সুইচ ছাড়া চালু হবে না।
+
+
+## CMS থেকে ব্যাকআপের সময় বদলানো
+
+**System Health & Recovery → Migration → Encrypted recovery package** খুলুন। শুধু Admin এই সুবিধা পাবেন। Off-site backup frequency বেছে বর্তমান CMS পাসওয়ার্ড দিয়ে **Save frequency** চাপুন। Recheck দিয়ে সংরক্ষিত মান দেখুন। এটি পরিবর্তন করলে পুরোনো কপির মেয়াদ বদলাবে না।
+
+| মোড | বাংলাদেশ সময় | নতুন কপির মেয়াদ | ৩৮.৯ MB ধরে আনুমানিক জায়গা |
+|---|---|---|---|
+| Daily (প্রাথমিক সেটিং) | প্রতিদিন রাত ২:৪৫ | ৭ দিন | ২৭২ MB |
+| Weekly | রবিবার রাত ২:৪৫ | ৩০ দিন | ১৫৬–১৯৫ MB |
+| Manual only | নিজে চালালে | ৩০ দিন | প্রতিবার ৩৮.৯ MB |
+
+**Back up now** যেকোনো মোডে বর্তমান CMS পাসওয়ার্ড দিয়ে চালানো যায়। এতে নির্বাচিত সময়সূচি বদলায় না। Request accepted দেখালে **Workflow runs** খুলুন। Success-এর সঙ্গে backup-and-rehearse সফল ও Artifacts-এ নতুন প্যাকেজ আছে কি না দেখুন। শুধু schedule ধাপ সফল হলে নতুন কপি হয় না। GitHub-এর সময় কিছুটা পিছোতে পারে। OFFSITE_BACKUP_ENABLED=true থাকলে প্রতিদিন হালকা read-only ডেটাবেস পরীক্ষা হয়, এমনকি Manual only মোডেও। এটিও বন্ধ করতে GitHub variable false করুন। তখন CMS-এ Daily বা Weekly বাছলেও আবার true না করা পর্যন্ত স্বয়ংক্রিয় কপি হবে না। আলাদা CMS daily-care অপরিবর্তিত থাকবে।
+
+### ফ্রি প্ল্যানে খরচ বোঝা
+
+- [GitHub Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) এর পাবলিক রিপোর স্ট্যান্ডার্ড রানার ফ্রি। ব্যক্তিগত Free প্ল্যানে ৫০০ MB artifact বরাদ্দের সঙ্গে অন্য রিপোর ব্যবহারও মিলিয়ে দেখুন। Settings → Billing and licensing → Usage দেখুন। কপি বড় হলে বা ঘন ঘন ম্যানুয়াল রান করলে জায়গা বেশি লাগবে।
+- [Vercel Blob](https://vercel.com/storage/blob) থেকে প্রতিটি পূর্ণ ব্যাকআপে সব মূল ফাইল পড়া হয়। ৫.১ MB হলে ৩০ দিনে প্রায় ১৫৩ MB, সপ্তাহে একবার নিলে ২০–২৬ MB। অন্য দর্শকের ডাউনলোড ও অপারেশন যোগ হবে। [Neon](https://neon.com/pricing) থেকে ডাম্প নিলে নেটওয়ার্ক ও কম্পিউট লাগে। কমপ্রেসড ডাম্পের আকার দিয়ে প্রকৃত নেটওয়ার্ক ব্যবহার মাপা যায় না।
+- নিয়মিত সম্পাদনা করলে Daily, কম বদলালে Weekly, বড় পরিবর্তনের আগে Back up now ব্যবহার করুন। Weekly-তে শেষ কপির পর এক সপ্তাহের পরিবর্তন হারাতে পারেন। প্যাকেজের আকার ও ফ্রি সীমা নিয়মিত দেখুন।
+
+### মিডিয়া মিলিয়ে দেখা
+
+Migration → Media inventory-তে অমিল ফাইলের নাম ও Trash অবস্থা দেখুন। GitHub-এর Restore ধাপে local.tracked হলো source.tar-এ মেলা রেকর্ডের সংখ্যা। missingInTrash অন্য অমিলের অংশ। কোনো সক্রিয় ফাইল বাদ গেলে মূল কপি Media Library-তে আপলোড করে ব্যবহারকারী পেজে লিংক বদলান। পুরোনো রেকর্ড যাচাই না করে মুছবেন না। নিজস্ব S3 বা Git-এর বাইরের uploads আলাদা রাখুন। [এনক্রিপ্টেড নোটসহ মাইগ্রেশন গাইড](HOSTING_AND_DISCOVERY_BN.md) দেখুন।

@@ -125,7 +125,7 @@ All models below use the PostgreSQL datasource in [schema.prisma](../prisma/sche
 | Gemini | [Key selection](../src/lib/assistant-keys.ts) · [CMS assistant](../src/lib/cms-ai.ts) | Verify model configuration, quota handling and private-data boundaries. A usage count is separate from provider billing. |
 | Search Console and IndexNow | [Search routes](../src/routes/seo.ts) · [IndexNow](../src/lib/indexnow.ts) | Search Console requires OAuth configuration and a property. A sitemap alone does not establish a connection. |
 | Daily care | [Schedule](../vercel.json) · [handler logic](../src/lib/scheduled-care.ts) | /api/cron/daily-care at 20:15 UTC in the checked-in configuration. Check CRON_SECRET and actual execution history independently. |
-| Recovery | [Off-site workflow](../.github/workflows/offsite-recovery.yml) · [Bengali runbook](OFFSITE_BACKUP_RUNBOOK_BN.md) | Keep code, database, original media and separately managed secrets recoverable. Rehearse restores on an isolated target. A BackupRecord alone cannot demonstrate disaster recovery. |
+| Recovery | [Schedule](../scripts/backup-schedule.mjs) ·  [Off-site workflow](../.github/workflows/offsite-recovery.yml) · [Bengali runbook](OFFSITE_BACKUP_RUNBOOK_BN.md) | Keep code, database, original media and separately managed secrets recoverable. Rehearse restores on an isolated target. A BackupRecord alone cannot demonstrate disaster recovery. |
 
 [Back to documentation](INDEX.md) · [How to change this system](DEVELOPMENT.md)
 

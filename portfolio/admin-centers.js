@@ -61,9 +61,15 @@
       '<h3>Environment checks</h3>'+Object.entries(d.checks).map(([k,v])=>'<div class="center-row">'+esc(k)+'<b>'+(v?'Detected':'Review')+'</b></div>').join('')+
       '<h3>Media inventory</h3>'+grid(d.media.map(r=>tile(r.provider,r._count+' files',((r._sum.size||0)/1048576).toFixed(1)+' MiB')).join('')||tile('Registry','Empty','Check Blob separately'))+
       (d.bundled==null?'':'<p>Local files found in deployed assets: '+esc(d.bundled)+' of '+esc(d.media.find(r=>r.provider==='local')?._count||0)+'. Verify against the source archive before moving.</p>')+
-      '<h3>Encrypted recovery package</h3><p>GitHub Actions packages main, PostgreSQL and Vercel Blob. Other media stores require a separate copy. Confirm repository secrets and save the passphrase securely. Download the verified artifact from the completed workflow.</p>'+
+      (d.unresolved?.length?'<details><summary>Review '+d.unresolved.length+' local files</summary>'+d.unresolved.map(r=>'<p>'+esc(r.filename)+' · '+(r.trash?'Trash':'Not found in deployment')+'</p>').join('')+'</details>':'')+
+      '<h3>Encrypted recovery package</h3><p>Includes main, PostgreSQL and Vercel Blob. Keep other media separately. Download the verified artifact from Workflow runs.</p>'+
+      '<div class="recovery-plan"><label>Off-site backup frequency<select name="frequency">'+
+      [['daily','Daily · keep 7 days'],['weekly','Weekly · Sunday · keep 30 days'],['manual','Manual only']].map(([key,text])=>'<option value="'+key+'" '+(key===(d.frequency||'daily')?'selected':'')+'>'+text+'</option>').join('')+
+      '</select></label><p>Scheduled around 2:45 AM in Bangladesh when GitHub scheduling is enabled. Manual copies last 30 days. Daily CMS snapshots are separate.</p>'+
+      '<label>Current administrator password<input autocomplete="current-password" type="password" name="currentPassword"></label>'+
+      actions(button('schedule','Save frequency')+(d.canDispatch?button('package','Back up now',true):''))+
+      (d.canDispatch?'':'<p>Use Workflow runs to start a manual copy until the production trigger is connected.</p>')+status+'</div>'+
       actions(button('refresh','Recheck')+button('plan','Download checklist')+link(d.workflow,'Workflow runs')+link('https://github.com/DeveloperMahmud/mahmud_portfolio/blob/main/docs/HOSTING_AND_DISCOVERY_BN.md','Migration guide'))+
-      (d.canDispatch?'<details><summary>Request package from main</summary><label>Current administrator password<input autocomplete="current-password" type="password" name="currentPassword"></label>'+button('package','Create encrypted package',true)+'</details>':'<p>CMS trigger unavailable. Configure MIGRATION_WORKFLOW_TOKEN or run the workflow manually.</p>')+status+
       '<h3>Before cutover</h3><ol><li>Verify the archive on an empty local PostgreSQL instance.</li><li>Copy media, preview URL replacements and check staging.</li><li>Test login, forms, SEO and backups. Freeze writes and sync changes before switching DNS.</li></ol>';
   }
   async function open(name,force=false){
@@ -86,9 +92,11 @@
           if(key==='plan'){
             const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({host:d.host,node:d.node,commit:d.commit,checks:d.checks,media:d.media,workflow:d.workflow,steps:[...root.querySelectorAll('li')].map(i=>i.textContent)},null,2)],{type:'application/json'}));
             a.download='hosting-checklist.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-          }else if(key==='package'){
+          }else if(key==='package'||key==='schedule'){
             const input=root.querySelector('[name=currentPassword]'),currentPassword=input.value;input.value='';
-            await request(host+'/package',{currentPassword});say('Request accepted. Check Workflow runs for completion.');
+            if(!currentPassword){say('Enter your current administrator password.');input.focus();return}
+            const result=await request(host+'/'+key,{currentPassword,frequency:value('frequency')});
+            say(key==='schedule'?'Saved frequency: '+result.frequency+'.':'Request accepted. Check Workflow runs for completion.');
           }else if(name==='geo'){
             const selected=mode=>[...root.querySelectorAll('[data-path]')].filter(el=>el.value===mode).map(el=>el.dataset.path);
             const result=await request(discovery+'/'+key,{introduction:value('introduction'),goals:value('goals'),includeProfile:root.querySelector('[name=includeProfile]').checked,excluded:selected('omit'),featured:selected('feature')});

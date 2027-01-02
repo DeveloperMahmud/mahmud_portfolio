@@ -13,8 +13,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  backup-and-rehearse:
+  schedule:
     if: github.event_name == 'workflow_dispatch' || vars.OFFSITE_BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      due: ${{ steps.plan.outputs.due }}
+      retention: ${{ steps.plan.outputs.retention }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: plan
+        name: Check CMS backup schedule
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        run: node scripts/backup-schedule.mjs
+
+  backup-and-rehearse:
+    needs: schedule
+    if: needs.schedule.outputs.due == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     services:
@@ -35,8 +53,8 @@ jobs:
       OFFSITE_REHEARSAL_DATABASE_URL: postgresql://rehearsal:rehearsal-only@127.0.0.1:5432/rehearsal
       BACKUP_MAX_MEDIA_BYTES: "5368709120"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -67,10 +85,10 @@ jobs:
           BACKUP_ENCRYPTION_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
         run: node scripts/verify-offsite-backup.mjs "${{ steps.backup.outputs.encrypted_file }}"
       - name: Upload verified encrypted recovery package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: offsite-recovery-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ steps.backup.outputs.encrypted_file }}
           if-no-files-found: error
           compression-level: 0
-          retention-days: 30
+          retention-days: ${{ needs.schedule.outputs.retention }}

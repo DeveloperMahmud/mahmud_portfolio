@@ -59,7 +59,7 @@ Google-এ পেজ খুঁজে পাওয়া, ইনডেক্স হ�
 | কপি | কী ফেরাতে পারবেন | সীমা |
 |---|---|---|
 | CMS → System Health & Recovery → Backup → Export portable backup | সমর্থিত CMS কনটেন্ট ও মিডিয়া রেফারেন্স | মূল মিডিয়া ফাইল বা পুরো PostgreSQL নয় |
-| [Encrypted off-site recovery](../.github/workflows/offsite-recovery.yml) | PostgreSQL dump ও Vercel Blob-এর মূল ফাইল | GitHub artifact ৩০ দিন থাকে। অন্য মিডিয়া স্টোরেজ আলাদাভাবে কপি করতে হবে। |
+| [Encrypted off-site recovery](../.github/workflows/offsite-recovery.yml) | PostgreSQL dump ও Vercel Blob-এর মূল ফাইল | GitHub artifact দৈনিক ৭ দিন, সাপ্তাহিক বা ম্যানুয়াল ৩০ দিন থাকে। অন্য মিডিয়া স্টোরেজ আলাদাভাবে কপি করতে হবে। |
 | Git ও Vercel deployment | কোড ও আগের বিল্ড | ডেটাবেস ও পরিবেশের গোপন মান আলাদা রাখতে হবে |
 
 **S3 ছাড়াই চালানোর ধাপ**

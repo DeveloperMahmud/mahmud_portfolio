@@ -25,7 +25,7 @@
 **প্রোডাকশন চালুর আগে সংযোগ পরীক্ষা**
 
 - Search Console-এর মালিকানা যাচাই আর CMS-এ রিপোর্ট আনা আলাদা ধাপ। আগের verification tag রেখে দিন। অনুমোদিত Google OAuth অ্যাকাউন্টের জন্য Vercel Production-এ `GOOGLE_SEARCH_CONSOLE_CLIENT_ID`, `GOOGLE_SEARCH_CONSOLE_CLIENT_SECRET`, `GOOGLE_SEARCH_CONSOLE_REFRESH_TOKEN` এবং যাচাই করা সাইটের হুবহু `GOOGLE_SEARCH_CONSOLE_PROPERTY` সেট করুন। পুনরায় ডেপ্লয় করে SEO & Visibility → Performance দেখুন। কোনো গোপন মান Git-এ রাখবেন না।
-- System Health & Recovery → Backup-এ Ready মানে CMS কপি আছে। আলাদা স্টোরেজ নিশ্চিত করতে [অফসাইট গাইড](OFFSITE_BACKUP_RUNBOOK_BN.md) অনুসরণ করে Encrypted off-site recovery রান সফল হয়েছে কি না দেখুন। Skipped মানে ওই রান কপি তৈরি করেনি।
+- System Health & Recovery → Backup-এ Ready মানে CMS কপি আছে। আলাদা স্টোরেজ নিশ্চিত করতে [অফসাইট গাইড](OFFSITE_BACKUP_RUNBOOK_BN.md) অনুসরণ করে Encrypted off-site recovery রান সফল হয়েছে কি না দেখুন। Skipped মানে ওই রান কপি তৈরি করেনি। Migration → Encrypted recovery package থেকে Daily, Weekly বা Manual only নির্বাচন করে পাসওয়ার্ড দিয়ে Save frequency করুন। এখনই কপির জন্য Back up now চাপুন। [কোটা, মিডিয়া যাচাই ও মেয়াদ](OFFSITE_BACKUP_RUNBOOK_BN.md) দেখুন।
 - [Turnstile সেটআপ](PRODUCTION_SETUP_BN.md#turnstile) ঐচ্ছিক। নতুন কোড ডেপ্লয়ের পর একই widget-এর দুই key একসঙ্গে সেট করুন।
 
 ১০২৪ পিক্সেল পর্যন্ত মেনু বাটন দিয়ে নেভিগেশন খুলুন। ট্যাবলেটে Menu Manager-এর Tablet visibility প্রযোজ্য থাকবে। ছোট স্ক্রিনে মেনু খুলে Services এবং নিজের তৈরি সাবমেনু পরীক্ষা করুন। কিবোর্ডে Tab দিয়ে লিংক নির্বাচন এবং Escape দিয়ে মেনু বন্ধ করতে পারবেন।

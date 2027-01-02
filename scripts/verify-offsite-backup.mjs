@@ -29,6 +29,22 @@ try{
   await run(process.env.PSQL_BIN||'psql',['-X','-v','ON_ERROR_STOP=1','-Atqc',
     'SELECT (SELECT count(*) FROM public."Project"), (SELECT count(*) FROM public."Content"), (SELECT count(*) FROM public."Media"), (SELECT count(*) FROM public."SiteSettings")'],
     {env:targetEnv,capture:true});
+  if(manifest.source){
+    const files=new Set((await run('tar',['-tf',path.join(root,'source.tar')],{capture:true})).stdout.split('\n'));
+    const result=await run(process.env.PSQL_BIN||'psql',['-X','-Atqc',
+      `SELECT json_build_array(url, "deletedAt" IS NOT NULL) FROM public."Media" WHERE provider='local'`],
+      {env:targetEnv,capture:true});
+    const local={tracked:0,missingAssets:0,missingUploads:0,other:0,missingInTrash:0};
+    for(const line of result.stdout.split('\n').filter(Boolean)){
+      const [url,trash]=JSON.parse(line);
+      if(files.has('portfolio'+url)){local.tracked++;continue}
+      if(trash)local.missingInTrash++;
+      if(url.startsWith('/assets/'))local.missingAssets++;
+      else if(url.startsWith('/uploads/'))local.missingUploads++;
+      else local.other++;
+    }
+    console.log(JSON.stringify({local}));
+  }
   if(process.env.RECOVERY_EXPORT_DIR){
     const output=path.resolve(process.env.RECOVERY_EXPORT_DIR);
     await fs.mkdir(output,{mode:0o700});
