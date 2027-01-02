@@ -21,11 +21,35 @@ export function safeBlobPath(value){
   return parts.join('/');
 }
 
+// PGDATABASE is a database name, not the connection URI passed to --dbname.
+// Keep passwords out of process arguments and never inherit a different host.
+export function postgresEnv(value){
+  let url,db,user,password;
+  try{
+    url=new URL(value);
+    db=decodeURIComponent(url.pathname.slice(1));
+    user=decodeURIComponent(url.username);
+    password=decodeURIComponent(url.password);
+  }catch{throw Error('Invalid PostgreSQL connection string.')}
+  if(!['postgres:','postgresql:'].includes(url.protocol)||!url.hostname||!user||!db||/[=\/\0]/.test(db)||url.hash)
+    throw Error('Expected a PostgreSQL host, user and database name.');
+  const env={PATH:process.env.PATH,SystemRoot:process.env.SystemRoot,PGHOST:url.hostname.replace(/^\[|\]$/g,''),
+    PGPORT:url.port||'5432',PGDATABASE:db,PGUSER:user,PGPASSWORD:password,PGCONNECT_TIMEOUT:'30'};
+  for(const [name,v] of url.searchParams){
+    if(name==='sslmode')env.PGSSLMODE=v;
+    else if(name==='channel_binding')env.PGCHANNELBINDING=v;
+    else if(!['schema','connection_limit','pool_timeout','pgbouncer'].includes(name))
+      throw Error('Unsupported backup connection parameter. Use the direct database URL.');
+  }
+  return env;
+}
+
 export function assertLoopbackDatabase(value,productionValue=''){
   let target;
   try{target=new URL(value)}catch{throw new Error('OFFSITE_REHEARSAL_DATABASE_URL must be a valid PostgreSQL URL.');}
   if(!['postgres:','postgresql:'].includes(target.protocol))throw new Error('The rehearsal database must use PostgreSQL.');
   if(!['127.0.0.1','localhost','::1'].includes(target.hostname))throw new Error('Restore rehearsals are restricted to a loopback PostgreSQL server.');
+  postgresEnv(value);
   if(productionValue&&value===productionValue)throw new Error('The rehearsal database must never be the production database.');
   return value;
 }

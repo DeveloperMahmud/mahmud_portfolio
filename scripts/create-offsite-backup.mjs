@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import {list} from '@vercel/blob';
-import {assertPassphrase,downloadToFile,encryptFile,run,safeBlobPath,sha256File} from './offsite-backup-lib.mjs';
+import {assertPassphrase,downloadToFile,encryptFile,run,safeBlobPath,sha256File,postgresEnv} from './offsite-backup-lib.mjs';
 
 const databaseUrl=process.env.DATABASE_URL?.trim(),blobToken=process.env.BLOB_READ_WRITE_TOKEN?.trim();
 assertPassphrase(process.env.BACKUP_ENCRYPTION_PASSPHRASE);
@@ -15,7 +15,7 @@ const maxMediaBytes=Math.max(1,Number(process.env.BACKUP_MAX_MEDIA_BYTES||1_073_
 
 await fs.mkdir(plain,{recursive:true,mode:0o700});
 try{
-  await run(process.env.PG_DUMP_BIN||'pg_dump',['--format=custom','--compress=6','--no-owner','--no-acl','--file',databaseDump],{env:{...process.env,PGDATABASE:databaseUrl}});
+  await run(process.env.PG_DUMP_BIN||'pg_dump',['--no-password','--format=custom','--compress=6','--no-owner','--no-acl','--file',databaseDump],{env:postgresEnv(databaseUrl)});
   const media=[],mediaPaths=new Set();let cursor,mediaBytes=0;
   do{
     const page=await list({token:blobToken,cursor,limit:1000});

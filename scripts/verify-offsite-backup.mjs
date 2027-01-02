@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import {assertLoopbackDatabase,assertPassphrase,decryptFile,run,sha256File,verifyMediaManifest} from './offsite-backup-lib.mjs';
+import {assertLoopbackDatabase,assertPassphrase,decryptFile,run,sha256File,verifyMediaManifest,postgresEnv} from './offsite-backup-lib.mjs';
 
 const encrypted=path.resolve(process.argv[2]||'');
 if(!process.argv[2]||!(await fs.stat(encrypted).catch(()=>null))?.isFile())throw new Error('Pass the encrypted backup file as the first argument.');
@@ -19,12 +19,16 @@ try{
   if(await sha256File(dump)!==manifest.database?.sha256)throw new Error('Database checksum mismatch.');
   if(manifest.source&&await sha256File(path.join(root,'source.tar'))!==manifest.source.sha256)throw new Error('Source checksum mismatch.');
   const media=await verifyMediaManifest(root,manifest);
-  const targetEnv={...process.env,PGDATABASE:rehearsal};
+  const targetEnv=postgresEnv(rehearsal);
   const before=await run(process.env.PSQL_BIN||'psql',['-Atqc',`SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')`],{env:targetEnv,capture:true});
   if(Number(before.stdout.trim())!==0)throw new Error('The rehearsal database is not empty. Refusing to restore.');
-  await run(process.env.PG_RESTORE_BIN||'pg_restore',['--exit-on-error','--no-owner','--no-acl','--dbname',rehearsal,dump],{env:targetEnv});
+  await run(process.env.PG_RESTORE_BIN||'pg_restore',['--exit-on-error','--no-password','--no-owner','--no-acl','--dbname',targetEnv.PGDATABASE,dump],{env:targetEnv});
   const after=await run(process.env.PSQL_BIN||'psql',['-Atqc',`SELECT count(*) FROM pg_catalog.pg_tables WHERE schemaname='public'`],{env:targetEnv,capture:true});
   const tables=Number(after.stdout.trim());if(!Number.isSafeInteger(tables)||tables<1)throw new Error('Restore completed without application tables.');
+  // Exercise representative restored data without logging private records.
+  await run(process.env.PSQL_BIN||'psql',['-X','-v','ON_ERROR_STOP=1','-Atqc',
+    'SELECT (SELECT count(*) FROM public."Project"), (SELECT count(*) FROM public."Content"), (SELECT count(*) FROM public."Media"), (SELECT count(*) FROM public."SiteSettings")'],
+    {env:targetEnv,capture:true});
   if(process.env.RECOVERY_EXPORT_DIR){
     const output=path.resolve(process.env.RECOVERY_EXPORT_DIR);
     await fs.mkdir(output,{mode:0o700});

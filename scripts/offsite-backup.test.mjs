@@ -3,6 +3,21 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {postgresEnv} from './offsite-backup-lib.mjs';
+
+test('backup and restore tools receive distinct libpq fields and no unrelated secrets',()=>{
+  const env=postgresEnv('postgresql://sample:p%40ss@db.example.org:5433/portfolio?sslmode=require&channel_binding=require');
+  assert.equal(env.PGHOST,'db.example.org');
+  assert.equal(env.PGDATABASE,'portfolio');
+  assert.equal(env.PGPORT,'5433');
+  assert.equal(env.PGUSER,'sample');
+  assert.equal(env.PGPASSWORD,'p@ss');
+  assert.equal(env.PGSSLMODE,'require');
+  assert.equal(env.PGCHANNELBINDING,'require');
+  assert.equal(env.BACKUP_ENCRYPTION_PASSPHRASE,undefined);
+  assert.throws(()=>assertLoopbackDatabase('postgresql://u:p@127.0.0.1/qa?host=remote.example'));
+  assert.throws(()=>assertLoopbackDatabase('postgresql://u:p@127.0.0.1/host%3Dremote.example'));
+});
 import {assertLoopbackDatabase,assertPassphrase,decryptFile,encryptFile,safeBlobPath,sha256File,verifyMediaManifest} from './offsite-backup-lib.mjs';
 
 test('backup secrets and restore targets are bounded',()=>{
